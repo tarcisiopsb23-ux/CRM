@@ -201,6 +201,16 @@ async function handleRequest(req: Request): Promise<Response> {
   admin.rpc("update_dashboard_user_last_seen", { p_auth_user_id: signInRes.userId }).then(() => {});
   admin.from("dashboard_login_attempts").delete().eq("rate_key", rateKey).then(() => {});
 
+  // Garante organization_id — usa du.organization_id, com fallback em clients.organization_id
+  const orgId = (duRow.organization_id as string | null) ?? await (async () => {
+    const { data } = await admin
+      .from("clients")
+      .select("organization_id")
+      .eq("id", duRow.client_id as string)
+      .single();
+    return (data as { organization_id: string } | null)?.organization_id ?? null;
+  })();
+
   return json({
     session: signInRes.session,
     user: {
@@ -211,7 +221,7 @@ async function handleRequest(req: Request): Promise<Response> {
     },
     client_info: {
       id:                   duRow.client_id,
-      organization_id:      duRow.organization_id,
+      organization_id:      orgId,
       name:                 duRow.client_name,
       company:              duRow.client_company,
       show_ia_content:      duRow.show_ia_content     ?? false,
