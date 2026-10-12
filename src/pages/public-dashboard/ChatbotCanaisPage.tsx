@@ -1,4 +1,4 @@
-﻿/**
+**
  * ChatbotCanaisPage
  *
  * Exibe o status das conexões Meta do cliente (WhatsApp, Instagram, Facebook).

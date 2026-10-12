@@ -95,6 +95,9 @@ const ContentCampanhasPage   = lazy(() => import("./pages/content/ContentCampanh
 const ContentPlanejamentoPage = lazy(() => import("./pages/content/ContentPlanejamentoPage").then(m => ({ default: m.ContentPlanejamentoPage })));
 const ContentBriefingPage    = lazy(() => import("./pages/content/ContentBriefingPage").then(m => ({ default: m.ContentBriefingPage })));
 const ContentEntregaveisPage = lazy(() => import("./pages/content/ContentEntregaveisPage").then(m => ({ default: m.ContentEntregaveisPage })));
+const ContentParceirosPage   = lazy(() => import("./pages/content/ContentParceirosPage").then(m => ({ default: m.ContentParceirosPage })));
+const ContentIndexPage       = lazy(() => import("./pages/content/ContentIndexPage").then(m => ({ default: m.ContentIndexPage })));
+const ContentClientPage      = lazy(() => import("./pages/content/ContentClientPage").then(m => ({ default: m.ContentClientPage })));
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } });
 
@@ -231,12 +234,17 @@ function App() {
                       <Route path="/comercial/dashboard" element={<Suspense fallback={<PageLoader />}><ComercialDashboardPage /></Suspense>} />
                       <Route path="/comercial/configuracoes/contratos" element={<Suspense fallback={<PageLoader />}><ContractTemplatePage /></Suspense>} />
                       {/* ── Módulo Content Operations ── */}
-                      <Route path="/content/itens"          element={<Suspense fallback={<PageLoader />}><ContentItensPage /></Suspense>} />
-                      <Route path="/content/itens/:itemId"  element={<Suspense fallback={<PageLoader />}><ContentItemDetailPage /></Suspense>} />
-                      <Route path="/content/campanhas"      element={<Suspense fallback={<PageLoader />}><ContentCampanhasPage /></Suspense>} />
-                      <Route path="/content/planejamento"   element={<Suspense fallback={<PageLoader />}><ContentPlanejamentoPage /></Suspense>} />
-                      <Route path="/content/briefing"       element={<Suspense fallback={<PageLoader />}><ContentBriefingPage /></Suspense>} />
-                      <Route path="/content/entregaveis"    element={<Suspense fallback={<PageLoader />}><ContentEntregaveisPage /></Suspense>} />
+                      {/* ── Content Operations: rotas principais ── */}
+                      <Route path="/content"                    element={<Suspense fallback={<PageLoader />}><ContentIndexPage /></Suspense>} />
+                      <Route path="/content/cliente/:clientId"  element={<Suspense fallback={<PageLoader />}><ContentClientPage /></Suspense>} />
+                      {/* ── Content Operations: rotas de itens (acesso direto ainda disponível) ── */}
+                      <Route path="/content/itens"              element={<Suspense fallback={<PageLoader />}><ContentItensPage /></Suspense>} />
+                      <Route path="/content/itens/:itemId"      element={<Suspense fallback={<PageLoader />}><ContentItemDetailPage /></Suspense>} />
+                      <Route path="/content/campanhas"          element={<Suspense fallback={<PageLoader />}><ContentCampanhasPage /></Suspense>} />
+                      <Route path="/content/planejamento"       element={<Suspense fallback={<PageLoader />}><ContentPlanejamentoPage /></Suspense>} />
+                      <Route path="/content/briefing"           element={<Suspense fallback={<PageLoader />}><ContentBriefingPage /></Suspense>} />
+                      <Route path="/content/entregaveis"        element={<Suspense fallback={<PageLoader />}><ContentEntregaveisPage /></Suspense>} />
+                      <Route path="/content/parceiros"          element={<Suspense fallback={<PageLoader />}><ContentParceirosPage /></Suspense>} />
                     </Route>
                   </Route>
                   <Route path="*" element={<NotFound />} />

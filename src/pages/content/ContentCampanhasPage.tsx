@@ -195,10 +195,10 @@ export function ContentCampanhasPage() {
               <FormField control={form.control} name="objective" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Objetivo</FormLabel>
-                  <Select value={field.value ?? ""} onValueChange={v => field.onChange(v || undefined)}>
+                  <Select value={field.value ?? "__none__"} onValueChange={v => field.onChange(v === "__none__" ? undefined : v)}>
                     <FormControl><SelectTrigger><SelectValue placeholder="Selecione (opcional)" /></SelectTrigger></FormControl>
                     <SelectContent>
-                      <SelectItem value="">Nenhum</SelectItem>
+                      <SelectItem value="__none__">Nenhum</SelectItem>
                       {OBJECTIVES.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
