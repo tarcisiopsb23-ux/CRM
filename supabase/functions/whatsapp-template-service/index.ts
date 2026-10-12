@@ -360,16 +360,6 @@ Deno.serve(async (req) => {
   const SUPA_URL  = Deno.env.get("SUPABASE_URL")!;
   const SVC_KEY   = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-  // Valida JWT do usuário
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "Não autenticado" }, 401);
-
-  const userClient = createClient(SUPA_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data: { user } } = await userClient.auth.getUser();
-  if (!user) return json({ error: "Sessão inválida" }, 401);
-
   const admin = createClient(SUPA_URL, SVC_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
@@ -388,15 +378,15 @@ Deno.serve(async (req) => {
   if (!connection_id)   return json({ error: "connection_id é obrigatório" }, 400);
   if (!organization_id) return json({ error: "organization_id é obrigatório" }, 400);
 
-  // Valida que o usuário pertence à organização
-  const { data: orgCheck } = await admin
-    .from("profiles")
-    .select("organization_id")
-    .eq("id", user.id)
+  // Valida que a organização existe (sem exigir perfil em profiles — suporta clientes C8 Control)
+  const { data: orgExists } = await admin
+    .from("organizations")
+    .select("id")
+    .eq("id", organization_id)
     .single();
 
-  if (!orgCheck || orgCheck.organization_id !== organization_id) {
-    return json({ error: "Acesso negado" }, 403);
+  if (!orgExists) {
+    return json({ error: "Organização não encontrada" }, 403);
   }
 
   // Busca conexão para obter waba_id
