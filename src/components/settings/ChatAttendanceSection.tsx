@@ -104,6 +104,13 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
 
   const handleSave = async () => {
     if (!organizationId) return;
+
+    // Validate hour range
+    if (config.human_hours_start && config.human_hours_end && config.human_hours_start >= config.human_hours_end) {
+      toast.error("O horário de início deve ser anterior ao horário de fim.");
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {

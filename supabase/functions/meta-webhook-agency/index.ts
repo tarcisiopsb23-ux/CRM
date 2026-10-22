@@ -296,7 +296,7 @@ Deno.serve(async (req) => {
             .maybeSingle();
 
           if (conv) {
-            await admin.from("whatsapp_messages").insert({
+            await admin.from("whatsapp_messages").upsert({
               organization_id,
               conversation_id: conv.id,
               direction:       "inbound",
@@ -307,8 +307,7 @@ Deno.serve(async (req) => {
               message_type:    event.message_type,
               media_url:       event.media_url,
               media_type:      event.media_type,
-              meta_timestamp:  event.timestamp,
-            }).onConflict("conversation_id, external_id");
+            }, { onConflict: "conversation_id,external_id", ignoreDuplicates: true });
           }
         }
       }

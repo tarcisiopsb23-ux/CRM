@@ -1,5 +1,6 @@
 import {
   ApiKeysSection,
+  ChatAttendanceSection,
   SettingsInput,
   SettingsSection,
   WebhooksSection,
@@ -12,7 +13,6 @@ import {
   EmailTemplatesTab,
 } from "@/components/settings";
 import { AgencyMetaTokenSection } from "@/components/settings/AgencyMetaTokenSection";
-import { ChatAttendanceSection } from "@/components/settings/ChatAttendanceSection";
 import { FiscalSettingsTab } from "@/components/settings/FiscalSettingsTab";
 import { PixKeysSection } from "@/components/settings/PixKeysSection";
 import { RecruitmentSection } from "@/components/settings/RecruitmentSection";

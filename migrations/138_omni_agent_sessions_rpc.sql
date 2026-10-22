@@ -56,13 +56,14 @@ BEGIN
   WHERE a.organization_id = p_organization_id
     AND a.is_active = true
     AND s.status = 'online'
+    AND s.current_load < a.max_simultaneous
     AND (
       (p_channel_type = 'whatsapp'  AND a.handles_whatsapp = true) OR
       (p_channel_type IN ('instagram_dm','instagram_comment') AND a.handles_instagram = true) OR
       (p_channel_type IN ('facebook_dm','facebook_comment')  AND a.handles_facebook  = true) OR
       p_channel_type IS NULL
     )
-  ORDER BY s.last_seen_at ASC
+  ORDER BY s.current_load ASC, s.last_seen_at ASC
   LIMIT 1;
   RETURN v_agent_id;
 END; $$;
@@ -128,6 +129,14 @@ BEGIN
     is_active    = true,
     updated_at   = now()
   RETURNING id INTO v_agent_id;
+
+  -- Fallback: garante retorno não-nulo mesmo quando DO UPDATE não modifica nenhuma coluna
+  IF v_agent_id IS NULL THEN
+    SELECT id INTO v_agent_id
+    FROM public.omni_agents
+    WHERE organization_id = p_organization_id AND profile_id = p_profile_id;
+  END IF;
+
   RETURN jsonb_build_object('agent_id', v_agent_id, 'profile_id', p_profile_id);
 END; $$;
 GRANT EXECUTE ON FUNCTION public.ensure_omni_agent(UUID, UUID, TEXT, TEXT) TO authenticated, anon, service_role;
