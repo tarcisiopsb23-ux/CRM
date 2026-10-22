@@ -329,6 +329,35 @@ Deno.serve(async (req) => {
           };
 
       await admin.from(msgTable as any).insert(insertData);
+
+      // Fire-and-forget: notifica n8n de mensagem outbound (log de atendimento)
+      // Só dispara quando for mensagem de cliente C8 (client_id presente) e sender_type=human
+      if (client_id) {
+        try {
+          const { data: n8nRow } = await admin
+            .from('organization_integrations')
+            .select('config')
+            .eq('organization_id', organization_id)
+            .eq('integration_type', 'n8n')
+            .maybeSingle();
+          const outboundUrl = (n8nRow?.config as Record<string, string> | null)?.omniOutboundWebhookUrl;
+          if (outboundUrl) {
+            fetch(outboundUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                organization_id,
+                client_id,
+                conversation_id,
+                content,
+                message_type,
+                message_id: messageId,
+                timestamp: new Date().toISOString(),
+              }),
+            }).catch(() => {});
+          }
+        } catch { /* silencioso — não bloqueia a resposta */ }
+      }
     }
 
     return json({ success: true, message_id: messageId });
