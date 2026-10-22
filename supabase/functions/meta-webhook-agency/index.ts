@@ -313,19 +313,28 @@ Deno.serve(async (req) => {
         }
       }
 
-      // 4. Busca webhook n8n da organização e dispara assincronamente
-      const { data: n8nCfg } = await admin
+      // 4. Busca webhook n8n da organização e roteia por canal
+      const { data: n8nRow } = await admin
         .from("organization_integrations")
         .select("config")
         .eq("organization_id", organization_id)
         .eq("integration_type", "n8n")
         .maybeSingle();
 
-      const webhookUrl = (n8nCfg?.config as Record<string, string> | null)?.metaInboundAgencyWebhookUrl;
+      const n8nCfg = (n8nRow?.config ?? {}) as Record<string, string>;
+      let webhookUrl: string | undefined;
+      if (event.event_type === 'whatsapp_message') {
+        webhookUrl = n8nCfg.whatsappAgentWebhookUrl;
+      } else if (event.event_type === 'instagram_dm' || event.event_type === 'instagram_comment') {
+        webhookUrl = n8nCfg.instagramAgentWebhookUrl;
+      } else if (event.event_type === 'facebook_dm' || event.event_type === 'facebook_comment') {
+        webhookUrl = n8nCfg.facebookAgentWebhookUrl;
+      }
+
       if (webhookUrl) {
         fetch(webhookUrl, {
-          method:  "POST",
-          headers: { "Content-Type": "application/json" },
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
           body:    JSON.stringify({
             organization_id,
             meta_connection_id: conn.id,
@@ -341,7 +350,9 @@ Deno.serve(async (req) => {
             timestamp:          event.timestamp,
             contact_id:         contactId,
           }),
-        }).catch(e => console.error("[meta-webhook-agency] n8n dispatch error:", e.message));
+        }).catch(e => console.error('[meta-webhook-agency] n8n dispatch error:', (e as Error).message));
+      } else {
+        console.warn('[meta-webhook-agency] no webhook configured for channel:', event.event_type);
       }
 
       processed++;

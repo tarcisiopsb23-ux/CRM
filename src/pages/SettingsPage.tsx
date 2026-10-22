@@ -12,6 +12,7 @@ import {
   EmailTemplatesTab,
 } from "@/components/settings";
 import { AgencyMetaTokenSection } from "@/components/settings/AgencyMetaTokenSection";
+import { ChatAttendanceSection } from "@/components/settings/ChatAttendanceSection";
 import { FiscalSettingsTab } from "@/components/settings/FiscalSettingsTab";
 import { PixKeysSection } from "@/components/settings/PixKeysSection";
 import { RecruitmentSection } from "@/components/settings/RecruitmentSection";
@@ -391,6 +392,7 @@ export function SettingsPage() {
 
           <WebhooksSection />
           <N8nSection />
+          <ChatAttendanceSection organizationId={organizationId} />
           <AgencyMetaTokenSection />
           <ResendSection />
           <GoogleCalendarSection />
