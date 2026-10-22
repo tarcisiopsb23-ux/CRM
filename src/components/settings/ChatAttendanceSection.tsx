@@ -57,7 +57,6 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
     (supabase.from("omni_distribution_rules") as any)
       .select("id, whatsapp_bot_active, instagram_bot_active, facebook_bot_active, fallback_assign_after_mins, queue_message, outside_hours_message, handoff_keywords, human_hours_start, human_hours_end, human_days")
       .eq("organization_id", organizationId)
-      .eq("active", true)
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle()
@@ -122,29 +121,22 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
         instagram_bot_active: config.instagram_bot_active,
         facebook_bot_active: config.facebook_bot_active,
         fallback_assign_after_mins: config.fallback_assign_after_mins,
-        queue_message: config.queue_message,
-        outside_hours_message: config.outside_hours_message,
+        // Convert empty string to null so DB defaults take effect
+        queue_message: config.queue_message.trim() || null,
+        outside_hours_message: config.outside_hours_message.trim() || null,
         handoff_keywords: config.handoff_keywords,
         human_hours_start: config.human_hours_start || null,
         human_hours_end: config.human_hours_end || null,
         human_days: config.human_days,
       };
 
-      if (config.id) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { error } = await (supabase.from("omni_distribution_rules") as any)
-          .update(payload)
-          .eq("id", config.id);
-        if (error) throw error;
-      } else {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { data, error } = await (supabase.from("omni_distribution_rules") as any)
-          .insert(payload)
-          .select("id")
-          .single();
-        if (error) throw error;
-        setConfig(prev => ({ ...prev, id: data.id }));
-      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase.from("omni_distribution_rules") as any)
+        .upsert(payload, { onConflict: "organization_id" })
+        .select("id")
+        .single();
+      if (error) throw error;
+      setConfig(prev => ({ ...prev, id: data.id }));
       toast.success("Configurações de atendimento atualizadas!");
     } catch (err: unknown) {
       toast.error(`Erro ao salvar: ${(err as Error).message}`);

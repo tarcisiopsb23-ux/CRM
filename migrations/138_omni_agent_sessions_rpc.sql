@@ -28,6 +28,21 @@ CREATE POLICY "omni_agent_sessions_auth" ON public.omni_agent_sessions FOR ALL T
   WITH CHECK (organization_id = get_user_organization_id());
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.omni_agent_sessions TO authenticated;
 
+-- Constraint UNIQUE para garantir uma configuração por organização
+ALTER TABLE public.omni_distribution_rules
+  DROP CONSTRAINT IF EXISTS omni_distribution_rules_org_unique;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'omni_distribution_rules_org_unique'
+      AND conrelid = 'public.omni_distribution_rules'::regclass
+  ) THEN
+    ALTER TABLE public.omni_distribution_rules
+      ADD CONSTRAINT omni_distribution_rules_org_unique UNIQUE (organization_id);
+  END IF;
+END $$;
+
 -- Campos de configuração de atendimento em omni_distribution_rules
 ALTER TABLE public.omni_distribution_rules
   ADD COLUMN IF NOT EXISTS whatsapp_bot_active        BOOLEAN     DEFAULT true,
@@ -140,5 +155,72 @@ BEGIN
   RETURN jsonb_build_object('agent_id', v_agent_id, 'profile_id', p_profile_id);
 END; $$;
 GRANT EXECUTE ON FUNCTION public.ensure_omni_agent(UUID, UUID, TEXT, TEXT) TO authenticated, anon, service_role;
+
+-- ── Trigger: mantém omni_agent_sessions.current_load sincronizado ──────────────
+-- Incrementa/decrementa current_load quando uma conversa omni é atribuída/liberada.
+-- whatsapp_conversations.assigned_agent_id → profiles(id)
+-- omni_agents.profile_id → profiles(id)
+-- O trigger resolve o profile_id → omni_agent_id via omni_agents.
+
+CREATE OR REPLACE FUNCTION public.sync_omni_agent_current_load()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_org_id    UUID;
+  v_old_omni  UUID;
+  v_new_omni  UUID;
+BEGIN
+  -- Determina organization_id
+  v_org_id := COALESCE(NEW.organization_id, OLD.organization_id);
+
+  -- Resolve profile_id → omni_agent_id para o agente anterior
+  IF (TG_OP = 'UPDATE' OR TG_OP = 'DELETE') AND OLD.assigned_agent_id IS NOT NULL THEN
+    SELECT id INTO v_old_omni
+      FROM public.omni_agents
+     WHERE organization_id = v_org_id
+       AND profile_id = OLD.assigned_agent_id
+     LIMIT 1;
+  END IF;
+
+  -- Resolve profile_id → omni_agent_id para o novo agente
+  IF (TG_OP = 'INSERT' OR TG_OP = 'UPDATE') AND NEW.assigned_agent_id IS NOT NULL THEN
+    SELECT id INTO v_new_omni
+      FROM public.omni_agents
+     WHERE organization_id = v_org_id
+       AND profile_id = NEW.assigned_agent_id
+     LIMIT 1;
+  END IF;
+
+  -- Decrementa o agente anterior se mudou
+  IF v_old_omni IS NOT NULL AND v_old_omni IS DISTINCT FROM v_new_omni THEN
+    UPDATE public.omni_agent_sessions
+       SET current_load = GREATEST(0, current_load - 1),
+           updated_at   = now()
+     WHERE agent_id = v_old_omni;
+  END IF;
+
+  -- Incrementa o novo agente
+  IF v_new_omni IS NOT NULL AND v_new_omni IS DISTINCT FROM v_old_omni THEN
+    UPDATE public.omni_agent_sessions
+       SET current_load = current_load + 1,
+           updated_at   = now()
+     WHERE agent_id = v_new_omni;
+  END IF;
+
+  RETURN COALESCE(NEW, OLD);
+END; $$;
+
+-- Aplica o trigger em whatsapp_conversations (idempotente)
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'trg_sync_omni_agent_load'
+      AND tgrelid = 'public.whatsapp_conversations'::regclass
+  ) THEN
+    CREATE TRIGGER trg_sync_omni_agent_load
+    AFTER INSERT OR UPDATE OF assigned_agent_id OR DELETE
+    ON public.whatsapp_conversations
+    FOR EACH ROW EXECUTE FUNCTION public.sync_omni_agent_current_load();
+  END IF;
+END $$;
 
 INSERT INTO public.schema_migrations (version) VALUES ('138_omni_agent_sessions_rpc') ON CONFLICT (version) DO NOTHING;
