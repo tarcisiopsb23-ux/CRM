@@ -1,6 +1,6 @@
 {
   "name": "Meta Inbound — C8 Control (Cliente)",
-  "description": "Recebe evento da Edge Function meta-webhook-client, busca configurações do agente no banco (agent_configs + knowledge base), processa com OpenAI e responde via send-message. Handoff automático para atendentes do cliente.",
+  "description": "Dispatcher central: recebe evento Meta, roteia por canal para os workflows especializados (WhatsApp/Instagram/Facebook). Mantém fluxo legado como fallback.",
   "version": "1.0.0",
   "nodes": [
     {
@@ -12,14 +12,53 @@
         "httpMethod": "POST",
         "responseMode": "responseNode"
       },
-      "position": [240, 300]
+      "position": [40, 300]
     },
     {
       "id": "respond-200",
       "name": "Respond 200 Immediately",
       "type": "n8n-nodes-base.respondToWebhook",
       "parameters": { "responseCode": 200, "responseBody": "{\"ok\":true}" },
-      "position": [460, 180]
+      "position": [240, 160]
+    },
+    {
+      "id": "channel-router",
+      "name": "Router por Canal",
+      "type": "n8n-nodes-base.switch",
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{$json.channel_type ?? $json.event_type?.split('_')[0]}}",
+        "rules": {
+          "rules": [
+            { "value2": "whatsapp", "output": 0 },
+            { "value2": "instagram", "output": 1 },
+            { "value2": "facebook", "output": 2 }
+          ]
+        },
+        "fallbackOutput": 3
+      },
+      "position": [240, 300]
+    },
+    {
+      "id": "exec-whatsapp",
+      "name": "Executar Workflow WhatsApp",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "parameters": { "workflowId": { "mode": "name", "value": "WhatsApp Agent — C8 Control" } },
+      "position": [460, 160]
+    },
+    {
+      "id": "exec-instagram",
+      "name": "Executar Workflow Instagram",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "parameters": { "workflowId": { "mode": "name", "value": "Instagram Agent — C8 Control" } },
+      "position": [460, 300]
+    },
+    {
+      "id": "exec-facebook",
+      "name": "Executar Workflow Facebook",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "parameters": { "workflowId": { "mode": "name", "value": "Facebook Agent — C8 Control" } },
+      "position": [460, 440]
     },
     {
       "id": "extract-fields",
@@ -43,7 +82,7 @@
           ]
         }
       },
-      "position": [460, 380]
+      "position": [680, 440]
     },
     {
       "id": "get-conversation",
@@ -62,7 +101,7 @@
           ]
         }
       },
-      "position": [680, 380]
+      "position": [900, 440]
     },
     {
       "id": "check-bot-active",
@@ -78,7 +117,7 @@
           ]
         }
       },
-      "position": [900, 380]
+      "position": [1120, 440]
     },
     {
       "id": "get-knowledge-context",
@@ -93,7 +132,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\"p_client_id\": \"{{ $json.client_id }}\"}"
       },
-      "position": [1120, 280]
+      "position": [1340, 340]
     },
     {
       "id": "get-conversation-history",
@@ -114,7 +153,7 @@
           ]
         }
       },
-      "position": [1120, 460]
+      "position": [1340, 520]
     },
     {
       "id": "build-system-prompt",
@@ -123,7 +162,7 @@
       "parameters": {
         "jsCode": "const knowledge = $('get-knowledge-context').first().json;\nconst agent = knowledge.agent || knowledge.ai_settings || {};\nconst faqs = (knowledge.faqs || []).map(f => `P: ${f.question}\\nR: ${f.answer}`).join('\\n---\\n');\nconst services = (knowledge.services || []).map(s => `${s.name}: ${s.description}${s.price_info ? ' — ' + s.price_info : ''}`).join('\\n');\nconst policies = (knowledge.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst schedules = (knowledge.schedules || []).map(h => {\n  const days = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];\n  if (h.is_closed) return `${days[h.day_of_week]}: Fechado`;\n  return `${days[h.day_of_week]}: ${h.opens_at} às ${h.closes_at}`;\n}).join(', ');\n\nconst systemPrompt = [\n  `Você é ${agent.agent_name || 'Assistente'}, ${agent.agent_role || 'atendente virtual'}.`,\n  agent.instructions ? `\\nInstruções: ${agent.instructions}` : '',\n  agent.bot_active === false ? '\\nModo offline: encaminhe para humano.' : '',\n  faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n  services ? `\\n\\n## Serviços/Produtos\\n${services}` : '',\n  policies ? `\\n\\n## Políticas\\n${policies}` : '',\n  schedules ? `\\n\\n## Horários\\n${schedules}` : '',\n  '\\n\\nSe não souber responder, ou o cliente pedir para falar com humano, diga exatamente [HANDOFF].'\n].filter(Boolean).join('');\n\nconst history = $('get-conversation-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nreturn [{\n  json: {\n    system_prompt: systemPrompt,\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: $json.content }\n    ],\n    client_id: $json.client_id,\n    organization_id: $json.organization_id,\n    conversation_id: $json.conversation_id,\n    contact_id: $json.contact_id,\n    meta_connection_id: $json.meta_connection_id,\n    channel_type: $json.channel_type,\n    sender_phone: $json.sender_phone,\n    sender_id: $json.sender_id,\n    agent_config: agent,\n    all_messages_for_summary: history\n  }\n}];"
       },
-      "position": [1360, 280]
+      "position": [1580, 340]
     },
     {
       "id": "openai-chat",
@@ -136,7 +175,7 @@
         "messages": "={{ $json.messages }}",
         "options": { "maxTokens": 400, "temperature": 0.6 }
       },
-      "position": [1580, 280]
+      "position": [1800, 340]
     },
     {
       "id": "check-handoff",
@@ -153,7 +192,7 @@
           ]
         }
       },
-      "position": [1800, 280]
+      "position": [2020, 340]
     },
     {
       "id": "send-bot-reply",
@@ -168,7 +207,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\n  \"connection_id\": \"{{ $('build-system-prompt').first().json.meta_connection_id }}\",\n  \"organization_id\": \"{{ $('build-system-prompt').first().json.organization_id }}\",\n  \"channel_type\": \"{{ $('build-system-prompt').first().json.channel_type }}\",\n  \"recipient_id\": \"{{ $('build-system-prompt').first().json.sender_phone || $('build-system-prompt').first().json.sender_id }}\",\n  \"message_type\": \"text\",\n  \"content\": \"{{ $json.choices[0].message.content.replace('[HANDOFF]', '').trim() }}\",\n  \"conversation_id\": \"{{ $('build-system-prompt').first().json.conversation_id }}\",\n  \"client_id\": \"{{ $('build-system-prompt').first().json.client_id }}\"\n}"
       },
-      "position": [2020, 180]
+      "position": [2240, 240]
     },
     {
       "id": "process-handoff",
@@ -183,7 +222,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\n  \"p_client_id\": \"{{ $('build-system-prompt').first().json.client_id }}\",\n  \"p_channel_type\": \"{{ $('build-system-prompt').first().json.channel_type }}\",\n  \"p_rule_type\": \"round_robin\"\n}"
       },
-      "position": [2020, 380]
+      "position": [2240, 440]
     },
     {
       "id": "build-handoff-summary",
@@ -192,7 +231,7 @@
       "parameters": {
         "jsCode": "const msgs = $('build-system-prompt').first().json.all_messages_for_summary;\nconst lastFive = msgs.slice(-5).map(m => `${m.role === 'user' ? 'Cliente' : 'Bot'}: ${m.content}`).join('\\n');\nconst agentId = $('process-handoff').first().json || null;\nreturn [{\n  json: {\n    agent_id: agentId,\n    summary: `Conversa transferida para atendimento humano.\\n\\nÚltimas mensagens:\\n${lastFive}`,\n    conversation_id: $('build-system-prompt').first().json.conversation_id,\n    client_id: $('build-system-prompt').first().json.client_id,\n    organization_id: $('build-system-prompt').first().json.organization_id,\n    channel_type: $('build-system-prompt').first().json.channel_type,\n    meta_connection_id: $('build-system-prompt').first().json.meta_connection_id,\n    sender_phone: $('build-system-prompt').first().json.sender_phone,\n    sender_id: $('build-system-prompt').first().json.sender_id\n  }\n}];"
       },
-      "position": [2240, 380]
+      "position": [2460, 440]
     },
     {
       "id": "assign-agent",
@@ -207,7 +246,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\n  \"p_conversation_id\": \"{{ $json.conversation_id }}\",\n  \"p_agent_id\": \"{{ $json.agent_id }}\",\n  \"p_from_bot\": true,\n  \"p_reason\": \"Handoff automático via bot\",\n  \"p_summary\": \"{{ $json.summary }}\"\n}"
       },
-      "position": [2460, 380]
+      "position": [2680, 440]
     },
     {
       "id": "send-handoff-msg",
@@ -222,7 +261,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\n  \"connection_id\": \"{{ $json.meta_connection_id }}\",\n  \"organization_id\": \"{{ $json.organization_id }}\",\n  \"channel_type\": \"{{ $json.channel_type }}\",\n  \"recipient_id\": \"{{ $json.sender_phone || $json.sender_id }}\",\n  \"message_type\": \"text\",\n  \"content\": \"Vou transferir você para um de nossos atendentes. Em breve alguém entrará em contato! 🙏\",\n  \"conversation_id\": \"{{ $json.conversation_id }}\",\n  \"client_id\": \"{{ $json.client_id }}\"\n}"
       },
-      "position": [2680, 380]
+      "position": [2900, 440]
     },
     {
       "id": "mark-bot-active",
@@ -241,16 +280,24 @@
         "bodyContentType": "json",
         "jsonBody": "{\"status\":\"bot_active\"}"
       },
-      "position": [2240, 180]
+      "position": [2460, 240]
     }
   ],
   "connections": {
     "webhook-trigger": {
       "main": [
         [
-          { "node": "respond-200",   "type": "main", "index": 0 },
-          { "node": "extract-fields","type": "main", "index": 0 }
+          { "node": "respond-200",    "type": "main", "index": 0 },
+          { "node": "channel-router", "type": "main", "index": 0 }
         ]
+      ]
+    },
+    "channel-router": {
+      "main": [
+        [{ "node": "exec-whatsapp",  "type": "main", "index": 0 }],
+        [{ "node": "exec-instagram", "type": "main", "index": 0 }],
+        [{ "node": "exec-facebook",  "type": "main", "index": 0 }],
+        [{ "node": "extract-fields", "type": "main", "index": 0 }]
       ]
     },
     "extract-fields":          { "main": [[{ "node": "get-conversation",          "type": "main", "index": 0 }]] },
@@ -274,10 +321,10 @@
         [{ "node": "process-handoff",  "type": "main", "index": 0 }]
       ]
     },
-    "send-bot-reply":   { "main": [[{ "node": "mark-bot-active",   "type": "main", "index": 0 }]] },
-    "process-handoff":  { "main": [[{ "node": "build-handoff-summary", "type": "main", "index": 0 }]] },
-    "build-handoff-summary": { "main": [[{ "node": "assign-agent",   "type": "main", "index": 0 }]] },
-    "assign-agent":     { "main": [[{ "node": "send-handoff-msg",  "type": "main", "index": 0 }]] }
+    "send-bot-reply":        { "main": [[{ "node": "mark-bot-active",       "type": "main", "index": 0 }]] },
+    "process-handoff":       { "main": [[{ "node": "build-handoff-summary", "type": "main", "index": 0 }]] },
+    "build-handoff-summary": { "main": [[{ "node": "assign-agent",          "type": "main", "index": 0 }]] },
+    "assign-agent":          { "main": [[{ "node": "send-handoff-msg",      "type": "main", "index": 0 }]] }
   },
   "settings": { "executionOrder": "v1" },
   "meta": { "instanceId": "c8-control-client" }
