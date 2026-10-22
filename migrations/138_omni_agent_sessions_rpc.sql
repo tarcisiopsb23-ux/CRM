@@ -29,8 +29,7 @@ CREATE POLICY "omni_agent_sessions_auth" ON public.omni_agent_sessions FOR ALL T
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.omni_agent_sessions TO authenticated;
 
 -- Constraint UNIQUE para garantir uma configuração por organização
-ALTER TABLE public.omni_distribution_rules
-  DROP CONSTRAINT IF EXISTS omni_distribution_rules_org_unique;
+-- Usa apenas IF NOT EXISTS — sem DROP para evitar janela de concorrência
 DO $$
 BEGIN
   IF NOT EXISTS (

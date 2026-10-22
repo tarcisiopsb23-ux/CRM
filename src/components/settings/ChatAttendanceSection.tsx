@@ -103,6 +103,8 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
 
   const handleSave = async () => {
     if (!organizationId) return;
+    // Issue 4 fix: garante fallback_assign_after_mins entre 1 e 60
+    const safeFallbackMins = Math.max(1, Math.min(60, config.fallback_assign_after_mins || 2));
 
     // Validate hour range
     if (config.human_hours_start && config.human_hours_end && config.human_hours_start >= config.human_hours_end) {
@@ -120,7 +122,7 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
         whatsapp_bot_active: config.whatsapp_bot_active,
         instagram_bot_active: config.instagram_bot_active,
         facebook_bot_active: config.facebook_bot_active,
-        fallback_assign_after_mins: config.fallback_assign_after_mins,
+        fallback_assign_after_mins: safeFallbackMins,
         // Convert empty string to null so DB defaults take effect
         queue_message: config.queue_message.trim() || null,
         outside_hours_message: config.outside_hours_message.trim() || null,

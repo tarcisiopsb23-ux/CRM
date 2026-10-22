@@ -240,13 +240,26 @@ Deno.serve(async (req) => {
       const { data: conn } = await admin
         .from("meta_connections")
         .select("organization_id, id")
+        .eq("status", "active");
+
+      // Issue 2 fix: guarda o array antes do join e retorna cedo se vazio
+      const orFilters = [
+        event.page_id              ? `facebook_page_id.eq.${event.page_id}` : null,
+        event.instagram_account_id ? `instagram_account_id.eq.${event.instagram_account_id}` : null,
+        event.waba_id              ? `waba_id.eq.${event.waba_id}` : null,
+        event.phone_number_id      ? `whatsapp_phone_number_id.eq.${event.phone_number_id}` : null,
+      ].filter(Boolean) as string[];
+
+      if (orFilters.length === 0) {
+        console.warn("[meta-webhook-agency] evento sem asset IDs — não é possível identificar conexão Meta");
+        continue;
+      }
+
+      const { data: conn } = await admin
+        .from("meta_connections")
+        .select("organization_id, id")
         .eq("status", "active")
-        .or([
-          event.page_id              ? `facebook_page_id.eq.${event.page_id}` : null,
-          event.instagram_account_id ? `instagram_account_id.eq.${event.instagram_account_id}` : null,
-          event.waba_id              ? `waba_id.eq.${event.waba_id}` : null,
-          event.phone_number_id      ? `whatsapp_phone_number_id.eq.${event.phone_number_id}` : null,
-        ].filter(Boolean).join(","))
+        .or(orFilters.join(","))
         .maybeSingle();
 
       if (!conn) {
@@ -312,22 +325,37 @@ Deno.serve(async (req) => {
         }
       }
 
-      // 4. Busca webhook n8n da organização e roteia por canal
-      const { data: n8nRow } = await admin
-        .from("organization_integrations")
-        .select("config")
-        .eq("organization_id", organization_id)
-        .eq("integration_type", "n8n")
-        .maybeSingle();
+      // 4. Busca webhook n8n + config de atendimento da organização
+      const [n8nRow, distRow] = await Promise.all([
+        admin.from("organization_integrations").select("config")
+          .eq("organization_id", organization_id).eq("integration_type", "n8n").maybeSingle(),
+        admin.from("omni_distribution_rules").select("whatsapp_bot_active,instagram_bot_active,facebook_bot_active")
+          .eq("organization_id", organization_id).maybeSingle(),
+      ]);
 
-      const n8nCfg = (n8nRow?.config ?? {}) as Record<string, string>;
+      const n8nCfg  = (n8nRow.data?.config ?? {}) as Record<string, string>;
+      const distCfg = (distRow.data ?? {}) as Record<string, boolean>;
+
+      // Verifica se o bot está ativo para o canal — default true se não configurado
+      const botActiveForChannel =
+        event.event_type === 'whatsapp_message'
+          ? (distCfg.whatsapp_bot_active ?? true)
+          : (event.event_type === 'instagram_dm' || event.event_type === 'instagram_comment')
+          ? (distCfg.instagram_bot_active ?? true)
+          : (distCfg.facebook_bot_active ?? true);
+
       let webhookUrl: string | undefined;
-      if (event.event_type === 'whatsapp_message') {
-        webhookUrl = n8nCfg.whatsappAgentWebhookUrl;
-      } else if (event.event_type === 'instagram_dm' || event.event_type === 'instagram_comment') {
-        webhookUrl = n8nCfg.instagramAgentWebhookUrl;
-      } else if (event.event_type === 'facebook_dm' || event.event_type === 'facebook_comment') {
-        webhookUrl = n8nCfg.facebookAgentWebhookUrl;
+      // Só despacha para o n8n se o bot estiver ativo no canal
+      if (botActiveForChannel) {
+        if (event.event_type === 'whatsapp_message') {
+          webhookUrl = n8nCfg.whatsappAgentWebhookUrl;
+        } else if (event.event_type === 'instagram_dm' || event.event_type === 'instagram_comment') {
+          webhookUrl = n8nCfg.instagramAgentWebhookUrl;
+        } else if (event.event_type === 'facebook_dm' || event.event_type === 'facebook_comment') {
+          webhookUrl = n8nCfg.facebookAgentWebhookUrl;
+        }
+      } else {
+        console.log(`[meta-webhook-agency] bot desativado para canal ${event.event_type} — mensagem vai para fila humana`);
       }
 
       if (webhookUrl) {
