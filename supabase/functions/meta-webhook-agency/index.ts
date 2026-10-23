@@ -350,6 +350,8 @@ Deno.serve(async (req) => {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
           body:    JSON.stringify({
+            source:             'agency',
+            client_id:          null,
             organization_id,
             meta_connection_id: conn.id,
             event_type:         event.event_type,
