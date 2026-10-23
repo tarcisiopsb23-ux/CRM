@@ -349,6 +349,24 @@ Deno.serve(async (req) => {
         }
       }
 
+      // Cria/atualiza omni_contact em paralelo (histórico unificado agência+cliente)
+      // Fire-and-forget — não bloqueia o fluxo principal
+      admin.rpc("upsert_omni_contact_identity", {
+        p_organization_id:  orgId,
+        p_channel_type:     channelType,
+        p_external_user_id: externalUserId,
+        p_display_name:     event.sender_name ?? null,
+        p_username:         event.sender_name ?? null,
+      }).then(({ data: omniContactId }) => {
+        if (omniContactId && conversationId) {
+          // Vincula omni_contact_id à conversa quando ela for criada
+          admin.rpc("link_conversation_omni_contact", {
+            p_conversation_id: conversationId,
+            p_omni_contact_id: omniContactId as string,
+          }).catch(() => {});
+        }
+      }).catch(() => {});
+
       // 5. Busca ou cria conversa ativa
       let conversationId: string | null = null;
       const { data: activeConv } = await admin
