@@ -237,11 +237,6 @@ Deno.serve(async (req) => {
   for (const event of events) {
     try {
       // 1. Lookup: encontra organization_id pelo asset
-      const { data: conn } = await admin
-        .from("meta_connections")
-        .select("organization_id, id")
-        .eq("status", "active");
-
       // Issue 2 fix: guarda o array antes do join e retorna cedo se vazio
       const orFilters = [
         event.page_id              ? `facebook_page_id.eq.${event.page_id}` : null,
@@ -269,59 +264,51 @@ Deno.serve(async (req) => {
 
       const { organization_id } = conn;
 
-      // 2. Busca contato existente ou cria
+      // 2. Upsert de contato/identidade unificado via RPC
       let contactId: string | null = null;
-      const { data: existingContact } = await admin
-        .from("whatsapp_contacts")
-        .select("id")
-        .eq("organization_id", organization_id)
-        .eq("phone", event.sender_phone ?? event.sender_id)
-        .maybeSingle();
+      const externalUserId =
+        event.event_type === 'whatsapp_message'
+          ? (event.sender_phone ?? event.sender_id)
+          : event.sender_id;
 
-      if (existingContact) {
-        contactId = existingContact.id;
-      } else {
-        // Cria contato + lead via RPC existente
-        const { data: rpcResult } = await admin.rpc("process_incoming_whatsapp_message", {
-          p_organization_id:    organization_id,
-          p_phone:              event.sender_phone ?? event.sender_id,
-          p_contact_name:       event.sender_name ?? null,
-          p_message_content:    event.content ?? null,
-          p_message_external_id: event.external_event_id,
-          p_direction:          "inbound",
-        });
-        if (rpcResult?.ok) {
-          contactId = rpcResult.contact_id;
-        }
-      }
+      const channelType =
+        event.event_type === 'whatsapp_message' ? 'whatsapp'
+        : event.event_type === 'instagram_dm' || event.event_type === 'instagram_comment' ? 'instagram'
+        : 'facebook';
+
+      const { data: contactRpc } = await admin.rpc('upsert_omni_contact_identity', {
+        p_organization_id:   organization_id,
+        p_channel_type:      channelType,
+        p_external_user_id:  externalUserId,
+        p_display_name:      event.sender_name ?? null,
+        p_username:          event.sender_name ?? null,
+      });
+      contactId = (contactRpc as string | null) ?? null;
 
       // 3. Para WhatsApp: persiste mensagem com todos os novos campos
       if (event.event_type === "whatsapp_message" && event.sender_phone) {
-        // A RPC já persistiu se o contato era novo. Para contatos existentes, inserimos:
-        if (existingContact) {
-          const { data: conv } = await admin
-            .from("whatsapp_conversations")
-            .select("id")
-            .eq("organization_id", organization_id)
-            .eq("contact_id", contactId)
-            .order("last_message_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
+        const { data: conv } = await admin
+          .from("omni_conversations")
+          .select("id")
+          .eq("organization_id", organization_id)
+          .eq("contact_id", contactId)
+          .order("last_message_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
-          if (conv) {
-            await admin.from("whatsapp_messages").upsert({
-              organization_id,
-              conversation_id: conv.id,
-              direction:       "inbound",
-              content:         event.content,
-              external_id:     event.external_event_id,
-              sender_type:     "customer",
-              channel_type:    "whatsapp",
-              message_type:    event.message_type,
-              media_url:       event.media_url,
-              media_type:      event.media_type,
-            }, { onConflict: "conversation_id,external_id", ignoreDuplicates: true });
-          }
+        if (conv) {
+          await admin.from("omni_messages").upsert({
+            organization_id,
+            conversation_id: conv.id,
+            direction:       "inbound",
+            content:         event.content,
+            external_id:     event.external_event_id,
+            sender_type:     "customer",
+            channel_type:    "whatsapp",
+            message_type:    event.message_type,
+            media_url:       event.media_url,
+            media_type:      event.media_type,
+          }, { onConflict: "conversation_id,external_id", ignoreDuplicates: true });
         }
       }
 
