@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { SettingsSection } from "./SettingsSection";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
@@ -32,24 +31,6 @@ interface AttendanceConfig {
   human_days: string[];
 }
 
-interface OmniWebhookUrls {
-  omniHandoffWebhookUrl: string;
-  omniQueueWebhookUrl: string;
-  omniFallbackWebhookUrl: string;
-  omniOutboundWebhookUrl: string;
-  omniResolvedWebhookUrl: string;
-  omniTransferWebhookUrl: string;
-}
-
-const WEBHOOK_DEFAULTS: OmniWebhookUrls = {
-  omniHandoffWebhookUrl: '',
-  omniQueueWebhookUrl: '',
-  omniFallbackWebhookUrl: '',
-  omniOutboundWebhookUrl: '',
-  omniResolvedWebhookUrl: '',
-  omniTransferWebhookUrl: '',
-};
-
 const DEFAULTS: AttendanceConfig = {
   whatsapp_bot_active: true,
   instagram_bot_active: true,
@@ -68,8 +49,6 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [keywordInput, setKeywordInput] = useState("");
-  const [webhookUrls, setWebhookUrls] = useState<OmniWebhookUrls>(WEBHOOK_DEFAULTS);
-  const [savingWebhooks, setSavingWebhooks] = useState(false);
 
   useEffect(() => {
     if (!organizationId) return;
@@ -98,30 +77,6 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
             human_days: data.human_days ?? DEFAULTS.human_days,
           });
         }
-        setLoading(false);
-      });
-
-    // Carregar URLs de webhooks de atendimento de organization_integrations
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (supabase.from('organization_integrations') as any)
-      .select('config')
-      .eq('organization_id', organizationId)
-      .eq('integration_type', 'n8n')
-      .maybeSingle()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .then(({ data }: { data: any }) => {
-        if (data?.config) {
-          const cfg = data.config as Record<string, string>;
-          setWebhookUrls({
-            omniHandoffWebhookUrl:   cfg.omniHandoffWebhookUrl   ?? '',
-            omniQueueWebhookUrl:     cfg.omniQueueWebhookUrl     ?? '',
-            omniFallbackWebhookUrl:  cfg.omniFallbackWebhookUrl  ?? '',
-            omniOutboundWebhookUrl:  cfg.omniOutboundWebhookUrl  ?? '',
-            omniResolvedWebhookUrl:  cfg.omniResolvedWebhookUrl  ?? '',
-            omniTransferWebhookUrl:  cfg.omniTransferWebhookUrl  ?? '',
-          });
-        }
-      });
   }, [organizationId]);
 
   const set = <K extends keyof AttendanceConfig>(key: K, val: AttendanceConfig[K]) =>
@@ -142,42 +97,6 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
       ? config.human_days.filter(d => d !== day)
       : [...config.human_days, day];
     set("human_days", days);
-  };
-
-  const handleSaveWebhooks = async () => {
-    if (!organizationId) return;
-    setSavingWebhooks(true);
-    try {
-      // Ler config atual para fazer merge (não sobrescrever outros campos de n8n)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data: existing } = await (supabase.from('organization_integrations') as any)
-        .select('id, config')
-        .eq('organization_id', organizationId)
-        .eq('integration_type', 'n8n')
-        .maybeSingle();
-      const existingConfig = (existing?.config as Record<string, unknown>) ?? {};
-      const mergedConfig = {
-        ...existingConfig,
-        omniHandoffWebhookUrl:   webhookUrls.omniHandoffWebhookUrl   || undefined,
-        omniQueueWebhookUrl:     webhookUrls.omniQueueWebhookUrl     || undefined,
-        omniFallbackWebhookUrl:  webhookUrls.omniFallbackWebhookUrl  || undefined,
-        omniOutboundWebhookUrl:  webhookUrls.omniOutboundWebhookUrl  || undefined,
-        omniResolvedWebhookUrl:  webhookUrls.omniResolvedWebhookUrl  || undefined,
-        omniTransferWebhookUrl:  webhookUrls.omniTransferWebhookUrl  || undefined,
-      };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase.from('organization_integrations') as any)
-        .upsert(
-          { organization_id: organizationId, integration_type: 'n8n', config: mergedConfig },
-          { onConflict: 'organization_id,integration_type' }
-        );
-      if (error) throw error;
-      toast.success('URLs de automação de atendimento atualizados!');
-    } catch (err: unknown) {
-      toast.error(`Erro ao salvar: ${(err as Error).message}`);
-    } finally {
-      setSavingWebhooks(false);
-    }
   };
 
   const handleSave = async () => {
@@ -391,36 +310,6 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
               />
             </div>
           </div>
-        </div>
-
-        <div className="space-y-3">
-          <h4 className="text-xs font-black uppercase tracking-widest text-slate-500">Automações de Atendimento</h4>
-          <p className="text-[10px] text-slate-400 italic">
-            URLs n8n acionadas automaticamente em eventos de atendimento. Deixe em branco para desativar a automação do evento.
-          </p>
-          <div className="space-y-3">
-            {([
-              { key: 'omniHandoffWebhookUrl'  as const, label: 'Handoff bot → humano',   placeholder: 'https://n8n.../webhook/omni-handoff' },
-              { key: 'omniQueueWebhookUrl'    as const, label: 'Nova conversa na fila',  placeholder: 'https://n8n.../webhook/omni-queue' },
-              { key: 'omniFallbackWebhookUrl' as const, label: 'Fallback round-robin',   placeholder: 'https://n8n.../webhook/omni-fallback' },
-              { key: 'omniOutboundWebhookUrl' as const, label: 'Mensagem enviada',       placeholder: 'https://n8n.../webhook/omni-outbound' },
-              { key: 'omniResolvedWebhookUrl' as const, label: 'Conversa resolvida',     placeholder: 'https://n8n.../webhook/omni-resolved' },
-              { key: 'omniTransferWebhookUrl' as const, label: 'Transferência',          placeholder: 'https://n8n.../webhook/omni-transfer' },
-            ] as Array<{ key: keyof OmniWebhookUrls; label: string; placeholder: string }>).map(({ key, label, placeholder }) => (
-              <div key={key}>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
-                <Input
-                  value={webhookUrls[key]}
-                  onChange={e => setWebhookUrls(prev => ({ ...prev, [key]: e.target.value }))}
-                  placeholder={placeholder}
-                  className="text-sm"
-                />
-              </div>
-            ))}
-          </div>
-          <Button onClick={handleSaveWebhooks} disabled={savingWebhooks} variant="outline" className="w-full">
-            {savingWebhooks ? 'Salvando...' : 'Salvar URLs de Automação'}
-          </Button>
         </div>
 
         <Button onClick={handleSave} disabled={saving} className="w-full">
