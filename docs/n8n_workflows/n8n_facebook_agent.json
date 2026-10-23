@@ -1,7 +1,7 @@
 {
   "name": "Facebook Agent — C8 Control",
   "description": "Workflow independente para Facebook DMs e comentários de página: recebe webhook da Meta ou eventos de ciclo de vida (handoff_requested, message_outbound, conversation_resolved), verifica bot_active via meta_connections, responde com IA (gpt-4o-mini) ou distribui para atendente humano via round-robin com timer de fallback.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "nodes": [
     {
       "id": "fb-webhook",
@@ -36,7 +36,8 @@
             { "name": "event_type", "value": "={{$json.event_type ?? 'message_inbound'}}" },
             { "name": "conversation_id", "value": "={{$json.conversation_id ?? ''}}" },
             { "name": "client_id", "value": "={{$json.client_id ?? ''}}" },
-            { "name": "fallback_assign_after_mins", "value": "={{$json.fallback_assign_after_mins ?? 2}}" }
+            { "name": "fallback_assign_after_mins", "value": "={{$json.fallback_assign_after_mins ?? 2}}" },
+            { "name": "source", "value": "={{$json.source ?? 'client'}}" }
           ],
           "boolean": [
             { "name": "is_comment", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.item === 'comment'}}" }
@@ -44,6 +45,19 @@
         }
       },
       "position": [460, 380]
+    },
+    {
+      "id": "fb-source-router",
+      "name": "Rotear por source (agency/client)",
+      "type": "n8n-nodes-base.switch",
+      "parameters": {
+        "routing": [
+          { "outputIndex": 0, "conditions": { "string": [{ "value1": "={{$json.source}}", "operation": "equal", "value2": "agency" }] } },
+          { "outputIndex": 1, "conditions": { "string": [{ "value1": "={{$json.source}}", "operation": "equal", "value2": "client" }] } }
+        ],
+        "fallbackOutput": 1
+      },
+      "position": [680, 380]
     },
     {
       "id": "fb-switch",
@@ -58,7 +72,7 @@
         ],
         "fallbackOutput": 0
       },
-      "position": [680, 380]
+      "position": [860, 380]
     },
     {
       "id": "fb-lookup-connection",
@@ -84,7 +98,7 @@
           ]
         }
       },
-      "position": [900, 260]
+      "position": [1080, 260]
     },
     {
       "id": "fb-get-ai-settings",
@@ -109,7 +123,7 @@
           ]
         }
       },
-      "position": [1120, 260]
+      "position": [1300, 260]
     },
     {
       "id": "fb-if-bot-active",
@@ -125,7 +139,7 @@
           ]
         }
       },
-      "position": [1340, 260]
+      "position": [1520, 260]
     },
     {
       "id": "fb-if-is-comment",
@@ -141,7 +155,7 @@
           ]
         }
       },
-      "position": [1560, 160]
+      "position": [1740, 160]
     },
     {
       "id": "fb-get-history",
@@ -169,16 +183,16 @@
           ]
         }
       },
-      "position": [1780, 80]
+      "position": [1960, 80]
     },
     {
       "id": "fb-build-prompt",
       "name": "Montar System Prompt",
       "type": "n8n-nodes-base.code",
       "parameters": {
-        "jsCode": "const conn = $('fb-lookup-connection').first().json[0] || {};\nconst aiSettings = $('fb-get-ai-settings').first().json[0] || {};\nconst extract = $('fb-extract').first().json;\n\nconst faqs = (aiSettings.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (aiSettings.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (aiSettings.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (aiSettings.notices || []).map(n => n.message).join('\\n');\nconst contact = aiSettings.contact || {};\nconst extra = aiSettings.system_prompt_extra || '';\n\nconst channelLabel = extract.is_comment ? 'comentário no Facebook' : 'mensagem direta no Facebook';\n\nconst systemPrompt = [\n  `Você é o assistente virtual de atendimento da empresa. O cliente está enviando um ${channelLabel}.`,\n  contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n  contact.address ? `\\nEndereço: ${contact.address}` : '',\n  contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n  notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n  faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n  services ? `\\n\\n## Serviços\\n${services}` : '',\n  policies ? `\\n\\n## Políticas\\n${policies}` : '',\n  extra ? `\\n\\n${extra}` : '',\n  '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].'\n].filter(Boolean).join('');\n\nconst history = $('fb-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: extract.message_text }\n    ],\n    client_id: conn.client_id,\n    org_id: conn.organization_id,\n    connection_id: conn.id,\n    sender_psid: extract.sender_psid,\n    page_id: extract.page_id,\n    is_comment: extract.is_comment,\n    comment_id: extract.comment_id,\n    post_id: extract.post_id,\n    auto_assign: aiSettings.auto_assign ?? conn.auto_assign ?? true,\n    handoff_mode: aiSettings.handoff_mode ?? conn.handoff_mode ?? 'queue'\n  }\n}];"
+        "jsCode": "const conn = $('fb-lookup-connection').first().json[0] || {};\nconst aiSettings = $('fb-get-ai-settings').first().json[0] || {};\nconst extract = $('fb-extract').first().json;\n\nconst faqs = (aiSettings.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (aiSettings.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (aiSettings.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (aiSettings.notices || []).map(n => n.message).join('\\n');\nconst contact = aiSettings.contact || {};\nconst extra = aiSettings.system_prompt_extra || '';\n\nconst channelLabel = extract.is_comment ? 'comentário no Facebook' : 'mensagem direta no Facebook';\n\nconst systemPrompt = [\n  `Você é o assistente virtual de atendimento da empresa. O cliente está enviando um ${channelLabel}.`,\n  contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n  contact.address ? `\\nEndereço: ${contact.address}` : '',\n  contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n  notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n  faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n  services ? `\\n\\n## Serviços\\n${services}` : '',\n  policies ? `\\n\\n## Políticas\\n${policies}` : '',\n  extra ? `\\n\\n${extra}` : '',\n  '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].'\n].filter(Boolean).join('');\n\nconst history = $('fb-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: extract.message_text }\n    ],\n    client_id: conn.client_id,\n    org_id: conn.organization_id,\n    connection_id: conn.id,\n    sender_psid: extract.sender_psid,\n    page_id: extract.page_id,\n    is_comment: extract.is_comment,\n    comment_id: extract.comment_id,\n    post_id: extract.post_id,\n    auto_assign: aiSettings.auto_assign ?? conn.auto_assign ?? true,\n    handoff_mode: aiSettings.handoff_mode ?? conn.handoff_mode ?? 'queue',\n    source: extract.source\n  }\n}];"
       },
-      "position": [2000, 80]
+      "position": [2180, 80]
     },
     {
       "id": "fb-openai",
@@ -198,7 +212,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', messages: $json.messages, max_tokens: 500, temperature: 0.6 }) }}"
       },
-      "position": [2220, 80]
+      "position": [2400, 80]
     },
     {
       "id": "fb-if-handoff",
@@ -215,7 +229,7 @@
           ]
         }
       },
-      "position": [2440, 80]
+      "position": [2620, 80]
     },
     {
       "id": "fb-send-dm-reply",
@@ -235,7 +249,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('fb-build-prompt').first().json.connection_id, organization_id: $('fb-build-prompt').first().json.org_id, channel_type: 'facebook_dm', recipient_id: $('fb-build-prompt').first().json.sender_psid, message_type: 'text', content: $json.choices[0].message.content.replace('[HANDOFF]', '').trim(), client_id: $('fb-build-prompt').first().json.client_id }) }}"
       },
-      "position": [2660, 0]
+      "position": [2840, 0]
     },
     {
       "id": "fb-send-comment-reply",
@@ -255,7 +269,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('fb-build-prompt').first().json.connection_id, organization_id: $('fb-build-prompt').first().json.org_id, channel_type: 'facebook_comment', recipient_id: $('fb-build-prompt').first().json.sender_psid, message_type: 'text', content: $('fb-openai').first().json.choices[0].message.content.replace('[HANDOFF]', '').trim(), comment_id: $('fb-build-prompt').first().json.comment_id, post_id: $('fb-build-prompt').first().json.post_id, client_id: $('fb-build-prompt').first().json.client_id }) }}"
       },
-      "position": [2660, 160]
+      "position": [2840, 160]
     },
     {
       "id": "fb-get-agent",
@@ -276,7 +290,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ p_client_id: $('fb-build-prompt').first().json.client_id, p_channel_type: 'facebook_dm', p_rule_type: 'round_robin' }) }}"
       },
-      "position": [2660, 320]
+      "position": [2840, 320]
     },
     {
       "id": "fb-if-agent-found",
@@ -292,7 +306,7 @@
           ]
         }
       },
-      "position": [2880, 320]
+      "position": [3060, 320]
     },
     {
       "id": "fb-assign-conv",
@@ -313,7 +327,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ p_conversation_id: $('fb-lookup-connection').first().json[0].conversation_id, p_agent_id: $json.agent_id ?? $json, p_from_bot: false, p_reason: 'Auto-assign Facebook' }) }}"
       },
-      "position": [3100, 240]
+      "position": [3280, 240]
     },
     {
       "id": "fb-add-queue",
@@ -335,7 +349,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ client_id: $('fb-build-prompt').first().json.client_id, channel_type: 'facebook_dm', sender_id: $('fb-build-prompt').first().json.sender_psid, status: 'waiting' }) }}"
       },
-      "position": [3100, 400]
+      "position": [3280, 400]
     },
     {
       "id": "fb-send-wait-msg",
@@ -355,7 +369,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('fb-build-prompt').first().json.connection_id, organization_id: $('fb-build-prompt').first().json.org_id, channel_type: 'facebook_dm', recipient_id: $('fb-build-prompt').first().json.sender_psid, message_type: 'text', content: 'Todos os atendentes estão ocupados no momento. Você foi adicionado à fila e será atendido em breve. 🙏', client_id: $('fb-build-prompt').first().json.client_id }) }}"
       },
-      "position": [3320, 400]
+      "position": [3500, 400]
     },
     {
       "id": "fb-if-auto-assign",
@@ -371,7 +385,7 @@
           ]
         }
       },
-      "position": [1560, 380]
+      "position": [1740, 380]
     },
     {
       "id": "fb-noop",
@@ -382,7 +396,7 @@
           "string": [{ "name": "status", "value": "ignored" }]
         }
       },
-      "position": [1780, 500]
+      "position": [1960, 500]
     },
     {
       "id": "fb-hf-wait",
@@ -392,7 +406,7 @@
         "amount": "={{$('fb-extract').first().json.fallback_assign_after_mins ?? 2}}",
         "unit": "minutes"
       },
-      "position": [900, 560]
+      "position": [1080, 560]
     },
     {
       "id": "fb-hf-get-conv",
@@ -417,7 +431,7 @@
           ]
         }
       },
-      "position": [1120, 560]
+      "position": [1300, 560]
     },
     {
       "id": "fb-hf-if-assigned",
@@ -433,7 +447,7 @@
           ]
         }
       },
-      "position": [1340, 560]
+      "position": [1520, 560]
     },
     {
       "id": "fb-hf-get-online",
@@ -454,7 +468,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\"p_client_id\": \"{{$('fb-extract').first().json.client_id}}\"}"
       },
-      "position": [1560, 660]
+      "position": [1740, 660]
     },
     {
       "id": "fb-hf-if-online",
@@ -470,7 +484,7 @@
           ]
         }
       },
-      "position": [1780, 660]
+      "position": [1960, 660]
     },
     {
       "id": "fb-hf-assign",
@@ -491,7 +505,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\"p_conversation_id\": \"{{$('fb-extract').first().json.conversation_id}}\", \"p_agent_id\": \"{{$json[0].agent_id}}\", \"p_from_bot\": false}"
       },
-      "position": [2000, 580]
+      "position": [2180, 580]
     },
     {
       "id": "fb-hf-noagent",
@@ -502,7 +516,7 @@
           "string": [{ "name": "status", "value": "no_online_agent" }]
         }
       },
-      "position": [2000, 740]
+      "position": [2180, 740]
     },
     {
       "id": "fb-out-log",
@@ -516,7 +530,7 @@
           ]
         }
       },
-      "position": [900, 760]
+      "position": [1080, 760]
     },
     {
       "id": "fb-resolved-placeholder",
@@ -527,7 +541,7 @@
           "string": [{ "name": "status", "value": "resolved_placeholder" }]
         }
       },
-      "position": [900, 900]
+      "position": [1080, 900]
     }
   ],
   "connections": {
@@ -537,7 +551,13 @@
         { "node": "fb-extract", "type": "main", "index": 0 }
       ]]
     },
-    "fb-extract": { "main": [[{ "node": "fb-switch", "type": "main", "index": 0 }]] },
+    "fb-extract": { "main": [[{ "node": "fb-source-router", "type": "main", "index": 0 }]] },
+    "fb-source-router": {
+      "main": [
+        [{ "node": "fb-switch", "type": "main", "index": 0 }],
+        [{ "node": "fb-switch", "type": "main", "index": 0 }]
+      ]
+    },
     "fb-switch": {
       "main": [
         [{ "node": "fb-lookup-connection", "type": "main", "index": 0 }],

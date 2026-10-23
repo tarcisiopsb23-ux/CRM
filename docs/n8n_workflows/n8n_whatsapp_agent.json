@@ -1,7 +1,7 @@
 {
   "name": "WhatsApp Agent — C8 Control",
   "description": "Workflow independente para WhatsApp: recebe webhook da Meta ou eventos de ciclo de vida (handoff_requested, message_outbound, conversation_resolved), verifica bot_active via get_agent_context_by_phone, responde com IA (gpt-4o-mini) ou distribui para atendente humano via round-robin com timer de fallback.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "nodes": [
     {
       "id": "wa-webhook",
@@ -37,11 +37,25 @@
             { "name": "event_type", "value": "={{$json.event_type ?? 'message_inbound'}}" },
             { "name": "conversation_id", "value": "={{$json.conversation_id ?? ''}}" },
             { "name": "client_id", "value": "={{$json.client_id ?? ''}}" },
-            { "name": "fallback_assign_after_mins", "value": "={{$json.fallback_assign_after_mins ?? 2}}" }
+            { "name": "fallback_assign_after_mins", "value": "={{$json.fallback_assign_after_mins ?? 2}}" },
+            { "name": "source", "value": "={{$json.source ?? 'client'}}" }
           ]
         }
       },
       "position": [460, 380]
+    },
+    {
+      "id": "wa-source-router",
+      "name": "Rotear por source (agency/client)",
+      "type": "n8n-nodes-base.switch",
+      "parameters": {
+        "routing": [
+          { "outputIndex": 0, "conditions": { "string": [{ "value1": "={{$json.source}}", "operation": "equal", "value2": "agency" }] } },
+          { "outputIndex": 1, "conditions": { "string": [{ "value1": "={{$json.source}}", "operation": "equal", "value2": "client" }] } }
+        ],
+        "fallbackOutput": 1
+      },
+      "position": [680, 380]
     },
     {
       "id": "wa-switch",
@@ -56,7 +70,7 @@
         ],
         "fallbackOutput": 0
       },
-      "position": [680, 380]
+      "position": [860, 380]
     },
     {
       "id": "wa-get-context",
@@ -77,7 +91,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\"p_phone_number_id\": \"{{$('wa-extract').first().json.phone_number_id}}\"}"
       },
-      "position": [900, 260]
+      "position": [1080, 260]
     },
     {
       "id": "wa-if-bot-active",
@@ -93,7 +107,7 @@
           ]
         }
       },
-      "position": [1120, 260]
+      "position": [1300, 260]
     },
     {
       "id": "wa-get-history",
@@ -118,16 +132,16 @@
           ]
         }
       },
-      "position": [1340, 160]
+      "position": [1520, 160]
     },
     {
       "id": "wa-build-prompt",
       "name": "Montar System Prompt",
       "type": "n8n-nodes-base.code",
       "parameters": {
-        "jsCode": "const ctx = $('wa-get-context').first().json;\nconst faqs = (ctx.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (ctx.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (ctx.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (ctx.notices || []).map(n => n.message).join('\\n');\nconst contact = ctx.contact || {};\n\nconst systemPrompt = [\n  `Você é o assistente virtual de atendimento da empresa.`,\n  contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n  contact.address ? `\\nEndereço: ${contact.address}` : '',\n  contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n  notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n  faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n  services ? `\\n\\n## Serviços\\n${services}` : '',\n  policies ? `\\n\\n## Políticas\\n${policies}` : '',\n  '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].'\n].filter(Boolean).join('');\n\nconst history = $('wa-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nconst extract = $('wa-extract').first().json;\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: extract.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    from: extract.from,\n    phone_number_id: extract.phone_number_id,\n    wa_message_id: extract.wa_message_id,\n    auto_assign: ctx.auto_assign ?? true\n  }\n}];"
+        "jsCode": "const ctx = $('wa-get-context').first().json;\nconst faqs = (ctx.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (ctx.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (ctx.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (ctx.notices || []).map(n => n.message).join('\\n');\nconst contact = ctx.contact || {};\n\nconst systemPrompt = [\n  `Você é o assistente virtual de atendimento da empresa.`,\n  contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n  contact.address ? `\\nEndereço: ${contact.address}` : '',\n  contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n  notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n  faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n  services ? `\\n\\n## Serviços\\n${services}` : '',\n  policies ? `\\n\\n## Políticas\\n${policies}` : '',\n  '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].'\n].filter(Boolean).join('');\n\nconst history = $('wa-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nconst extract = $('wa-extract').first().json;\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: extract.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    from: extract.from,\n    phone_number_id: extract.phone_number_id,\n    wa_message_id: extract.wa_message_id,\n    auto_assign: ctx.auto_assign ?? true,\n    source: extract.source\n  }\n}];"
       },
-      "position": [1560, 160]
+      "position": [1740, 160]
     },
     {
       "id": "wa-openai",
@@ -147,7 +161,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', messages: $json.messages, max_tokens: 500, temperature: 0.6 }) }}"
       },
-      "position": [1780, 160]
+      "position": [1960, 160]
     },
     {
       "id": "wa-if-handoff",
@@ -164,7 +178,7 @@
           ]
         }
       },
-      "position": [2000, 160]
+      "position": [2180, 160]
     },
     {
       "id": "wa-send-reply",
@@ -184,7 +198,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('wa-get-context').first().json.meta_connection_id, organization_id: $('wa-build-prompt').first().json.org_id, channel_type: 'whatsapp', recipient_id: $('wa-build-prompt').first().json.from, message_type: 'text', content: $json.choices[0].message.content.replace('[HANDOFF]', '').trim(), client_id: $('wa-build-prompt').first().json.client_id }) }}"
       },
-      "position": [2220, 80]
+      "position": [2400, 80]
     },
     {
       "id": "wa-get-agent",
@@ -205,7 +219,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ p_client_id: $('wa-build-prompt').first().json.client_id, p_channel_type: 'whatsapp', p_rule_type: 'round_robin' }) }}"
       },
-      "position": [2220, 260]
+      "position": [2400, 260]
     },
     {
       "id": "wa-if-agent-found",
@@ -221,7 +235,7 @@
           ]
         }
       },
-      "position": [2440, 260]
+      "position": [2620, 260]
     },
     {
       "id": "wa-assign-conv",
@@ -242,7 +256,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ p_conversation_id: $('wa-get-context').first().json.conversation_id, p_agent_id: $json.agent_id ?? $json, p_from_bot: false, p_reason: 'Auto-assign WhatsApp' }) }}"
       },
-      "position": [2660, 180]
+      "position": [2840, 180]
     },
     {
       "id": "wa-add-queue",
@@ -264,7 +278,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ client_id: $('wa-build-prompt').first().json.client_id, channel_type: 'whatsapp', sender_id: $('wa-build-prompt').first().json.from, status: 'waiting' }) }}"
       },
-      "position": [2660, 340]
+      "position": [2840, 340]
     },
     {
       "id": "wa-send-wait-msg",
@@ -284,7 +298,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('wa-get-context').first().json.meta_connection_id, organization_id: $('wa-build-prompt').first().json.org_id, channel_type: 'whatsapp', recipient_id: $('wa-build-prompt').first().json.from, message_type: 'text', content: 'Todos os atendentes estão ocupados no momento. Você foi adicionado à fila e será atendido em breve. 🙏', client_id: $('wa-build-prompt').first().json.client_id }) }}"
       },
-      "position": [2880, 340]
+      "position": [3060, 340]
     },
     {
       "id": "wa-if-auto-assign",
@@ -300,7 +314,7 @@
           ]
         }
       },
-      "position": [1340, 380]
+      "position": [1520, 380]
     },
     {
       "id": "wa-noop",
@@ -311,7 +325,7 @@
           "string": [{ "name": "status", "value": "ignored" }]
         }
       },
-      "position": [1560, 480]
+      "position": [1740, 480]
     },
     {
       "id": "wa-hf-wait",
@@ -321,7 +335,7 @@
         "amount": "={{$('wa-extract').first().json.fallback_assign_after_mins ?? 2}}",
         "unit": "minutes"
       },
-      "position": [900, 520]
+      "position": [1080, 520]
     },
     {
       "id": "wa-hf-get-conv",
@@ -346,7 +360,7 @@
           ]
         }
       },
-      "position": [1120, 520]
+      "position": [1300, 520]
     },
     {
       "id": "wa-hf-if-assigned",
@@ -362,7 +376,7 @@
           ]
         }
       },
-      "position": [1340, 520]
+      "position": [1520, 520]
     },
     {
       "id": "wa-hf-get-online",
@@ -383,7 +397,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\"p_client_id\": \"{{$('wa-extract').first().json.client_id}}\"}"
       },
-      "position": [1560, 620]
+      "position": [1740, 620]
     },
     {
       "id": "wa-hf-if-online",
@@ -399,7 +413,7 @@
           ]
         }
       },
-      "position": [1780, 620]
+      "position": [1960, 620]
     },
     {
       "id": "wa-hf-assign",
@@ -420,7 +434,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\"p_conversation_id\": \"{{$('wa-extract').first().json.conversation_id}}\", \"p_agent_id\": \"{{$json[0].agent_id}}\", \"p_from_bot\": false}"
       },
-      "position": [2000, 540]
+      "position": [2180, 540]
     },
     {
       "id": "wa-hf-noagent",
@@ -431,7 +445,7 @@
           "string": [{ "name": "status", "value": "no_online_agent" }]
         }
       },
-      "position": [2000, 700]
+      "position": [2180, 700]
     },
     {
       "id": "wa-out-log",
@@ -445,7 +459,7 @@
           ]
         }
       },
-      "position": [900, 720]
+      "position": [1080, 720]
     },
     {
       "id": "wa-resolved-placeholder",
@@ -456,7 +470,7 @@
           "string": [{ "name": "status", "value": "resolved_placeholder" }]
         }
       },
-      "position": [900, 860]
+      "position": [1080, 860]
     }
   ],
   "connections": {
@@ -466,7 +480,13 @@
         { "node": "wa-extract", "type": "main", "index": 0 }
       ]]
     },
-    "wa-extract": { "main": [[{ "node": "wa-switch", "type": "main", "index": 0 }]] },
+    "wa-extract": { "main": [[{ "node": "wa-source-router", "type": "main", "index": 0 }]] },
+    "wa-source-router": {
+      "main": [
+        [{ "node": "wa-switch", "type": "main", "index": 0 }],
+        [{ "node": "wa-switch", "type": "main", "index": 0 }]
+      ]
+    },
     "wa-switch": {
       "main": [
         [{ "node": "wa-get-context", "type": "main", "index": 0 }],

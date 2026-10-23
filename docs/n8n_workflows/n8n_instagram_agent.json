@@ -1,7 +1,7 @@
 {
   "name": "Instagram Agent — C8 Control",
   "description": "Workflow independente para Instagram DM e comentários: recebe webhook da Meta ou eventos de ciclo de vida (handoff_requested, message_outbound, conversation_resolved), verifica bot_active via lookup em meta_connections + client_ai_settings, responde com IA (gpt-4o-mini) ou distribui para atendente humano via round-robin com timer de fallback.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "nodes": [
     {
       "id": "ig-webhook",
@@ -38,11 +38,25 @@
             { "name": "event_type", "value": "={{$json.event_type ?? 'message_inbound'}}" },
             { "name": "conversation_id", "value": "={{$json.conversation_id ?? ''}}" },
             { "name": "client_id", "value": "={{$json.client_id ?? ''}}" },
-            { "name": "fallback_assign_after_mins", "value": "={{$json.fallback_assign_after_mins ?? 2}}" }
+            { "name": "fallback_assign_after_mins", "value": "={{$json.fallback_assign_after_mins ?? 2}}" },
+            { "name": "source", "value": "={{$json.source ?? 'client'}}" }
           ]
         }
       },
       "position": [460, 380]
+    },
+    {
+      "id": "ig-source-router",
+      "name": "Rotear por source (agency/client)",
+      "type": "n8n-nodes-base.switch",
+      "parameters": {
+        "routing": [
+          { "outputIndex": 0, "conditions": { "string": [{ "value1": "={{$json.source}}", "operation": "equal", "value2": "agency" }] } },
+          { "outputIndex": 1, "conditions": { "string": [{ "value1": "={{$json.source}}", "operation": "equal", "value2": "client" }] } }
+        ],
+        "fallbackOutput": 1
+      },
+      "position": [680, 380]
     },
     {
       "id": "ig-switch",
@@ -57,7 +71,7 @@
         ],
         "fallbackOutput": 0
       },
-      "position": [680, 380]
+      "position": [860, 380]
     },
     {
       "id": "ig-lookup-connection",
@@ -83,7 +97,7 @@
           ]
         }
       },
-      "position": [900, 260]
+      "position": [1080, 260]
     },
     {
       "id": "ig-get-ai-settings",
@@ -107,16 +121,16 @@
           ]
         }
       },
-      "position": [1120, 260]
+      "position": [1300, 260]
     },
     {
       "id": "ig-get-context",
       "name": "Montar Contexto do Agente",
       "type": "n8n-nodes-base.code",
       "parameters": {
-        "jsCode": "// Reúne dados de lookup e ai_settings em um objeto de contexto unificado,\n// equivalente ao retorno de get_agent_context_by_phone no WhatsApp.\nconst connection = $('ig-lookup-connection').first().json;\nconst aiSettings = $('ig-get-ai-settings').first().json;\nconst extract = $('ig-extract').first().json;\n\nreturn [{\n  json: {\n    client_id: connection.client_id,\n    org_id: connection.organization_id,\n    meta_connection_id: connection.id,\n    bot_active: aiSettings.bot_active ?? false,\n    auto_assign: aiSettings.auto_assign ?? true,\n    system_prompt: aiSettings.system_prompt ?? null,\n    handoff_message: aiSettings.handoff_message ?? null,\n    // Campos de contexto completo (FAQs, serviços, políticas)\n    // são carregados no ig-build-prompt via queries adicionais quando disponível.\n    // TODO: substituir por RPC get_agent_context_by_instagram_id\n    faqs: [],\n    services: [],\n    policies: [],\n    notices: [],\n    contact: {},\n    // Campos do Instagram\n    sender_psid: extract.sender_psid,\n    page_id: extract.page_id,\n    is_comment: extract.is_comment === 'true' || extract.is_comment === true,\n    comment_id: extract.comment_id,\n    media_id: extract.media_id,\n    message_text: extract.message_text,\n    sender_name: extract.sender_name\n  }\n}];"
+        "jsCode": "// Reúne dados de lookup e ai_settings em um objeto de contexto unificado,\n// equivalente ao retorno de get_agent_context_by_phone no WhatsApp.\nconst connection = $('ig-lookup-connection').first().json;\nconst aiSettings = $('ig-get-ai-settings').first().json;\nconst extract = $('ig-extract').first().json;\n\nreturn [{\n  json: {\n    client_id: connection.client_id,\n    org_id: connection.organization_id,\n    meta_connection_id: connection.id,\n    bot_active: aiSettings.bot_active ?? false,\n    auto_assign: aiSettings.auto_assign ?? true,\n    system_prompt: aiSettings.system_prompt ?? null,\n    handoff_message: aiSettings.handoff_message ?? null,\n    // Campos de contexto completo (FAQs, serviços, políticas)\n    // são carregados no ig-build-prompt via queries adicionais quando disponível.\n    // TODO: substituir por RPC get_agent_context_by_instagram_id\n    faqs: [],\n    services: [],\n    policies: [],\n    notices: [],\n    contact: {},\n    // Campos do Instagram\n    sender_psid: extract.sender_psid,\n    page_id: extract.page_id,\n    is_comment: extract.is_comment === 'true' || extract.is_comment === true,\n    comment_id: extract.comment_id,\n    media_id: extract.media_id,\n    message_text: extract.message_text,\n    sender_name: extract.sender_name,\n    source: extract.source\n  }\n}];"
       },
-      "position": [1340, 260]
+      "position": [1520, 260]
     },
     {
       "id": "ig-if-bot-active",
@@ -132,7 +146,7 @@
           ]
         }
       },
-      "position": [1560, 260]
+      "position": [1740, 260]
     },
     {
       "id": "ig-if-is-comment",
@@ -148,7 +162,7 @@
           ]
         }
       },
-      "position": [1780, 160]
+      "position": [1960, 160]
     },
     {
       "id": "ig-get-history",
@@ -175,16 +189,16 @@
           ]
         }
       },
-      "position": [2000, 120]
+      "position": [2180, 120]
     },
     {
       "id": "ig-build-prompt",
       "name": "Montar System Prompt",
       "type": "n8n-nodes-base.code",
       "parameters": {
-        "jsCode": "const ctx = $('ig-get-context').first().json;\nconst faqs = (ctx.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (ctx.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (ctx.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (ctx.notices || []).map(n => n.message).join('\\n');\nconst contact = ctx.contact || {};\n\nconst basePrompt = ctx.system_prompt ||\n  [\n    `Você é o assistente virtual de atendimento da empresa.`,\n    `Você está respondendo via Instagram${ctx.is_comment ? ' (comentário)' : ' (mensagem direta)'}.`,\n    contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n    contact.address ? `\\nEndereço: ${contact.address}` : '',\n    contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n    notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n    faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n    services ? `\\n\\n## Serviços\\n${services}` : '',\n    policies ? `\\n\\n## Políticas\\n${policies}` : ''\n  ].filter(Boolean).join('');\n\nconst systemPrompt = basePrompt + '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].';\n\nconst history = $('ig-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: ctx.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    meta_connection_id: ctx.meta_connection_id,\n    sender_psid: ctx.sender_psid,\n    page_id: ctx.page_id,\n    is_comment: ctx.is_comment,\n    comment_id: ctx.comment_id,\n    auto_assign: ctx.auto_assign ?? true\n  }\n}];"
+        "jsCode": "const ctx = $('ig-get-context').first().json;\nconst faqs = (ctx.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (ctx.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (ctx.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (ctx.notices || []).map(n => n.message).join('\\n');\nconst contact = ctx.contact || {};\n\nconst basePrompt = ctx.system_prompt ||\n  [\n    `Você é o assistente virtual de atendimento da empresa.`,\n    `Você está respondendo via Instagram${ctx.is_comment ? ' (comentário)' : ' (mensagem direta)'}.`,\n    contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n    contact.address ? `\\nEndereço: ${contact.address}` : '',\n    contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n    notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n    faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n    services ? `\\n\\n## Serviços\\n${services}` : '',\n    policies ? `\\n\\n## Políticas\\n${policies}` : ''\n  ].filter(Boolean).join('');\n\nconst systemPrompt = basePrompt + '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].';\n\nconst history = $('ig-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: ctx.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    meta_connection_id: ctx.meta_connection_id,\n    sender_psid: ctx.sender_psid,\n    page_id: ctx.page_id,\n    is_comment: ctx.is_comment,\n    comment_id: ctx.comment_id,\n    auto_assign: ctx.auto_assign ?? true,\n    source: ctx.source\n  }\n}];"
       },
-      "position": [2220, 120]
+      "position": [2400, 120]
     },
     {
       "id": "ig-openai",
@@ -204,7 +218,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', messages: $json.messages, max_tokens: 500, temperature: 0.6 }) }}"
       },
-      "position": [2440, 120]
+      "position": [2620, 120]
     },
     {
       "id": "ig-if-handoff",
@@ -221,7 +235,7 @@
           ]
         }
       },
-      "position": [2660, 120]
+      "position": [2840, 120]
     },
     {
       "id": "ig-if-is-comment-reply",
@@ -237,7 +251,7 @@
           ]
         }
       },
-      "position": [2880, 40]
+      "position": [3060, 40]
     },
     {
       "id": "ig-send-dm-reply",
@@ -257,7 +271,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('ig-build-prompt').first().json.meta_connection_id, organization_id: $('ig-build-prompt').first().json.org_id, channel_type: 'instagram_dm', recipient_id: $('ig-build-prompt').first().json.sender_psid, message_type: 'text', content: $json.choices[0].message.content.replace('[HANDOFF]', '').trim(), client_id: $('ig-build-prompt').first().json.client_id }) }}"
       },
-      "position": [3100, 160]
+      "position": [3280, 160]
     },
     {
       "id": "ig-send-comment-reply",
@@ -277,7 +291,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('ig-build-prompt').first().json.meta_connection_id, organization_id: $('ig-build-prompt').first().json.org_id, channel_type: 'instagram_comment', recipient_id: $('ig-build-prompt').first().json.sender_psid, comment_id: $('ig-build-prompt').first().json.comment_id, message_type: 'text', content: $json.choices[0].message.content.replace('[HANDOFF]', '').trim(), client_id: $('ig-build-prompt').first().json.client_id }) }}"
       },
-      "position": [3100, 0]
+      "position": [3280, 0]
     },
     {
       "id": "ig-get-agent",
@@ -298,7 +312,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ p_client_id: $('ig-build-prompt').first().json.client_id, p_channel_type: 'instagram_dm', p_rule_type: 'round_robin' }) }}"
       },
-      "position": [2880, 340]
+      "position": [3060, 340]
     },
     {
       "id": "ig-if-agent-found",
@@ -314,7 +328,7 @@
           ]
         }
       },
-      "position": [3100, 340]
+      "position": [3280, 340]
     },
     {
       "id": "ig-assign-conv",
@@ -335,7 +349,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ p_conversation_id: $('ig-get-context').first().json.conversation_id ?? null, p_agent_id: $json.agent_id ?? $json, p_from_bot: false, p_reason: 'Auto-assign Instagram' }) }}"
       },
-      "position": [3320, 260]
+      "position": [3500, 260]
     },
     {
       "id": "ig-add-queue",
@@ -357,7 +371,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ client_id: $('ig-build-prompt').first().json.client_id, channel_type: 'instagram_dm', sender_id: $('ig-build-prompt').first().json.sender_psid, status: 'waiting' }) }}"
       },
-      "position": [3320, 420]
+      "position": [3500, 420]
     },
     {
       "id": "ig-send-wait-msg",
@@ -377,7 +391,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('ig-get-context').first().json.meta_connection_id, organization_id: $('ig-build-prompt').first().json.org_id, channel_type: 'instagram_dm', recipient_id: $('ig-build-prompt').first().json.sender_psid, message_type: 'text', content: 'Todos os atendentes estão ocupados no momento. Você foi adicionado à fila e será atendido em breve. 🙏', client_id: $('ig-build-prompt').first().json.client_id }) }}"
       },
-      "position": [3540, 420]
+      "position": [3720, 420]
     },
     {
       "id": "ig-if-auto-assign",
@@ -393,7 +407,7 @@
           ]
         }
       },
-      "position": [1780, 380]
+      "position": [1960, 380]
     },
     {
       "id": "ig-noop",
@@ -404,7 +418,7 @@
           "string": [{ "name": "status", "value": "ignored" }]
         }
       },
-      "position": [2000, 480]
+      "position": [2180, 480]
     },
     {
       "id": "ig-hf-wait",
@@ -414,7 +428,7 @@
         "amount": "={{$('ig-extract').first().json.fallback_assign_after_mins ?? 2}}",
         "unit": "minutes"
       },
-      "position": [900, 560]
+      "position": [1080, 560]
     },
     {
       "id": "ig-hf-get-conv",
@@ -439,7 +453,7 @@
           ]
         }
       },
-      "position": [1120, 560]
+      "position": [1300, 560]
     },
     {
       "id": "ig-hf-if-assigned",
@@ -455,7 +469,7 @@
           ]
         }
       },
-      "position": [1340, 560]
+      "position": [1520, 560]
     },
     {
       "id": "ig-hf-get-online",
@@ -476,7 +490,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\"p_client_id\": \"{{$('ig-extract').first().json.client_id}}\"}"
       },
-      "position": [1560, 660]
+      "position": [1740, 660]
     },
     {
       "id": "ig-hf-if-online",
@@ -492,7 +506,7 @@
           ]
         }
       },
-      "position": [1780, 660]
+      "position": [1960, 660]
     },
     {
       "id": "ig-hf-assign",
@@ -513,7 +527,7 @@
         "bodyContentType": "json",
         "jsonBody": "={\"p_conversation_id\": \"{{$('ig-extract').first().json.conversation_id}}\", \"p_agent_id\": \"{{$json[0].agent_id}}\", \"p_from_bot\": false}"
       },
-      "position": [2000, 580]
+      "position": [2180, 580]
     },
     {
       "id": "ig-hf-noagent",
@@ -524,7 +538,7 @@
           "string": [{ "name": "status", "value": "no_online_agent" }]
         }
       },
-      "position": [2000, 740]
+      "position": [2180, 740]
     },
     {
       "id": "ig-out-log",
@@ -538,7 +552,7 @@
           ]
         }
       },
-      "position": [900, 760]
+      "position": [1080, 760]
     },
     {
       "id": "ig-resolved-placeholder",
@@ -549,7 +563,7 @@
           "string": [{ "name": "status", "value": "resolved_placeholder" }]
         }
       },
-      "position": [900, 900]
+      "position": [1080, 900]
     }
   ],
   "connections": {
@@ -559,7 +573,13 @@
         { "node": "ig-extract", "type": "main", "index": 0 }
       ]]
     },
-    "ig-extract": { "main": [[{ "node": "ig-switch", "type": "main", "index": 0 }]] },
+    "ig-extract": { "main": [[{ "node": "ig-source-router", "type": "main", "index": 0 }]] },
+    "ig-source-router": {
+      "main": [
+        [{ "node": "ig-switch", "type": "main", "index": 0 }],
+        [{ "node": "ig-switch", "type": "main", "index": 0 }]
+      ]
+    },
     "ig-switch": {
       "main": [
         [{ "node": "ig-lookup-connection", "type": "main", "index": 0 }],

@@ -10,7 +10,8 @@
       "parameters": {
         "path": "omni-summary",
         "httpMethod": "POST",
-        "responseMode": "responseNode"
+        "responseMode": "responseNode",
+        "description": "POST body: { contact_id, organization_id, source ('agency' | 'client') }. Source identifica se a solicitação vem do Maestr.IA (agency) ou do C8 Control (client)."
       },
       "position": [240, 300]
     },
