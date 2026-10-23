@@ -1,7 +1,7 @@
 {
   "name": "WhatsApp Agent — C8 Control",
-  "description": "Workflow independente para WhatsApp: recebe webhook da Meta, verifica bot_active via get_agent_context_by_phone, responde com IA (gpt-4o-mini) ou distribui para atendente humano via round-robin.",
-  "version": "1.0.0",
+  "description": "Workflow independente para WhatsApp: recebe webhook da Meta ou eventos de ciclo de vida (handoff_requested, message_outbound, conversation_resolved), verifica bot_active via get_agent_context_by_phone, responde com IA (gpt-4o-mini) ou distribui para atendente humano via round-robin com timer de fallback.",
+  "version": "1.1.0",
   "nodes": [
     {
       "id": "wa-webhook",
@@ -28,16 +28,35 @@
       "parameters": {
         "values": {
           "string": [
-            { "name": "phone_number_id", "value": "={{$json.entry[0].changes[0].value.metadata.phone_number_id}}" },
-            { "name": "from", "value": "={{$json.entry[0].changes[0].value.messages[0].from}}" },
-            { "name": "message_text", "value": "={{$json.entry[0].changes[0].value.messages[0].text.body}}" },
-            { "name": "wa_message_id", "value": "={{$json.entry[0].changes[0].value.messages[0].id}}" },
-            { "name": "timestamp", "value": "={{$json.entry[0].changes[0].value.messages[0].timestamp}}" },
-            { "name": "sender_name", "value": "={{$json.entry[0].changes[0].value.contacts[0].profile.name ?? 'Contato'}}" }
+            { "name": "phone_number_id", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id ?? ''}}" },
+            { "name": "from", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.from ?? ''}}" },
+            { "name": "message_text", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body ?? ''}}" },
+            { "name": "wa_message_id", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.id ?? ''}}" },
+            { "name": "timestamp", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.timestamp ?? ''}}" },
+            { "name": "sender_name", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name ?? 'Contato'}}" },
+            { "name": "event_type", "value": "={{$json.event_type ?? 'message_inbound'}}" },
+            { "name": "conversation_id", "value": "={{$json.conversation_id ?? ''}}" },
+            { "name": "client_id", "value": "={{$json.client_id ?? ''}}" },
+            { "name": "fallback_assign_after_mins", "value": "={{$json.fallback_assign_after_mins ?? 2}}" }
           ]
         }
       },
       "position": [460, 380]
+    },
+    {
+      "id": "wa-switch",
+      "name": "Rotear por event_type",
+      "type": "n8n-nodes-base.switch",
+      "parameters": {
+        "routing": [
+          { "outputIndex": 0, "conditions": { "string": [{ "value1": "={{$json.event_type}}", "operation": "equal", "value2": "message_inbound" }] } },
+          { "outputIndex": 1, "conditions": { "string": [{ "value1": "={{$json.event_type}}", "operation": "equal", "value2": "handoff_requested" }] } },
+          { "outputIndex": 2, "conditions": { "string": [{ "value1": "={{$json.event_type}}", "operation": "equal", "value2": "message_outbound" }] } },
+          { "outputIndex": 3, "conditions": { "string": [{ "value1": "={{$json.event_type}}", "operation": "equal", "value2": "conversation_resolved" }] } }
+        ],
+        "fallbackOutput": 0
+      },
+      "position": [680, 380]
     },
     {
       "id": "wa-get-context",
@@ -56,9 +75,9 @@
         },
         "sendBody": true,
         "bodyContentType": "json",
-        "jsonBody": "={\"p_phone_number_id\": \"{{$json.phone_number_id}}\"}"
+        "jsonBody": "={\"p_phone_number_id\": \"{{$('wa-extract').first().json.phone_number_id}}\"}"
       },
-      "position": [680, 380]
+      "position": [900, 260]
     },
     {
       "id": "wa-if-bot-active",
@@ -74,7 +93,7 @@
           ]
         }
       },
-      "position": [900, 380]
+      "position": [1120, 260]
     },
     {
       "id": "wa-get-history",
@@ -99,7 +118,7 @@
           ]
         }
       },
-      "position": [1120, 260]
+      "position": [1340, 160]
     },
     {
       "id": "wa-build-prompt",
@@ -108,7 +127,7 @@
       "parameters": {
         "jsCode": "const ctx = $('wa-get-context').first().json;\nconst faqs = (ctx.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (ctx.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (ctx.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (ctx.notices || []).map(n => n.message).join('\\n');\nconst contact = ctx.contact || {};\n\nconst systemPrompt = [\n  `Você é o assistente virtual de atendimento da empresa.`,\n  contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n  contact.address ? `\\nEndereço: ${contact.address}` : '',\n  contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n  notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n  faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n  services ? `\\n\\n## Serviços\\n${services}` : '',\n  policies ? `\\n\\n## Políticas\\n${policies}` : '',\n  '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].'\n].filter(Boolean).join('');\n\nconst history = $('wa-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nconst extract = $('wa-extract').first().json;\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: extract.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    from: extract.from,\n    phone_number_id: extract.phone_number_id,\n    wa_message_id: extract.wa_message_id,\n    auto_assign: ctx.auto_assign ?? true\n  }\n}];"
       },
-      "position": [1340, 260]
+      "position": [1560, 160]
     },
     {
       "id": "wa-openai",
@@ -128,7 +147,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', messages: $json.messages, max_tokens: 500, temperature: 0.6 }) }}"
       },
-      "position": [1560, 260]
+      "position": [1780, 160]
     },
     {
       "id": "wa-if-handoff",
@@ -145,7 +164,7 @@
           ]
         }
       },
-      "position": [1780, 260]
+      "position": [2000, 160]
     },
     {
       "id": "wa-send-reply",
@@ -165,7 +184,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('wa-get-context').first().json.meta_connection_id, organization_id: $('wa-build-prompt').first().json.org_id, channel_type: 'whatsapp', recipient_id: $('wa-build-prompt').first().json.from, message_type: 'text', content: $json.choices[0].message.content.replace('[HANDOFF]', '').trim(), client_id: $('wa-build-prompt').first().json.client_id }) }}"
       },
-      "position": [2000, 160]
+      "position": [2220, 80]
     },
     {
       "id": "wa-get-agent",
@@ -186,7 +205,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ p_client_id: $('wa-build-prompt').first().json.client_id, p_channel_type: 'whatsapp', p_rule_type: 'round_robin' }) }}"
       },
-      "position": [2000, 360]
+      "position": [2220, 260]
     },
     {
       "id": "wa-if-agent-found",
@@ -202,7 +221,7 @@
           ]
         }
       },
-      "position": [2220, 360]
+      "position": [2440, 260]
     },
     {
       "id": "wa-assign-conv",
@@ -223,7 +242,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ p_conversation_id: $('wa-get-context').first().json.conversation_id, p_agent_id: $json.agent_id ?? $json, p_from_bot: false, p_reason: 'Auto-assign WhatsApp' }) }}"
       },
-      "position": [2440, 280]
+      "position": [2660, 180]
     },
     {
       "id": "wa-add-queue",
@@ -245,7 +264,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ client_id: $('wa-build-prompt').first().json.client_id, channel_type: 'whatsapp', sender_id: $('wa-build-prompt').first().json.from, status: 'waiting' }) }}"
       },
-      "position": [2440, 440]
+      "position": [2660, 340]
     },
     {
       "id": "wa-send-wait-msg",
@@ -265,7 +284,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('wa-get-context').first().json.meta_connection_id, organization_id: $('wa-build-prompt').first().json.org_id, channel_type: 'whatsapp', recipient_id: $('wa-build-prompt').first().json.from, message_type: 'text', content: 'Todos os atendentes estão ocupados no momento. Você foi adicionado à fila e será atendido em breve. 🙏', client_id: $('wa-build-prompt').first().json.client_id }) }}"
       },
-      "position": [2660, 440]
+      "position": [2880, 340]
     },
     {
       "id": "wa-if-auto-assign",
@@ -281,7 +300,7 @@
           ]
         }
       },
-      "position": [1120, 500]
+      "position": [1340, 380]
     },
     {
       "id": "wa-noop",
@@ -292,7 +311,152 @@
           "string": [{ "name": "status", "value": "ignored" }]
         }
       },
-      "position": [1340, 600]
+      "position": [1560, 480]
+    },
+    {
+      "id": "wa-hf-wait",
+      "name": "Aguardar Atribuição (handoff)",
+      "type": "n8n-nodes-base.wait",
+      "parameters": {
+        "amount": "={{$('wa-extract').first().json.fallback_assign_after_mins ?? 2}}",
+        "unit": "minutes"
+      },
+      "position": [900, 520]
+    },
+    {
+      "id": "wa-hf-get-conv",
+      "name": "Verificar Atribuição da Conversa",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/client_channel_conversations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "id", "value": "=eq.{{$('wa-extract').first().json.conversation_id}}" },
+            { "name": "select", "value": "assigned_agent_id" },
+            { "name": "limit", "value": "1" }
+          ]
+        }
+      },
+      "position": [1120, 520]
+    },
+    {
+      "id": "wa-hf-if-assigned",
+      "name": "Já foi atribuída?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[0].assigned_agent_id ?? $json.assigned_agent_id ?? ''}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "position": [1340, 520]
+    },
+    {
+      "id": "wa-hf-get-online",
+      "name": "Buscar Agentes Online (handoff)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/get_online_agents_for_client",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\"p_client_id\": \"{{$('wa-extract').first().json.client_id}}\"}"
+      },
+      "position": [1560, 620]
+    },
+    {
+      "id": "wa-hf-if-online",
+      "name": "Há agente online?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{JSON.stringify($json)}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "position": [1780, 620]
+    },
+    {
+      "id": "wa-hf-assign",
+      "name": "Atribuir Conversa (fallback handoff)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/assign_client_conversation",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\"p_conversation_id\": \"{{$('wa-extract').first().json.conversation_id}}\", \"p_agent_id\": \"{{$json[0].agent_id}}\", \"p_from_bot\": false}"
+      },
+      "position": [2000, 540]
+    },
+    {
+      "id": "wa-hf-noagent",
+      "name": "Sem Agente Disponível (handoff)",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [{ "name": "status", "value": "no_online_agent" }]
+        }
+      },
+      "position": [2000, 700]
+    },
+    {
+      "id": "wa-out-log",
+      "name": "Log Outbound",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "status", "value": "outbound_logged" },
+            { "name": "conversation_id", "value": "={{$('wa-extract').first().json.conversation_id}}" }
+          ]
+        }
+      },
+      "position": [900, 720]
+    },
+    {
+      "id": "wa-resolved-placeholder",
+      "name": "Conversa Resolvida (placeholder)",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [{ "name": "status", "value": "resolved_placeholder" }]
+        }
+      },
+      "position": [900, 860]
     }
   ],
   "connections": {
@@ -302,7 +466,15 @@
         { "node": "wa-extract", "type": "main", "index": 0 }
       ]]
     },
-    "wa-extract": { "main": [[{ "node": "wa-get-context", "type": "main", "index": 0 }]] },
+    "wa-extract": { "main": [[{ "node": "wa-switch", "type": "main", "index": 0 }]] },
+    "wa-switch": {
+      "main": [
+        [{ "node": "wa-get-context", "type": "main", "index": 0 }],
+        [{ "node": "wa-hf-wait", "type": "main", "index": 0 }],
+        [{ "node": "wa-out-log", "type": "main", "index": 0 }],
+        [{ "node": "wa-resolved-placeholder", "type": "main", "index": 0 }]
+      ]
+    },
     "wa-get-context": { "main": [[{ "node": "wa-if-bot-active", "type": "main", "index": 0 }]] },
     "wa-if-bot-active": {
       "main": [
@@ -331,6 +503,21 @@
       "main": [
         [{ "node": "wa-get-agent", "type": "main", "index": 0 }],
         [{ "node": "wa-noop", "type": "main", "index": 0 }]
+      ]
+    },
+    "wa-hf-wait": { "main": [[{ "node": "wa-hf-get-conv", "type": "main", "index": 0 }]] },
+    "wa-hf-get-conv": { "main": [[{ "node": "wa-hf-if-assigned", "type": "main", "index": 0 }]] },
+    "wa-hf-if-assigned": {
+      "main": [
+        [],
+        [{ "node": "wa-hf-get-online", "type": "main", "index": 0 }]
+      ]
+    },
+    "wa-hf-get-online": { "main": [[{ "node": "wa-hf-if-online", "type": "main", "index": 0 }]] },
+    "wa-hf-if-online": {
+      "main": [
+        [{ "node": "wa-hf-assign", "type": "main", "index": 0 }],
+        [{ "node": "wa-hf-noagent", "type": "main", "index": 0 }]
       ]
     }
   },

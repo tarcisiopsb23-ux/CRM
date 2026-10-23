@@ -1,0 +1,216 @@
+{
+  "name": "Summary Agent — C8 Control",
+  "description": "Workflow de resumo histórico do contato: recebe um contact_id via webhook POST, busca o histórico omnichannel (omni_contacts, omni_conversations, omni_messages) e gera um JSON com history_summary e last_attendance_summary via OpenAI, salvando em omni_contacts.metadata.",
+  "version": "1.0.0",
+  "nodes": [
+    {
+      "id": "summary-webhook",
+      "name": "Webhook Resumo",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "path": "omni-summary",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "position": [240, 300]
+    },
+    {
+      "id": "summary-respond-200",
+      "name": "Respond 200 (ack imediato)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {
+        "responseCode": 200,
+        "responseBody": "{\"ok\":true,\"message\":\"processing\"}"
+      },
+      "position": [460, 160]
+    },
+    {
+      "id": "summary-fetch-contact",
+      "name": "Buscar Dados do Contato",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/get_omni_contact_with_identities",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\"p_contact_id\": \"{{$('summary-webhook').first().json.contact_id}}\"}"
+      },
+      "position": [460, 380]
+    },
+    {
+      "id": "summary-fetch-conversations",
+      "name": "Buscar Conversas do Contato",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/omni_conversations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "omni_contact_id", "value": "=eq.{{$('summary-webhook').first().json.contact_id}}" },
+            { "name": "select", "value": "id,omni_status,last_message_at,created_at" },
+            { "name": "order", "value": "last_message_at.desc" },
+            { "name": "limit", "value": "10" }
+          ]
+        }
+      },
+      "position": [680, 380]
+    },
+    {
+      "id": "summary-fetch-messages",
+      "name": "Buscar Mensagens Recentes",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/omni_messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "conversation_id", "value": "=eq.{{$('summary-fetch-conversations').first().json.id}}" },
+            { "name": "select", "value": "sender_type,content,created_at" },
+            { "name": "order", "value": "created_at.desc" },
+            { "name": "limit", "value": "50" }
+          ]
+        }
+      },
+      "position": [900, 380]
+    },
+    {
+      "id": "summary-build-prompt",
+      "name": "Montar Prompt de Resumo",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "system_prompt",
+              "value": "Você é um assistente que resume o histórico de atendimento omnichannel de um contato. Produza um JSON com 'history_summary' (resumo do histórico) e 'last_attendance_summary' (resumo do último atendimento)."
+            },
+            {
+              "name": "user_content",
+              "value": "={{JSON.stringify({contact: $('summary-fetch-contact').first().json, conversations: $('summary-fetch-conversations').all().map(c=>c.json), messages: $('summary-fetch-messages').all().map(m=>m.json)})}}"
+            }
+          ]
+        }
+      },
+      "position": [1120, 380]
+    },
+    {
+      "id": "summary-openai",
+      "name": "OpenAI — Gerar Resumo",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.OPENAI_API_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', response_format: { type: 'json_object' }, messages: [{ role: 'system', content: $json.system_prompt }, { role: 'user', content: $json.user_content }] }) }}"
+      },
+      "position": [1340, 380]
+    },
+    {
+      "id": "summary-parse",
+      "name": "Extrair Resumo",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "last_summary",
+              "value": "={{$json.choices[0].message.content}}"
+            },
+            {
+              "name": "contact_id",
+              "value": "={{$('summary-webhook').first().json.contact_id}}"
+            }
+          ]
+        }
+      },
+      "position": [1560, 380]
+    },
+    {
+      "id": "summary-save",
+      "name": "Salvar Resumo no Contato",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/omni_contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "Prefer", "value": "return=minimal" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "id", "value": "=eq.{{$('summary-webhook').first().json.contact_id}}" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ metadata: { last_summary: $json.last_summary, last_summary_at: new Date().toISOString() } }) }}"
+      },
+      "position": [1780, 380]
+    },
+    {
+      "id": "summary-respond-result",
+      "name": "Respond com Resumo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {
+        "responseCode": 200,
+        "responseBody": "={{$('summary-parse').first().json.last_summary}}"
+      },
+      "position": [2000, 380]
+    }
+  ],
+  "connections": {
+    "summary-webhook": {
+      "main": [[
+        { "node": "summary-respond-200", "type": "main", "index": 0 },
+        { "node": "summary-fetch-contact", "type": "main", "index": 0 }
+      ]]
+    },
+    "summary-fetch-contact": { "main": [[{ "node": "summary-fetch-conversations", "type": "main", "index": 0 }]] },
+    "summary-fetch-conversations": { "main": [[{ "node": "summary-fetch-messages", "type": "main", "index": 0 }]] },
+    "summary-fetch-messages": { "main": [[{ "node": "summary-build-prompt", "type": "main", "index": 0 }]] },
+    "summary-build-prompt": { "main": [[{ "node": "summary-openai", "type": "main", "index": 0 }]] },
+    "summary-openai": { "main": [[{ "node": "summary-parse", "type": "main", "index": 0 }]] },
+    "summary-parse": { "main": [[{ "node": "summary-save", "type": "main", "index": 0 }]] },
+    "summary-save": { "main": [[{ "node": "summary-respond-result", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "instanceId": "c8-control-agency" }
+}
