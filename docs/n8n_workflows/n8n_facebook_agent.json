@@ -75,34 +75,30 @@
       "position": [860, 380]
     },
     {
-      "id": "fb-lookup-connection",
-      "name": "Buscar Conexão Meta (Facebook)",
+      "id": "fb-get-context",
+      "name": "Buscar Contexto do Agente (Facebook)",
       "type": "n8n-nodes-base.httpRequest",
+      "description": "Busca contexto completo via RPC get_agent_context_by_page_id — retorna bot_active, auto_assign, fallback_assign_after_mins, contact, faqs, policies, services, notices em uma única chamada.",
       "parameters": {
-        "method": "GET",
-        "url": "={{$env.SUPABASE_URL}}/rest/v1/meta_connections",
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/get_agent_context_by_page_id",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
-            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" }
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
           ]
         },
-        "sendQuery": true,
-        "queryParameters": {
+        "sendBody": true,
+        "bodyParameters": {
           "parameters": [
-            { "name": "facebook_page_id", "value": "=eq.{{$('fb-extract').first().json.page_id}}" },
-            { "name": "status", "value": "=eq.active" },
-            { "name": "select", "value": "id,client_id,organization_id,facebook_page_id,bot_active,auto_assign,handoff_mode,ai_settings_id" },
-            { "name": "limit", "value": "1" }
+            { "name": "p_facebook_page_id", "value": "={{$('fb-extract').first().json.page_id}}" }
           ]
         }
       },
       "position": [1080, 260]
     },
-    {
-      "id": "fb-get-ai-settings",
-      "name": "Buscar AI Settings",
       "type": "n8n-nodes-base.httpRequest",
       "parameters": {
         "method": "GET",
