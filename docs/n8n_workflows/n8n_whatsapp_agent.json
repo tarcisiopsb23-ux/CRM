@@ -135,11 +135,32 @@
       "position": [1520, 160]
     },
     {
+      "id": "wa-get-behavior",
+      "name": "Buscar Comportamento do Agente",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/get_agent_behavior",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\"p_client_id\": \"{{$('wa-get-context').first().json.client_id}}\"}"
+      },
+      "position": [1520, 160]
+    },
+    {
       "id": "wa-build-prompt",
       "name": "Montar System Prompt",
       "type": "n8n-nodes-base.code",
       "parameters": {
-        "jsCode": "const ctx = $('wa-get-context').first().json;\nconst faqs = (ctx.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (ctx.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (ctx.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (ctx.notices || []).map(n => n.message).join('\\n');\nconst contact = ctx.contact || {};\n\nconst systemPrompt = [\n  `Você é o assistente virtual de atendimento da empresa.`,\n  contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n  contact.address ? `\\nEndereço: ${contact.address}` : '',\n  contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n  notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n  faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n  services ? `\\n\\n## Serviços\\n${services}` : '',\n  policies ? `\\n\\n## Políticas\\n${policies}` : '',\n  '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].'\n].filter(Boolean).join('');\n\nconst history = $('wa-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nconst extract = $('wa-extract').first().json;\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: extract.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    from: extract.from,\n    phone_number_id: extract.phone_number_id,\n    wa_message_id: extract.wa_message_id,\n    auto_assign: ctx.auto_assign ?? true,\n    source: extract.source\n  }\n}];"
+        "jsCode": "const behavior = $('wa-get-behavior').first().json;\nconst ctx = $('wa-get-context').first().json;\nconst contact = behavior.contact || {};\nconst notices = (behavior.notices || []).map(n => n.message).join('\\n');\n\n// Override de canal (WhatsApp)\nconst chOverride = behavior.channel_overrides?.whatsapp || {};\nconst tone = chOverride.tone || behavior.tone || 'amigavel';\nconst responseLength = chOverride.response_length || behavior.response_length || 'medio';\nconst channelInstructions = chOverride.instructions || '';\n\n// Mapeamento de tom para instrução\nconst toneMap = { amigavel: 'seja amigável e próximo', profissional: 'seja profissional e formal', descontraido: 'seja descontraído e informal', tecnico: 'seja técnico e preciso' };\nconst lengthMap = { curto: 'Responda de forma curta e direta (máx 2 linhas).', medio: 'Responda de forma objetiva (3-4 linhas).', longo: 'Pode dar respostas detalhadas quando necessário.' };\n\nconst systemPrompt = [\n  `Você é ${behavior.agent_name || 'Assistente'}, ${behavior.agent_role || 'assistente de atendimento'}.`,\n  behavior.agent_description ? behavior.agent_description : '',\n  `\\nTom: ${toneMap[tone] || tone}. ${behavior.use_emojis ? 'Use emojis moderadamente.' : 'Não use emojis.'} ${lengthMap[responseLength] || ''}`,\n  behavior.objective ? `\\nObjetivo principal: ${behavior.objective}` : '',\n  behavior.instructions ? `\\n\\nInstruções específicas:\\n${behavior.instructions}` : '',\n  channelInstructions ? `\\n\\nInstruções para WhatsApp:\\n${channelInstructions}` : '',\n  contact.establishment_name ? `\\n\\nVocê representa: ${contact.establishment_name}` : '',\n  contact.address ? `Endereço: ${contact.address}` : '',\n  contact.phone ? `Telefone: ${contact.phone}` : '',\n  contact.opening_hours ? `Horários: ${contact.opening_hours}` : '',\n  contact.google_business_url ? `Avaliações: ${contact.google_business_url}` : '',\n  notices ? `\\n\\nAvisos importantes:\\n${notices}` : '',\n  `\\n\\nSe o cliente pedir para falar com atendente humano, ou se você não souber responder com segurança, responda exatamente [HANDOFF].`,\n  behavior.handoff_keywords?.length ? `Palavras que indicam pedido de atendimento humano: ${behavior.handoff_keywords.join(', ')}.` : ''\n].filter(Boolean).join('\\n');\n\nconst history = $('wa-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nconst extract = $('wa-extract').first().json;\n\nreturn [{\n  json: {\n    system_prompt: systemPrompt,\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: extract.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    from: extract.from,\n    phone_number_id: extract.phone_number_id,\n    wa_message_id: extract.wa_message_id,\n    auto_assign: ctx.auto_assign ?? true,\n    source: extract.source\n  }\n}];"
       },
       "position": [1740, 160]
     },
