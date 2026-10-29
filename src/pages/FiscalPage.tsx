@@ -641,6 +641,7 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
             periodInterval={invoiceInterval}
             onRequestPdf={handleRequestPdf}
             requestingPdfId={requestingPdfId}
+            extraFilter={(inv) => !["cancelada", "cancelamento_pendente", "cancelamento_erro"].includes(inv.status)}
           />
         </TabsContent>
 
@@ -652,6 +653,7 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
             periodInterval={invoiceInterval}
             onRequestPdf={handleRequestPdf}
             requestingPdfId={requestingPdfId}
+            extraFilter={(inv) => !["cancelada", "cancelamento_pendente", "cancelamento_erro"].includes(inv.status)}
           />
         </TabsContent>
 
@@ -661,7 +663,7 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
             organizationId={organizationId}
             initialStatus="rejeitada"
             periodInterval={invoiceInterval}
-            extraFilter={(inv) => !!inv.notaas_id}
+            extraFilter={(inv) => !!inv.notaas_id && !["cancelada", "cancelamento_pendente", "cancelamento_erro"].includes(inv.status)}
           />
         </TabsContent>
 
