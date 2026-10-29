@@ -162,7 +162,7 @@ BEGIN
     COALESCE(NULLIF(cps.period_label, ''), v_contract.title),
     cps.amount,
     cps.due_date,
-    'pendente',
+    'pendente'::payment_status,
     jsonb_build_object(
       'source',                       'contract_v2',
       'contract_payment_schedule_id', cps.id::text,
@@ -234,8 +234,8 @@ SELECT
   cps.amount,
   cps.due_date,
   CASE
-    WHEN cps.status = 'pago' THEN 'pago'
-    ELSE 'pendente'
+    WHEN cps.status = 'pago' THEN 'pago'::payment_status
+    ELSE 'pendente'::payment_status
   END,
   -- paid_at: usa due_date como proxy quando já está pago (melhor que NULL)
   CASE
