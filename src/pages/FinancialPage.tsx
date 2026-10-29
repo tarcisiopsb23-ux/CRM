@@ -11,6 +11,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useTeams, useTeamMembers } from "@/hooks/useTeams";
 import { usePermissionForScope } from "@/hooks/usePermissions";
+import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -106,6 +107,8 @@ const safeFormat = (date: string | Date | null | undefined, formatStr: string, o
 export default function FinancialPage() {
   const organizationId = useOrganization();
   const { pinProps, requirePin } = usePinConfirm();
+  const { role } = useAuth();
+  const canAlterPaid = ["manager", "admin", "owner"].includes(role ?? "");
   const clientsQuery = useClients(organizationId);
   const suppliersQuery = useSuppliers(organizationId);
   const { data: clients = [] } = clientsQuery;
@@ -1722,18 +1725,52 @@ export default function FinancialPage() {
                         <TableCell className="capitalize">{p.status}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
-                            <Button size="sm" onClick={() => {
-                              setReceivePaymentId(p.id);
-                              setReceivePaymentTotal(p.value);
-                              setReceivePaymentDesc(p.description);
-                              setReceivePaymentClientId(p.client_id);
-                              setReceivePaymentContractId(p.contract_id ?? null);
-                              setReceiveValue(String(p.value));
-                              setReceiveDate(p.due_date ? p.due_date.substring(0, 10) : format(new Date(), "yyyy-MM-dd"));
-                            }} disabled={payments.registerPayment.isPending}>
-                              <Check className="h-4 w-4 mr-1" />
-                              Receber
-                            </Button>
+                            {p.status === "pago" ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={!canAlterPaid}
+                                title={canAlterPaid ? "Alterar lançamento recebido" : "Apenas manager, admin ou owner podem alterar"}
+                                onClick={() => {
+                                  requirePin(
+                                    "Alterar lançamento recebido",
+                                    "Este lançamento já foi recebido. Confirme seu PIN para editar.",
+                                    async () => {
+                                      setEditRow({
+                                        id: p.id,
+                                        type: "receita",
+                                        date: p.due_date,
+                                        category: "Receita",
+                                        description: p.description,
+                                        value: p.value,
+                                        status: p.status,
+                                      });
+                                      setEditForm({
+                                        description: p.description,
+                                        value: String(p.value),
+                                        due_date: p.due_date ? p.due_date.substring(0, 10) : "",
+                                      });
+                                    }
+                                  );
+                                }}
+                              >
+                                <Pencil className="h-4 w-4 mr-1" />
+                                Alterar
+                              </Button>
+                            ) : (
+                              <Button size="sm" onClick={() => {
+                                setReceivePaymentId(p.id);
+                                setReceivePaymentTotal(p.value);
+                                setReceivePaymentDesc(p.description);
+                                setReceivePaymentClientId(p.client_id);
+                                setReceivePaymentContractId(p.contract_id ?? null);
+                                setReceiveValue(String(p.value));
+                                setReceiveDate(p.due_date ? p.due_date.substring(0, 10) : format(new Date(), "yyyy-MM-dd"));
+                              }} disabled={payments.registerPayment.isPending}>
+                                <Check className="h-4 w-4 mr-1" />
+                                Receber
+                              </Button>
+                            )}
                             <Button
                               size="icon"
                               variant="ghost"

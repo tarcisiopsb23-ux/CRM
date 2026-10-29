@@ -217,6 +217,14 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
   }, [interval]);
 
   const { data: allInvoices = [], isLoading: loadingInvoices, refetch: refetchInvoices, sendInvoice, deleteInvoice, resetToPending, syncStatus } = useInvoices(organizationId, dateFilters);
+
+  // Exclui notas canceladas/em cancelamento do fluxo principal.
+  // A CancellationTab tem query própria independente e não é afetada.
+  const CANCEL_STATUSES = new Set(["cancelada", "cancelamento_pendente", "cancelamento_erro"]);
+  const activeInvoices = useMemo(
+    () => allInvoices.filter((i) => !CANCEL_STATUSES.has(i.status)),
+    [allInvoices] // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const [emitModalOpen, setEmitModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Invoice | null>(null);
 
@@ -232,16 +240,16 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
 
   // Notas emitidas sem PDF (já filtradas pelo período via query)
   const noPdfInvoices = useMemo(() =>
-    allInvoices.filter((i) => i.status === "emitida" && !i.pdf_url),
-    [allInvoices]
+    activeInvoices.filter((i) => i.status === "emitida" && !i.pdf_url),
+    [activeInvoices]
   );
 
   // ── Stats (já filtrados pelo período via query) ───────────────────────────
   const stats = useMemo(() => {
-    const pendentes   = allInvoices.filter((i) => i.status === "pendente");
-    const processando = allInvoices.filter((i) => i.status === "processando" || i.status === "aguardando");
-    const emitidas    = allInvoices.filter((i) => i.status === "emitida");
-    const rejeitadas  = allInvoices.filter((i) => i.status === "rejeitada" && !!i.notaas_id);
+    const pendentes   = activeInvoices.filter((i) => i.status === "pendente");
+    const processando = activeInvoices.filter((i) => i.status === "processando" || i.status === "aguardando");
+    const emitidas    = activeInvoices.filter((i) => i.status === "emitida");
+    const rejeitadas  = activeInvoices.filter((i) => i.status === "rejeitada" && !!i.notaas_id);
     return {
       pendentes:    pendentes.length,
       processando:  processando.length,
@@ -249,12 +257,12 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
       rejeitadas:   rejeitadas.length,
       totalEmitido: emitidas.reduce((s, i) => s + i.valor_servico, 0),
     };
-  }, [allInvoices]);
+  }, [activeInvoices]);
 
   // ── Pendentes (já filtrados pelo período via query) ───────────────────────
   const pendingInvoices = useMemo(() =>
-    allInvoices.filter((i) => i.status === "pendente"),
-    [allInvoices]
+    activeInvoices.filter((i) => i.status === "pendente"),
+    [activeInvoices]
   );
 
   const handleSend = async (invoice: Invoice) => {
