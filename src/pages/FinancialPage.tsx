@@ -184,6 +184,16 @@ export default function FinancialPage() {
   const payrollExpenses = usePayrollExpenses(organizationId, { enabled: scopePermission.canView });
 
   const receivables = (payments.data ?? []).filter((p) => p.status !== "pago" && p.status !== "cancelado");
+
+  // Contas a receber filtradas pelo período selecionado (para a tab de listagem)
+  // O array `receivables` (sem filtro de data) continua sendo usado nos KPIs do dashboard
+  const receivablesForPeriod = useMemo(() => {
+    return receivables.filter((p) => {
+      const due = safeParseDate(p.due_date);
+      if (!isValidDate(due)) return false;
+      return due >= selectedRange.from && due <= selectedRange.to;
+    });
+  }, [receivables, selectedRange]);
   const payables = (expenses.data ?? []).filter((e) => e.status !== "pago" && e.status !== "cancelado");
   const pendingPayroll = (payrollExpenses.data ?? []).filter((pe) => pe.status !== "pago" && pe.status !== "cancelado");
 
@@ -1682,7 +1692,7 @@ export default function FinancialPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {receivables.map((p) => {
+                  {receivablesForPeriod.map((p) => {
                     const clientName =
                       (p as { clients?: { company?: string | null; name?: string | null } | null }).clients?.company
                       ?? (p as { clients?: { company?: string | null; name?: string | null } | null }).clients?.name

@@ -151,6 +151,24 @@ export function useInvoices(
 
       // 3. Cria registro com status 'processando' — já aparece como "Enviada" na UI
       // O n8n confirma ou rejeita a partir daqui
+
+      // Resolve due_date: usa o vencimento do pagamento vinculado, ou fallback para competência
+      let invoiceDueDate: string | null = null;
+      if (formData.payment_id) {
+        const { data: paymentRow } = await supabase
+          .from("payments")
+          .select("due_date")
+          .eq("id", formData.payment_id)
+          .single();
+        if (paymentRow?.due_date) {
+          invoiceDueDate = String(paymentRow.due_date);
+        }
+      }
+      if (!invoiceDueDate && formData.competencia) {
+        // competencia = "YYYY-MM" → usar dia 1 como proxy
+        invoiceDueDate = `${formData.competencia}-01`;
+      }
+
       const { data: invoice, error: insertError } = await supabase
         .from("invoices")
         .insert({
@@ -165,6 +183,7 @@ export function useInvoices(
           codigo_servico:    formData.codigo_servico,
           descricao_servico: formData.descricao_servico,
           competencia:       formData.competencia,
+          due_date:          invoiceDueDate,
           tomador_nome:      client.company || client.name,
           tomador_cnpj_cpf:  client.document,
           tomador_email:     client.email,
