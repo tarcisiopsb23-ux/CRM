@@ -172,7 +172,11 @@ BEGIN
   WHERE cps.contract_id = p_contract_id
     AND cps.status = 'pendente'
     AND cps.due_date IS NOT NULL
-  ON CONFLICT DO NOTHING;
+    -- Evita duplicatas: não insere se já existe um payments para este schedule_id
+    AND NOT EXISTS (
+      SELECT 1 FROM public.payments px
+      WHERE px.metadata->>'contract_payment_schedule_id' = cps.id::text
+    );
   -- ── Fim novo bloco ────────────────────────────────────────────────────────
 
   INSERT INTO public.contract_audit_log (
@@ -218,6 +222,7 @@ INSERT INTO public.payments (
   value,
   due_date,
   status,
+  paid_at,
   metadata
 )
 SELECT
@@ -232,6 +237,11 @@ SELECT
     WHEN cps.status = 'pago' THEN 'pago'
     ELSE 'pendente'
   END,
+  -- paid_at: usa due_date como proxy quando já está pago (melhor que NULL)
+  CASE
+    WHEN cps.status = 'pago' THEN cps.due_date::TIMESTAMPTZ
+    ELSE NULL
+  END,
   jsonb_build_object(
     'source',                       'contract_v2',
     'contract_payment_schedule_id', cps.id::text,
@@ -239,14 +249,14 @@ SELECT
   )
 FROM public.contract_payment_schedule cps
 JOIN public.contracts_v2 c ON c.id = cps.contract_id
-WHERE c.status IN ('assinado', 'ativo')
+-- 'ativo' não existe em contracts_v2; somente 'assinado' é o estado pós-assinatura
+WHERE c.status = 'assinado'
   AND cps.status IN ('pendente', 'pago')
   AND cps.due_date IS NOT NULL
   AND NOT EXISTS (
     SELECT 1 FROM public.payments p
     WHERE p.metadata->>'contract_payment_schedule_id' = cps.id::text
-  )
-ON CONFLICT DO NOTHING;
+  );
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 4. Versão
