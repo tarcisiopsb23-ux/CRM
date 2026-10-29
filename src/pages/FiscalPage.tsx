@@ -204,13 +204,15 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
     ? { start: interval.from, end: interval.to }
     : null;
 
-  // Filtros de data para a query do Supabase (por due_date do pagamento)
+  // Filtros de data para a query do Supabase
+  // Usa competencia (YYYY-MM) pois due_date pode ser nulo em invoices mais antigas.
+  // O filtro por due_date é aplicado localmente após a query para não perder registros.
   const dateFilters = useMemo(() => {
     if (!interval) return {};
-    const fmt = (d: Date) => format(d, "yyyy-MM-dd");
+    const fmt = (d: Date) => format(d, "yyyy-MM");
     return {
-      due_date_from: fmt(interval.from),
-      due_date_to:   fmt(interval.to),
+      competencia_from: fmt(interval.from),
+      competencia_to:   fmt(interval.to),
     };
   }, [interval]);
 

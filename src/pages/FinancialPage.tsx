@@ -183,17 +183,22 @@ export default function FinancialPage() {
   const expenses = useSupplierExpenses(organizationId, { enabled: scopePermission.canView });
   const payrollExpenses = usePayrollExpenses(organizationId, { enabled: scopePermission.canView });
 
-  const receivables = (payments.data ?? []).filter((p) => p.status !== "pago" && p.status !== "cancelado");
+  const receivables = (payments.data ?? []).filter((p) => p.status !== "cancelado");
 
   // Contas a receber filtradas pelo período selecionado (para a tab de listagem)
-  // O array `receivables` (sem filtro de data) continua sendo usado nos KPIs do dashboard
+  // Filtra por due_date (pendentes/vencidos) ou paid_at (pagos) dentro do período
+  // O array `receivables` sem filtro de status continua sendo usado nos KPIs do dashboard
   const receivablesForPeriod = useMemo(() => {
-    return receivables.filter((p) => {
-      const due = safeParseDate(p.due_date);
-      if (!isValidDate(due)) return false;
-      return due >= selectedRange.from && due <= selectedRange.to;
+    return (payments.data ?? []).filter((p) => {
+      if (p.status === "cancelado") return false;
+      // Para pagamentos pagos, usa paid_at; para pendentes, usa due_date
+      const dateRef = p.status === "pago"
+        ? safeParseDate(p.paid_at ?? p.due_date)
+        : safeParseDate(p.due_date);
+      if (!isValidDate(dateRef)) return false;
+      return dateRef >= selectedRange.from && dateRef <= selectedRange.to;
     });
-  }, [receivables, selectedRange]);
+  }, [payments.data, selectedRange]);
   const payables = (expenses.data ?? []).filter((e) => e.status !== "pago" && e.status !== "cancelado");
   const pendingPayroll = (payrollExpenses.data ?? []).filter((pe) => pe.status !== "pago" && pe.status !== "cancelado");
 
@@ -392,12 +397,15 @@ export default function FinancialPage() {
       })
       .reduce((acc, pe) => acc + Number(pe.total_value ?? 0), 0);
 
-    const pendingReceivablesTotal = receivables.reduce((acc, p) => acc + Number(p.value ?? 0), 0);
+    const pendingReceivablesTotal = receivables
+      .filter((p) => p.status !== "pago")
+      .reduce((acc, p) => acc + Number(p.value ?? 0), 0);
     const pendingPayablesTotal = payables.reduce((acc, e) => acc + Number(e.value ?? 0), 0);
     const pendingPayrollTotal = pendingPayroll.reduce((acc, pe) => acc + Number(pe.total_value ?? 0), 0);
 
     const overdueReceivablesTotal = receivables
       .filter((p) => {
+        if (p.status === "pago") return false;
         const due = safeParseDate(p.due_date);
         return isValidDate(due) && due < today;
       })
@@ -1374,6 +1382,7 @@ export default function FinancialPage() {
               <CardContent className="space-y-2">
                 {(receivables
                   .filter((p) => {
+                    if (p.status === "pago") return false;
                     try { return parseISO(p.due_date) >= new Date(); } catch { return false; }
                   })
                   .slice()
@@ -1458,6 +1467,7 @@ export default function FinancialPage() {
               <CardContent className="space-y-2">
                 {receivables
                   .filter((p) => {
+                    if (p.status === "pago") return false;
                     try { return parseISO(p.due_date) < new Date(); } catch { return false; }
                   })
                   .slice()

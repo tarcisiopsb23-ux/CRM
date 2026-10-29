@@ -93,13 +93,15 @@ export function useInvoices(
         .eq("organization_id", organizationId)
         .order("created_at", { ascending: false });
 
-      if (filters?.status)           q = q.eq("status", filters.status);
-      if (filters?.competencia)      q = q.eq("competencia", filters.competencia);
-      if (filters?.client_id)        q = q.eq("client_id", filters.client_id);
-      if (filters?.contract_id)      q = q.eq("contract_id", filters.contract_id);
-      if (filters?.payment_id)       q = q.eq("payment_id", filters.payment_id);
-      if (filters?.due_date_from)    q = q.gte("due_date", filters.due_date_from);
-      if (filters?.due_date_to)      q = q.lte("due_date", filters.due_date_to);
+      if (filters?.status)              q = q.eq("status", filters.status);
+      if (filters?.competencia)          q = q.eq("competencia", filters.competencia);
+      if (filters?.competencia_from)     q = q.gte("competencia", filters.competencia_from);
+      if (filters?.competencia_to)       q = q.lte("competencia", filters.competencia_to);
+      if (filters?.client_id)            q = q.eq("client_id", filters.client_id);
+      if (filters?.contract_id)          q = q.eq("contract_id", filters.contract_id);
+      if (filters?.payment_id)           q = q.eq("payment_id", filters.payment_id);
+      if (filters?.due_date_from)        q = q.gte("due_date", filters.due_date_from);
+      if (filters?.due_date_to)          q = q.lte("due_date", filters.due_date_to);
 
       const { data, error } = await q;
       if (error) throw error;

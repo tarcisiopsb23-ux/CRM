@@ -124,6 +124,8 @@ export interface InvoiceEmitFormData {
 export interface InvoiceFilters {
   status?: InvoiceStatus;
   competencia?: string;
+  competencia_from?: string; // YYYY-MM — filtra competencia >= competencia_from
+  competencia_to?: string;   // YYYY-MM — filtra competencia <= competencia_to
   client_id?: string;
   contract_id?: string;
   payment_id?: string;
