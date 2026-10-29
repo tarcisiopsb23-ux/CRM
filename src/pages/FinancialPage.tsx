@@ -107,6 +107,8 @@ const safeFormat = (date: string | Date | null | undefined, formatStr: string, o
 export default function FinancialPage() {
   const organizationId = useOrganization();
   const { pinProps, requirePin } = usePinConfirm();
+  // Instância dedicada para "Alterar lançamento pago" — exige segunda pessoa para manager/admin
+  const { pinProps: pinPropsAlterar, requirePin: requirePinAlterar } = usePinConfirm();
   const { role } = useAuth();
   const canAlterPaid = ["manager", "admin", "owner"].includes(role ?? "");
   const clientsQuery = useClients(organizationId);
@@ -1732,7 +1734,7 @@ export default function FinancialPage() {
                                 disabled={!canAlterPaid}
                                 title={canAlterPaid ? "Alterar lançamento recebido" : "Apenas manager, admin ou owner podem alterar"}
                                 onClick={() => {
-                                  requirePin(
+                                  requirePinAlterar(
                                     "Alterar lançamento recebido",
                                     "Este lançamento já foi recebido. Confirme seu PIN para editar.",
                                     async () => {
@@ -2847,6 +2849,8 @@ export default function FinancialPage() {
         </DialogContent>
       </Dialog>
       <PinAuthDialog {...pinProps} />
+      {/* Dialog de PIN para "Alterar lançamento pago" — manager/admin devem usar segunda pessoa */}
+      <PinAuthDialog {...pinPropsAlterar} requireSecondPerson />
     </div>
   );
 }
