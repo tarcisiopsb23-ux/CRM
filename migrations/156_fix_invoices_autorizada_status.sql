@@ -25,6 +25,15 @@ WHERE  status     = 'processando'
   AND  notaas_id  IS NOT NULL
   AND  updated_at < NOW() - INTERVAL '24 hours';
 
+-- Passo 3: notas presas em 'processando' com pdf_url preenchido
+-- O n8n atualizou o PDF mas esqueceu de atualizar o status — a nota foi emitida
+UPDATE public.invoices
+SET    status     = 'emitida',
+       emitida_em = COALESCE(emitida_em, updated_at),
+       updated_at = NOW()
+WHERE  status   = 'processando'
+  AND  pdf_url  IS NOT NULL;
+
 INSERT INTO public.schema_migrations (version)
 VALUES ('156_fix_invoices_autorizada_status')
 ON CONFLICT (version) DO NOTHING;

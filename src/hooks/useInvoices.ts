@@ -124,9 +124,13 @@ export function useInvoices(
       if (error) throw error;
       // Normaliza status 'autorizada' (gravado pelo webhook Notaas e pelo n8n legado)
       // para 'emitida' que é o status reconhecido pelo frontend.
-      return (data ?? []).map((inv) =>
-        inv.status === "autorizada" ? { ...inv, status: "emitida" as const } : inv
-      ) as Invoice[];
+      // Também normaliza 'processando' com pdf_url preenchido — a nota foi emitida
+      // mas o n8n atualizou apenas o pdf_url sem atualizar o status.
+      return (data ?? []).map((inv) => {
+        if (inv.status === "autorizada") return { ...inv, status: "emitida" as const };
+        if (inv.status === "processando" && inv.pdf_url) return { ...inv, status: "emitida" as const };
+        return inv;
+      }) as Invoice[];
     },
     enabled: !!organizationId,
     // Polling automático a cada 15s quando houver notas em processando/aguardando.
