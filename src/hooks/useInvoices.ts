@@ -34,20 +34,34 @@ export function filterInvoices(invoices: Invoice[], filters: InvoiceFilters): In
  * Retorna pagamentos com status='pago' que ainda não possuem um Invoice ativo
  * (status diferente de 'rejeitada' e 'cancelada') vinculado.
  * Inclui dados do cliente para exibição na lista de pendentes.
+ *
+ * @param from - Data inicial do filtro de período (ISO string YYYY-MM-DD), opcional.
+ * @param to   - Data final do filtro de período (ISO string YYYY-MM-DD), opcional.
+ *               Quando fornecidos, filtra por paid_at (pagamentos pagos) no intervalo.
  */
-export function usePendingPayments(organizationId: string | undefined) {
+export function usePendingPayments(
+  organizationId: string | undefined,
+  from?: string,
+  to?: string
+) {
   return useQuery({
-    queryKey: ["payments_pending_invoice", organizationId],
+    queryKey: ["payments_pending_invoice", organizationId, from, to],
     queryFn: async () => {
       if (!organizationId) return [];
 
       // Busca todos os pagamentos pagos com dados do cliente
-      const { data: payments, error: paymentsError } = await supabase
+      let q = supabase
         .from("payments")
         .select("*, clients(id, name, company, document)")
         .eq("organization_id", organizationId)
         .eq("status", "pago")
         .order("paid_at", { ascending: false });
+
+      // Aplica filtro de período sobre paid_at quando informado
+      if (from) q = q.gte("paid_at", from);
+      if (to)   q = q.lte("paid_at", to);
+
+      const { data: payments, error: paymentsError } = await q;
 
       if (paymentsError) throw paymentsError;
       if (!payments?.length) return [];

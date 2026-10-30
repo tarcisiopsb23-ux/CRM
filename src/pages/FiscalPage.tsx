@@ -219,7 +219,12 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
   const { data: allInvoices = [], isLoading: loadingInvoices, refetch: refetchInvoices, sendInvoice, deleteInvoice, resetToPending, syncStatus } = useInvoices(organizationId, dateFilters);
 
   // Pagamentos pagos sem invoice ativo — alimenta a aba Pendentes
-  const { data: pendingPayments = [], isLoading: loadingPendingPayments } = usePendingPayments(organizationId);
+  // Filtro de período alinhado com o restante das abas (usa paid_at do pagamento)
+  const { data: pendingPayments = [], isLoading: loadingPendingPayments } = usePendingPayments(
+    organizationId,
+    interval ? format(interval.from, "yyyy-MM-dd") : undefined,
+    interval ? format(interval.to,   "yyyy-MM-dd") : undefined,
+  );
 
   // Exclui notas canceladas/em cancelamento do fluxo principal.
   // A CancellationTab tem query própria independente e não é afetada.
@@ -230,6 +235,8 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
   );
   const [emitModalOpen, setEmitModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Invoice | null>(null);
+  // Payment selecionado na aba Pendentes para pré-preencher o InvoiceEmitModal
+  const [pendingPaymentTarget, setPendingPaymentTarget] = useState<(typeof pendingPayments)[number] | null>(null);
 
   // Delete confirm dialog
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
@@ -585,6 +592,7 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
                                 title="Emitir NF para este lançamento"
                                 className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                                 onClick={() => {
+                                  setPendingPaymentTarget(p);
                                   setEmitModalOpen(true);
                                 }}
                               >
@@ -757,12 +765,19 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
         </TabsContent>
       </Tabs>
 
-      {/* Modal emissão manual */}
+      {/* Modal emissão manual (inclui pré-preenchimento quando originado da aba Pendentes) */}
       {canCreate && (
         <InvoiceEmitModal
           open={emitModalOpen}
-          onOpenChange={setEmitModalOpen}
+          onOpenChange={(open) => {
+            setEmitModalOpen(open);
+            if (!open) setPendingPaymentTarget(null);
+          }}
           organizationId={organizationId}
+          defaultClientId={pendingPaymentTarget?.client_id}
+          defaultContractId={pendingPaymentTarget?.contract_id ?? undefined}
+          defaultPaymentId={pendingPaymentTarget?.id}
+          defaultValorServico={pendingPaymentTarget?.value}
         />
       )}
 
