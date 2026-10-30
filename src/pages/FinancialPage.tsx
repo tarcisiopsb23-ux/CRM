@@ -1720,11 +1720,23 @@ export default function FinancialPage() {
                       <TableRow key={p.id}>
                         <TableCell className="font-medium">{clientName}</TableCell>
                         <TableCell>{ct}</TableCell>
-                        <TableCell className={`text-right font-semibold ${overdue && p.status !== "pago" ? "text-red-500" : "text-emerald-600"}`}>
+                        <TableCell className={`text-right font-semibold ${
+                          p.status === "pago"
+                            ? "text-blue-600"
+                            : overdue
+                              ? "text-red-500"
+                              : "text-foreground"
+                        }`}>
                           {formatCurrency(p.value)}
                         </TableCell>
                         <TableCell>{format(parseISO(p.due_date), "dd/MM/yyyy", { locale: ptBR })}</TableCell>
-                        <TableCell className={`capitalize ${p.status === "pago" ? "text-emerald-600 font-medium" : ""}`}>{p.status}</TableCell>
+                        <TableCell className={
+                          p.status === "pago"
+                            ? "text-blue-600 font-medium capitalize"
+                            : overdue
+                              ? "text-red-500 capitalize"
+                              : "capitalize"
+                        }>{p.status}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
                             {p.status === "pago" ? (

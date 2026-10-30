@@ -31,13 +31,14 @@ export function filterInvoices(invoices: Invoice[], filters: InvoiceFilters): In
 // ── Hook: pagamentos pagos sem nota fiscal ────────────────────────────────────
 
 /**
- * Retorna pagamentos com status='pago' que ainda não possuem um Invoice ativo
+ * Retorna pagamentos (pagos OU pendentes) que ainda não possuem um Invoice ativo
  * (status diferente de 'rejeitada' e 'cancelada') vinculado.
- * Inclui dados do cliente para exibição na lista de pendentes.
+ * Inclui dados do cliente para exibição na lista de pendentes de NF.
  *
  * @param from - Data inicial do filtro de período (ISO string YYYY-MM-DD), opcional.
  * @param to   - Data final do filtro de período (ISO string YYYY-MM-DD), opcional.
- *               Quando fornecidos, filtra por paid_at (pagamentos pagos) no intervalo.
+ *               Para pagamentos pagos: filtra por paid_at.
+ *               Para pagamentos pendentes: filtra por due_date.
  */
 export function usePendingPayments(
   organizationId: string | undefined,
@@ -49,17 +50,19 @@ export function usePendingPayments(
     queryFn: async () => {
       if (!organizationId) return [];
 
-      // Busca todos os pagamentos pagos com dados do cliente
+      // Busca pagamentos pagos E pendentes (não cancelados) com dados do cliente
       let q = supabase
         .from("payments")
         .select("*, clients(id, name, company, document)")
         .eq("organization_id", organizationId)
-        .eq("status", "pago")
-        .order("paid_at", { ascending: false });
+        .not("status", "eq", "cancelado")
+        .order("due_date", { ascending: true });
 
-      // Aplica filtro de período sobre paid_at quando informado
-      if (from) q = q.gte("paid_at", from);
-      if (to)   q = q.lte("paid_at", to);
+      // Aplica filtro de período:
+      // pagos → paid_at ou due_date; pendentes → due_date
+      // Usamos due_date como denominador comum (sempre preenchido)
+      if (from) q = q.gte("due_date", from);
+      if (to)   q = q.lte("due_date", to);
 
       const { data: payments, error: paymentsError } = await q;
 
@@ -122,6 +125,15 @@ export function useInvoices(
       return (data ?? []) as Invoice[];
     },
     enabled: !!organizationId,
+    // Polling automático a cada 15s quando houver notas em processando/aguardando.
+    // Garante que o status é atualizado assim que o n8n gravar no banco.
+    refetchInterval: (query) => {
+      const data = query.state.data as Invoice[] | undefined;
+      const hasProcessing = (data ?? []).some(
+        (inv) => inv.status === "processando" || inv.status === "aguardando"
+      );
+      return hasProcessing ? 15_000 : false;
+    },
   });
 
   // ── Mutation: emissão de NFS-e ────────────────────────────────────────────

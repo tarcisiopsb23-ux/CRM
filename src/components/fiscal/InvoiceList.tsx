@@ -31,13 +31,6 @@ import { Input } from "@/components/ui/input";
 import { PinAuthDialog } from "@/components/shared/PinAuthDialog";
 import { usePinConfirm } from "@/hooks/usePinConfirm";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -338,19 +331,6 @@ export function InvoiceList({ organizationId, contractId, clientId, initialStatu
     <div className="space-y-4">
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
-        <Select value={statusFilter} onValueChange={handleStatusChange}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
         <Input
           placeholder="Competência (ex: 01/2024)"
           value={competenciaFilter}
