@@ -1722,7 +1722,7 @@ export default function FinancialPage() {
                         <TableCell>{ct}</TableCell>
                         <TableCell className={`text-right font-semibold ${
                           p.status === "pago"
-                            ? "text-blue-600"
+                            ? "text-emerald-600"
                             : overdue
                               ? "text-red-500"
                               : "text-foreground"
@@ -1732,7 +1732,7 @@ export default function FinancialPage() {
                         <TableCell>{format(parseISO(p.due_date), "dd/MM/yyyy", { locale: ptBR })}</TableCell>
                         <TableCell className={
                           p.status === "pago"
-                            ? "text-blue-600 font-medium capitalize"
+                            ? "text-emerald-600 font-medium capitalize"
                             : overdue
                               ? "text-red-500 capitalize"
                               : "capitalize"
