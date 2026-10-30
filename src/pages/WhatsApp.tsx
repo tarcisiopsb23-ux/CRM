@@ -103,7 +103,6 @@ function conversationPreview(conv: Conversation): string {
 export default function WhatsApp() {
   const { auth } = useClientAuth();
   const clientId = auth?.id ?? null;
-  const orgId    = auth?.organization_id ?? null;
 
   const { profile, organizationId } = useAuth();
 
@@ -140,6 +139,8 @@ export default function WhatsApp() {
   const [activeTab, setActiveTab]       = useState<"inbox" | "supervision" | "ia">("inbox");
   const [activeFolder, setActiveFolder] = useState<string>("Minhas Conversas");
   const [searchQuery, setSearchQuery]   = useState<string>("");
+  // Channel kept as local page state so that folder changes don't clobber it
+  const [channelFilter, setChannelFilter] = useState<InboxFilters["channel"] | null>(null);
   const [msgInput, setMsgInput]         = useState("");
   const [isIntelligenceOpen, setIsIntelligenceOpen] = useState(false);
 
@@ -166,12 +167,16 @@ export default function WhatsApp() {
     return true;
   });
 
-  // Sync folder → filters
+  // Sync folder + channel → filters
   useEffect(() => {
     const userId = auth?.user?.id ?? null;
     const partial = folderToFilters(activeFolder, userId);
-    setFilters({ ...partial, search: searchQuery || undefined });
-  }, [activeFolder, searchQuery, auth]);
+    setFilters({
+      ...partial,
+      search:  searchQuery || undefined,
+      channel: channelFilter ?? undefined,
+    });
+  }, [activeFolder, searchQuery, channelFilter, auth]);
 
   // Guard: if current folder is Inbox Geral and user lost permission
   useEffect(() => {
@@ -193,8 +198,10 @@ export default function WhatsApp() {
   const iaConversations = conversations.filter(c => c.bot_active && c.status !== "resolved" && c.status !== "closed");
 
   // Lead Intelligence — uses real phone to lookup CRM client
-  // Timeline is passed as empty because Message type differs from legacy TimelineItem;
-  // the hook derives score from proposals/contracts, not conversation messages.
+  // TODO(tech-debt): Message[] from useOmnichannelInbox is not compatible with
+  // TimelineItem[] expected by useLeadIntelligence. Until a type adapter is built,
+  // timeline is passed as empty and the Engajamento dimension (0/40) is always zero.
+  // Tracked: conversas-mock-removal-review.md issue #4
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const intelligence = useLeadIntelligence(activeConversation?.contact_phone, [] as any);
 
@@ -600,8 +607,8 @@ export default function WhatsApp() {
 
               {/* Channel filter */}
               <Select
-                value={filters.channel ?? "all"}
-                onValueChange={v => setFilters({ ...filters, channel: v === "all" ? null : v as InboxFilters["channel"] })}
+                value={channelFilter ?? "all"}
+                onValueChange={v => setChannelFilter(v === "all" ? null : v as InboxFilters["channel"])}
               >
                 <SelectTrigger className="bg-background border-input text-xs h-7 px-2">
                   <SelectValue placeholder="Canais" />
@@ -833,6 +840,9 @@ export default function WhatsApp() {
                   <Compass className="h-4 w-4 text-indigo-500" />
                   Distribuição Inbound
                 </CardTitle>
+                <CardDescription className="text-[11px] text-muted-foreground">
+                  Visualização apenas — configure a regra ativa diretamente no n8n.
+                </CardDescription>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 <div className="space-y-2">
@@ -849,7 +859,7 @@ export default function WhatsApp() {
                           key={rule.key}
                           onClick={() => {
                             setDistributionRule(rule.key);
-                            toast.success(`Regra alterada para: ${rule.label}`);
+                            toast.info(`Visualização: ${rule.label} — para aplicar, altere no n8n.`);
                           }}
                           className={`p-2.5 rounded-lg border cursor-pointer transition-all ${
                             isActive
@@ -874,8 +884,11 @@ export default function WhatsApp() {
                       <p className="text-sm font-semibold text-foreground">Transbordar para IA</p>
                       <p className="text-xs text-muted-foreground">IA assume se demorar &gt; 5m</p>
                     </div>
-                    <Switch checked={true} onCheckedChange={() => {}} />
+                    <Switch checked={true} onCheckedChange={() => {}} disabled />
                   </div>
+                  <p className="text-[10px] text-muted-foreground italic">
+                    Configuração gerenciada pelo workflow n8n.
+                  </p>
                 </div>
               </CardContent>
             </Card>

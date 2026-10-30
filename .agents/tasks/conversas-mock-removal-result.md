@@ -87,11 +87,50 @@ Essas eram funções mock que só alteravam estado local. As ações comerciais 
 
 ---
 
-## Status Final do TypeScript
+## Correções de Revisão (Passo 2)
 
+Todos os 5 findings do `conversas-mock-removal-verdict.json` foram corrigidos em `2024`:
+
+### Finding 1 — `orgId` morto (CORRIGIDO)
+- Removida a linha `const orgId = auth?.organization_id ?? null` de `WhatsApp.tsx` (~linha 107).
+- A variável nunca era referenciada e criava confusão com `organizationId` de `useAuth()`.
+
+### Finding 2 — Channel filter clobbers folder filter (CORRIGIDO)
+- Adicionado estado local `channelFilter` (`useState<InboxFilters["channel"] | null>(null)`) em `WhatsApp.tsx`.
+- O `useEffect` de sincronização agora mescla `channelFilter` junto com `searchQuery` na chamada a `setFilters`, com `channelFilter` nas dependências do effect.
+- O `Select` de canal agora lê e escreve em `channelFilter` (estado local), sem tocar em `filters` diretamente.
+- Resultado: trocar de pasta preserva o canal selecionado; trocar de canal preserva `assignedToMe`/`status` da pasta.
+
+### Finding 3 — Feedback falso na distribuição inbound (CORRIGIDO)
+- `toast.success("Regra alterada para: …")` substituído por `toast.info("Visualização: … — para aplicar, altere no n8n.")`.
+- Adicionada `CardDescription` ao card de Distribuição Inbound: "Visualização apenas — configure a regra ativa diretamente no n8n."
+- Switch "Transbordar para IA" marcado como `disabled` com nota "Configuração gerenciada pelo workflow n8n."
+- Comportamento visível: usuário recebe toast informativo (em vez de de sucesso) e vê o aviso de "visualização apenas" no card.
+
+### Finding 4 — Engajamento zerado permanentemente (CORRIGIDO)
+- Comentário ao redor de `[] as any` expandido com TODO inline rastreável em `WhatsApp.tsx`:
+  ```typescript
+  // TODO(tech-debt): Message[] from useOmnichannelInbox is not compatible with
+  // TimelineItem[] expected by useLeadIntelligence. Until a type adapter is built,
+  // timeline is passed as empty and the Engajamento dimension (0/40) is always zero.
+  // Tracked: conversas-mock-removal-review.md issue #4
+  ```
+
+### Finding 5 — Referências ativas ao hook deprecated (CORRIGIDO)
+- Adicionado TODO inline em `useLeadIntelligence.ts` antes do import de `useOmnichannelChat`:
+  ```typescript
+  // TODO(tech-debt): TypelineItem and ChatMessage are imported from the deprecated
+  // useOmnichannelChat hook. Once a Message→TimelineItem adapter is built (see
+  // conversas-mock-removal-review.md issue #4 and #5), these imports should be
+  // replaced with types from useOmnichannelInbox and this import removed.
+  ```
+
+### Verificação TypeScript após correções
 ```
 npx tsc --noEmit → Exit code 0 (sem erros)
 ```
+
+
 
 ---
 
