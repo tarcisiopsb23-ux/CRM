@@ -176,8 +176,8 @@ export function InvoiceList({ organizationId, contractId, clientId, initialStatu
     ...(statusFilter !== "all" ? { status: statusFilter } : {}),
     ...(contractId ? { contract_id: contractId } : {}),
     ...(clientId ? { client_id: clientId } : {}),
-    ...(periodInterval ? { due_date_from: format(periodInterval.start, "yyyy-MM-dd") } : {}),
-    ...(periodInterval ? { due_date_to:   format(periodInterval.end,   "yyyy-MM-dd") } : {}),
+    ...(periodInterval ? { competencia_from: format(periodInterval.start, "yyyy-MM") } : {}),
+    ...(periodInterval ? { competencia_to:   format(periodInterval.end,   "yyyy-MM") } : {}),
   }), [statusFilter, contractId, clientId, periodInterval]);
 
   const { data: invoices = [], isLoading, error, cancel, resetToPending, syncStatus, cancelProcessando } = useInvoices(organizationId, serverFilters);
