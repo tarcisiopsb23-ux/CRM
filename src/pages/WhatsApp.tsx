@@ -16,7 +16,6 @@ import {
 import { useClientConversationKpis } from "@/hooks/useClientConversationKpis";
 import { useLeadIntelligence } from "@/hooks/useLeadIntelligence";
 import { useAuth } from "@/contexts/AuthContext";
-import { useClientAuth } from "@/hooks/useClientAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -101,10 +100,10 @@ function conversationPreview(conv: Conversation): string {
 }
 
 export default function WhatsApp() {
-  const { auth } = useClientAuth();
-  const clientId = auth?.id ?? null;
-
   const { profile, organizationId } = useAuth();
+  // Na área interna, o usuário é um agente — não um cliente externo.
+  // KPIs são carregados sem filtro de cliente (mostra toda a organização).
+  const clientId: string | null = null;
 
   // ── Inbox real ──────────────────────────────────────────────────────────────
   const {
