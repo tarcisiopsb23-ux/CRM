@@ -122,7 +122,11 @@ export function useInvoices(
 
       const { data, error } = await q;
       if (error) throw error;
-      return (data ?? []) as Invoice[];
+      // Normaliza status 'autorizada' (gravado pelo webhook Notaas e pelo n8n legado)
+      // para 'emitida' que é o status reconhecido pelo frontend.
+      return (data ?? []).map((inv) =>
+        inv.status === "autorizada" ? { ...inv, status: "emitida" as const } : inv
+      ) as Invoice[];
     },
     enabled: !!organizationId,
     // Polling automático a cada 15s quando houver notas em processando/aguardando.
@@ -228,7 +232,7 @@ export function useInvoices(
 
       if (n8nUrl) {
         try {
-          await fetch(n8nUrl, {
+          const n8nRes = await fetch(n8nUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -259,13 +263,19 @@ export function useInvoices(
             }),
             signal: AbortSignal.timeout(30_000),
           });
-        } catch (n8nErr) {
-          // n8n indisponível — invoice fica em 'pendente', usuário pode tentar sync depois
-          console.warn("[useInvoices] Falha ao acionar n8n (best-effort):", n8nErr);
-        }
 
-        // Retorna o invoice como está no banco — o n8n atualizará o status de forma assíncrona
-        return invoice as Invoice;
+          if (n8nRes.ok) {
+            // n8n recebeu com sucesso — retorna invoice em processando,
+            // o n8n atualizará o status de forma assíncrona
+            return invoice as Invoice;
+          }
+          // n8n respondeu não-2xx → cai no fallback direto abaixo
+          console.warn("[useInvoices] n8n respondeu", n8nRes.status, "— tentando emissão direta");
+        } catch (n8nErr) {
+          // timeout ou erro de rede → cai no fallback direto abaixo
+          console.warn("[useInvoices] Falha ao acionar n8n:", n8nErr, "— tentando emissão direta");
+        }
+        // Fallthrough intencional: n8n falhou, tenta emissão direta abaixo
       }
 
       // 5. Fallback: Notaas diretamente (sem n8n configurado)
