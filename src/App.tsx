@@ -99,6 +99,14 @@ const ContentParceirosPage   = lazy(() => import("./pages/content/ContentParceir
 const ContentIndexPage       = lazy(() => import("./pages/content/ContentIndexPage").then(m => ({ default: m.ContentIndexPage })));
 const ContentClientPage      = lazy(() => import("./pages/content/ContentClientPage").then(m => ({ default: m.ContentClientPage })));
 
+// ── Módulo Maestr.IA ───────────────────────────────────────────────────────────
+const MaestriaLayout         = lazy(() => import("./pages/maestria/MaestriaLayout").then(m => ({ default: m.MaestriaLayout })));
+const BotConfigPage          = lazy(() => import("./pages/maestria/BotConfigPage").then(m => ({ default: m.BotConfigPage })));
+const KnowledgeBasePage      = lazy(() => import("./pages/maestria/KnowledgeBasePage").then(m => ({ default: m.KnowledgeBasePage })));
+const FlowBuilderPage        = lazy(() => import("./pages/maestria/FlowBuilderPage").then(m => ({ default: m.FlowBuilderPage })));
+const WhatsAppTemplatesPage  = lazy(() => import("./pages/maestria/WhatsAppTemplatesPage").then(m => ({ default: m.WhatsAppTemplatesPage })));
+const QuickRepliesPage       = lazy(() => import("./pages/maestria/QuickRepliesPage").then(m => ({ default: m.QuickRepliesPage })));
+
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } });
 
 function PageLoader() {
@@ -245,6 +253,15 @@ function App() {
                       <Route path="/content/briefing"           element={<Suspense fallback={<PageLoader />}><ContentBriefingPage /></Suspense>} />
                       <Route path="/content/entregaveis"        element={<Suspense fallback={<PageLoader />}><ContentEntregaveisPage /></Suspense>} />
                       <Route path="/content/parceiros"          element={<Suspense fallback={<PageLoader />}><ContentParceirosPage /></Suspense>} />
+                      {/* ── Módulo Maestr.IA ── */}
+                      <Route path="/maestria" element={<Suspense fallback={<PageLoader />}><MaestriaLayout /></Suspense>}>
+                        <Route index element={<Navigate to="/maestria/bot" replace />} />
+                        <Route path="bot"          element={<Suspense fallback={<PageLoader />}><BotConfigPage /></Suspense>} />
+                        <Route path="knowledge"    element={<Suspense fallback={<PageLoader />}><KnowledgeBasePage /></Suspense>} />
+                        <Route path="flow"         element={<Suspense fallback={<PageLoader />}><FlowBuilderPage /></Suspense>} />
+                        <Route path="templates"    element={<Suspense fallback={<PageLoader />}><WhatsAppTemplatesPage /></Suspense>} />
+                        <Route path="quick-replies" element={<Suspense fallback={<PageLoader />}><QuickRepliesPage /></Suspense>} />
+                      </Route>
                     </Route>
                   </Route>
                   <Route path="*" element={<NotFound />} />

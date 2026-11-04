@@ -26,6 +26,12 @@ import {
   ShieldCheck,
   TrendingUp,
   ImagePlay,
+  Bot,
+  BookOpen,
+  GitBranch,
+  Zap,
+  Settings2,
+  MessageSquare,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -71,6 +77,18 @@ const navItems: (
       { title: "Parceiros",   url: "/content/parceiros",             icon: Share2,    module: "content_ops" },
     ],
   },
+  {
+    type: "collapsible",
+    label: "Maestr.IA",
+    icon: Bot,
+    children: [
+      { title: "Config. do Bot",       url: "/maestria/bot",          icon: Settings2,     module: "maestria" },
+      { title: "Base de Conhecimento", url: "/maestria/knowledge",    icon: BookOpen,      module: "maestria" },
+      { title: "Flow Builder",         url: "/maestria/flow",         icon: GitBranch,     module: "maestria" },
+      { title: "Templates WhatsApp",   url: "/maestria/templates",    icon: MessageSquare, module: "maestria" },
+      { title: "Respostas Rápidas",    url: "/maestria/quick-replies", icon: Zap,          module: "maestria" },
+    ],
+  },
   { type: "item", title: "Campanhas", url: "/campaign-reports", icon: Megaphone, module: "campaigns" },
   { type: "item", title: "Relatórios", url: "/reports", icon: FileBarChart, module: "reports" },
   { type: "item", title: "Auditoria", url: "/audit", icon: History, module: "audit" },
@@ -81,6 +99,8 @@ const navItems: (
 export function AppSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [comercialExpanded, setComercialExpanded] = useState(true);
+  const [conteudoExpanded, setConteudoExpanded] = useState(false);
+  const [maestriaExpanded, setMaestriaExpanded] = useState(false);
   const location = useLocation();
   const orgId = useOrganization();
   const { data: orgData } = useOrganizationData(orgId);
@@ -108,6 +128,7 @@ export function AppSidebar() {
   const { canView: canViewFiscal } = useModulePermission("fiscal" as any);
   const { canView: canViewComercial } = useModulePermission("comercial");
   const { canView: canViewContentOps } = useModulePermission("content_ops" as any);
+  const { canView: canViewMaestria } = useModulePermission("maestria" as any);
 
   const canViewByModule: Record<string, boolean> = {
     dashboard: canViewDashboard,
@@ -130,6 +151,7 @@ export function AppSidebar() {
     fiscal: canViewFiscal,
     comercial: canViewComercial,
     content_ops: canViewContentOps,
+    maestria: canViewMaestria,
   };
 
   const visibleItems = navItems.filter((item) => {
@@ -177,7 +199,7 @@ export function AppSidebar() {
             return (
               <div key={item.label} className="mb-1">
                 <button
-                  onClick={() => setComercialExpanded(!comercialExpanded)}
+                  onClick={() => item.label === "Comercial" ? setComercialExpanded(!comercialExpanded) : item.label === "Maestr.IA" ? setMaestriaExpanded(!maestriaExpanded) : setConteudoExpanded(!conteudoExpanded)}
                   className={cn(
                     "w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 group relative overflow-hidden",
                     "text-sidebar-foreground/80 hover:text-sidebar-foreground",
@@ -192,7 +214,7 @@ export function AppSidebar() {
                     <>
                       <span className="flex-1 text-left">{item.label}</span>
                       <ChevronDown
-                        className={cn("h-4 w-4 transition-all duration-300 text-sidebar-foreground/50 group-hover:text-sidebar-foreground", comercialExpanded && "rotate-180")}
+                        className={cn("h-4 w-4 transition-all duration-300 text-sidebar-foreground/50 group-hover:text-sidebar-foreground", (item.label === "Comercial" ? comercialExpanded : item.label === "Maestr.IA" ? maestriaExpanded : conteudoExpanded) && "rotate-180")}
                       />
                     </>
                   )}
@@ -200,7 +222,7 @@ export function AppSidebar() {
                 <div 
                   className={cn(
                     "overflow-hidden transition-all duration-300 ease-out",
-                    !collapsed && comercialExpanded ? "max-h-96 opacity-100 mt-1.5" : "max-h-0 opacity-0 mt-0"
+                    !collapsed && (item.label === "Comercial" ? comercialExpanded : item.label === "Maestr.IA" ? maestriaExpanded : conteudoExpanded) ? "max-h-96 opacity-100 mt-1.5" : "max-h-0 opacity-0 mt-0"
                   )}
                 >
                   <div className="space-y-0.5 pl-1 border-l-2 border-sidebar-primary/40 ml-3">
