@@ -440,31 +440,29 @@ function GeneralTab() {
 // ── Channel override tab ───────────────────────────────────────────────────────
 
 function ChannelTab({ channel }: { channel: ChannelType }) {
-  const { channelConfigs, saveChannel } = useMaestriaAgentConfig();
+  const { channelConfigs, saveChannel, loading } = useMaestriaAgentConfig();
 
   // Find the existing override for this channel
   const existing = channelConfigs.find((c) => c.channel_type === channel);
 
-  const [isEnabled, setIsEnabled] = useState(existing?.is_enabled ?? true);
-  const [agentName, setAgentName] = useState(existing?.agent_name ?? "");
-  const [tone, setTone] = useState<AgentTone | "">(existing?.tone ?? "");
-  const [objective, setObjective] = useState<AgentObjective | "">(existing?.objective ?? "");
-  const [instructions, setInstructions] = useState(existing?.instructions ?? "");
-  const [behaviorHandoff, setBehaviorHandoff] = useState<boolean | null>(
-    existing?.behavior_handoff ?? null
-  );
+  const [isEnabled, setIsEnabled] = useState(true);
+  const [agentName, setAgentName] = useState("");
+  const [tone, setTone] = useState<AgentTone | "">("");
+  const [objective, setObjective] = useState<AgentObjective | "">("");
+  const [instructions, setInstructions] = useState("");
+  const [behaviorHandoff, setBehaviorHandoff] = useState<boolean | null>(null);
 
-  // Sync state when channelConfigs loads
+  // Sync state when channelConfigs loads — avoids flash of empty form
   useEffect(() => {
-    if (existing) {
-      setIsEnabled(existing.is_enabled ?? true);
-      setAgentName(existing.agent_name ?? "");
-      setTone(existing.tone ?? "");
-      setObjective(existing.objective ?? "");
-      setInstructions(existing.instructions ?? "");
-      setBehaviorHandoff(existing.behavior_handoff ?? null);
+    if (!loading) {
+      setIsEnabled(existing?.is_enabled ?? true);
+      setAgentName(existing?.agent_name ?? "");
+      setTone(existing?.tone ?? "");
+      setObjective(existing?.objective ?? "");
+      setInstructions(existing?.instructions ?? "");
+      setBehaviorHandoff(existing?.behavior_handoff ?? null);
     }
-  }, [existing]);
+  }, [loading, existing?.is_enabled, existing?.agent_name, existing?.tone, existing?.objective, existing?.instructions, existing?.behavior_handoff]);
 
   async function handleSave() {
     const payload: AgencyChannelConfigInput = {
@@ -483,6 +481,14 @@ function ChannelTab({ channel }: { channel: ChannelType }) {
     } catch (err: any) {
       toast.error(`Erro ao salvar: ${err?.message ?? "Tente novamente."}`);
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[200px]">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
   return (

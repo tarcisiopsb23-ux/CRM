@@ -76,6 +76,7 @@ export function QuickRepliesPage() {
       content: string;
       category: string | null;
     }) => {
+      if (!organizationId) throw new Error("organization_id não disponível");
       const { error } = await supabase.from("agency_quick_replies" as any).insert({
         organization_id: organizationId,
         shortcut: input.shortcut,
