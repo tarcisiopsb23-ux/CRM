@@ -6,7 +6,6 @@
  */
 
 import { useState, useEffect } from "react";
-import { useOutletContext } from "react-router-dom";
 import { useMaestriaAgentConfig } from "@/hooks/useMaestriaAgentConfig";
 import {
   DndContext,
@@ -35,8 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { GripVertical, Plus, Trash2, Bot, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import type { MaestriaOutletContext } from "./MaestriaLayout";
-import type { ChannelType, AgentChannelConfig } from "@/hooks/useMaestriaAgentConfig";
+import type { ChannelType, AgencyChannelConfig } from "@/hooks/useMaestriaAgentConfig";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -156,11 +154,7 @@ function SortableFlowStep({
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export function FlowBuilderPage() {
-  const { clientId, organizationId } = useOutletContext<MaestriaOutletContext>();
-  const { channelConfigs, isLoading, saveChannel } = useMaestriaAgentConfig(
-    clientId,
-    organizationId
-  );
+  const { channelConfigs, loading: isLoading, saveChannel } = useMaestriaAgentConfig();
 
   const [selectedChannel, setSelectedChannel] = useState<ChannelType>("whatsapp");
   const [steps, setSteps] = useState<FlowStep[]>([]);
@@ -169,7 +163,7 @@ export function FlowBuilderPage() {
 
   // Load steps when channel or channelConfigs change
   useEffect(() => {
-    const config = channelConfigs[selectedChannel];
+    const config = channelConfigs.find((c) => c.channel_type === selectedChannel);
     if (!config?.instructions) {
       setSteps([]);
       return;
@@ -217,31 +211,22 @@ export function FlowBuilderPage() {
   }
 
   async function handleSave() {
-    const existing = channelConfigs[selectedChannel];
-    // Build defaults from existing config or use safe fallbacks
-    const base: Partial<AgentChannelConfig> = existing ?? {};
+    const existing = channelConfigs.find((c) => c.channel_type === selectedChannel);
+    const base: Partial<AgencyChannelConfig> = existing ?? {};
 
     try {
       await saveChannel.mutateAsync({
-        p_channel_type:               selectedChannel,
-        p_is_enabled:                 base.is_enabled ?? false,
-        p_agent_name:                 base.agent_name ?? "Assistente",
-        p_agent_role:                 base.agent_role ?? "Atendente virtual",
-        p_agent_description:          base.agent_description ?? null,
-        p_tone:                       base.tone ?? "profissional",
-        p_formality:                  base.formality ?? 70,
-        p_use_emojis:                 base.use_emojis ?? false,
-        p_response_length:            base.response_length ?? "medio",
-        p_objective:                  base.objective ?? "atendimento",
-        p_instructions:               JSON.stringify(steps),
-        p_behavior_use_knowledge:     base.behavior_use_knowledge ?? true,
-        p_behavior_collect_data:      base.behavior_collect_data ?? true,
-        p_behavior_create_opportunity: base.behavior_create_opportunity ?? false,
-        p_behavior_handoff:           base.behavior_handoff ?? true,
-        p_handoff_keywords:           base.handoff_keywords ?? [],
-        p_handoff_after_mins:         base.handoff_after_mins ?? null,
-        p_respond_outside_hours:      base.respond_outside_hours ?? false,
-        p_outside_hours_message:      base.outside_hours_message ?? null,
+        channel_type:       selectedChannel,
+        is_enabled:         base.is_enabled ?? false,
+        agent_name:         base.agent_name ?? null,
+        tone:               base.tone ?? null,
+        objective:          base.objective ?? null,
+        instructions:       JSON.stringify(steps),
+        behavior_use_knowledge: base.behavior_use_knowledge ?? null,
+        behavior_collect_data:  base.behavior_collect_data ?? null,
+        behavior_handoff:       base.behavior_handoff ?? null,
+        handoff_keywords:       base.handoff_keywords ?? null,
+        handoff_after_mins:     base.handoff_after_mins ?? null,
       });
       toast.success("Flow salvo com sucesso!");
     } catch (err: any) {

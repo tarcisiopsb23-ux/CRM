@@ -1,11 +1,11 @@
 /**
  * KnowledgeBasePage
  *
- * Base de conhecimento por cliente: FAQ, Políticas, Serviços e Horários.
+ * Base de conhecimento da agência: FAQ e Políticas.
+ * Opera sobre agency_knowledge_faqs e agency_knowledge_policies.
  */
 
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
 import { useMaestriaKnowledge } from "@/hooks/useMaestriaKnowledge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -38,37 +38,30 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
-import type { MaestriaOutletContext } from "./MaestriaLayout";
 import type {
-  KnowledgeFaq,
-  KnowledgePolicy,
-  KnowledgeService,
-  KnowledgeSchedule,
+  AgencyKnowledgeFaq,
+  AgencyKnowledgePolicy,
+  FaqInsert,
+  FaqUpdate,
+  PolicyInsert,
+  PolicyUpdate,
 } from "@/hooks/useMaestriaKnowledge";
-
-// ── Days ──────────────────────────────────────────────────────────────────────
-
-const DAY_NAMES = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 // ── FAQ Tab ───────────────────────────────────────────────────────────────────
 
 function FaqTab({
-  clientId,
-  organizationId,
   faqs,
   addFaq,
   updateFaq,
   deleteFaq,
 }: {
-  clientId: string;
-  organizationId: string;
-  faqs: KnowledgeFaq[];
+  faqs: AgencyKnowledgeFaq[];
   addFaq: ReturnType<typeof useMaestriaKnowledge>["addFaq"];
   updateFaq: ReturnType<typeof useMaestriaKnowledge>["updateFaq"];
   deleteFaq: ReturnType<typeof useMaestriaKnowledge>["deleteFaq"];
 }) {
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<KnowledgeFaq | null>(null);
+  const [editing, setEditing] = useState<AgencyKnowledgeFaq | null>(null);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [category, setCategory] = useState("");
@@ -83,7 +76,7 @@ function FaqTab({
     setOpen(true);
   }
 
-  function openEdit(faq: KnowledgeFaq) {
+  function openEdit(faq: AgencyKnowledgeFaq) {
     setEditing(faq);
     setQuestion(faq.question);
     setAnswer(faq.answer);
@@ -99,25 +92,24 @@ function FaqTab({
     }
     try {
       if (editing) {
-        await updateFaq.mutateAsync({
+        const update: { id: string } & FaqUpdate = {
           id: editing.id,
           question: question.trim(),
           answer: answer.trim(),
           category: category || null,
           priority,
-        });
+        };
+        await updateFaq.mutateAsync(update);
         toast.success("FAQ atualizado.");
       } else {
-        await addFaq.mutateAsync({
-          client_id: clientId,
-          organization_id: organizationId,
+        const insert: FaqInsert = {
           question: question.trim(),
           answer: answer.trim(),
-          keywords: [],
           category: category || null,
           priority,
           active: true,
-        });
+        };
+        await addFaq.mutateAsync(insert);
         toast.success("FAQ adicionado.");
       }
       setOpen(false);
@@ -136,7 +128,7 @@ function FaqTab({
     }
   }
 
-  async function handleToggleActive(faq: KnowledgeFaq) {
+  async function handleToggleActive(faq: AgencyKnowledgeFaq) {
     try {
       await updateFaq.mutateAsync({ id: faq.id, active: !faq.active });
     } catch (err: any) {
@@ -283,22 +275,18 @@ const POLICY_TYPES = [
 type PolicyType = typeof POLICY_TYPES[number]["value"];
 
 function PoliciesTab({
-  clientId,
-  organizationId,
   policies,
   addPolicy,
   updatePolicy,
   deletePolicy,
 }: {
-  clientId: string;
-  organizationId: string;
-  policies: KnowledgePolicy[];
+  policies: AgencyKnowledgePolicy[];
   addPolicy: ReturnType<typeof useMaestriaKnowledge>["addPolicy"];
   updatePolicy: ReturnType<typeof useMaestriaKnowledge>["updatePolicy"];
   deletePolicy: ReturnType<typeof useMaestriaKnowledge>["deletePolicy"];
 }) {
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<KnowledgePolicy | null>(null);
+  const [editing, setEditing] = useState<AgencyKnowledgePolicy | null>(null);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [policyType, setPolicyType] = useState<PolicyType>("geral");
@@ -311,11 +299,11 @@ function PoliciesTab({
     setOpen(true);
   }
 
-  function openEdit(policy: KnowledgePolicy) {
+  function openEdit(policy: AgencyKnowledgePolicy) {
     setEditing(policy);
     setTitle(policy.title);
     setContent(policy.content);
-    setPolicyType(policy.policy_type);
+    setPolicyType((policy.policy_type as PolicyType) ?? "geral");
     setOpen(true);
   }
 
@@ -326,17 +314,22 @@ function PoliciesTab({
     }
     try {
       if (editing) {
-        await updatePolicy.mutateAsync({ id: editing.id, title: title.trim(), content: content.trim(), policy_type: policyType });
+        const update: { id: string } & PolicyUpdate = {
+          id: editing.id,
+          title: title.trim(),
+          content: content.trim(),
+          policy_type: policyType,
+        };
+        await updatePolicy.mutateAsync(update);
         toast.success("Política atualizada.");
       } else {
-        await addPolicy.mutateAsync({
-          client_id: clientId,
-          organization_id: organizationId,
+        const insert: PolicyInsert = {
           title: title.trim(),
           content: content.trim(),
           policy_type: policyType,
           active: true,
-        });
+        };
+        await addPolicy.mutateAsync(insert);
         toast.success("Política adicionada.");
       }
       setOpen(false);
@@ -355,7 +348,7 @@ function PoliciesTab({
     }
   }
 
-  async function handleToggle(policy: KnowledgePolicy) {
+  async function handleToggle(policy: AgencyKnowledgePolicy) {
     try {
       await updatePolicy.mutateAsync({ id: policy.id, active: !policy.active });
     } catch (err: any) {
@@ -395,18 +388,27 @@ function PoliciesTab({
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline">
-                    {POLICY_TYPES.find((t) => t.value === p.policy_type)?.label ?? p.policy_type}
+                    {POLICY_TYPES.find((t) => t.value === p.policy_type)?.label ?? p.policy_type ?? "—"}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-center">
-                  <Switch checked={p.active} onCheckedChange={() => handleToggle(p)} disabled={updatePolicy.isPending} />
+                  <Switch
+                    checked={p.active}
+                    onCheckedChange={() => handleToggle(p)}
+                    disabled={updatePolicy.isPending}
+                  />
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="hover:text-destructive" onClick={() => handleDelete(p.id)}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="hover:text-destructive"
+                      onClick={() => handleDelete(p.id)}
+                    >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -425,14 +427,16 @@ function PoliciesTab({
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label>Título *</Label>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Política de devolução" />
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Política de devolução"
+              />
             </div>
             <div className="space-y-1.5">
               <Label>Tipo</Label>
               <Select value={policyType} onValueChange={(v) => setPolicyType(v as PolicyType)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {POLICY_TYPES.map((t) => (
                     <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
@@ -442,338 +446,25 @@ function PoliciesTab({
             </div>
             <div className="space-y-1.5">
               <Label>Conteúdo *</Label>
-              <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={4} placeholder="Descreva a política…" />
+              <Textarea
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                rows={4}
+                placeholder="Descreva a política…"
+              />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
             <Button onClick={handleSave} disabled={addPolicy.isPending || updatePolicy.isPending}>
-              {(addPolicy.isPending || updatePolicy.isPending) && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+              {(addPolicy.isPending || updatePolicy.isPending) && (
+                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+              )}
               Salvar
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-// ── Services Tab ──────────────────────────────────────────────────────────────
-
-function ServicesTab({
-  clientId,
-  organizationId,
-  services,
-  addService,
-  updateService,
-  deleteService,
-}: {
-  clientId: string;
-  organizationId: string;
-  services: KnowledgeService[];
-  addService: ReturnType<typeof useMaestriaKnowledge>["addService"];
-  updateService: ReturnType<typeof useMaestriaKnowledge>["updateService"];
-  deleteService: ReturnType<typeof useMaestriaKnowledge>["deleteService"];
-}) {
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<KnowledgeService | null>(null);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [priceInfo, setPriceInfo] = useState("");
-  const [durationInfo, setDurationInfo] = useState("");
-  const [category, setCategory] = useState("");
-
-  function openNew() {
-    setEditing(null);
-    setName("");
-    setDescription("");
-    setPriceInfo("");
-    setDurationInfo("");
-    setCategory("");
-    setOpen(true);
-  }
-
-  function openEdit(service: KnowledgeService) {
-    setEditing(service);
-    setName(service.name);
-    setDescription(service.description);
-    setPriceInfo(service.price_info ?? "");
-    setDurationInfo(service.duration_info ?? "");
-    setCategory(service.category ?? "");
-    setOpen(true);
-  }
-
-  async function handleSave() {
-    if (!name.trim()) {
-      toast.error("Nome é obrigatório.");
-      return;
-    }
-    try {
-      if (editing) {
-        await updateService.mutateAsync({
-          id: editing.id,
-          name: name.trim(),
-          description: description.trim(),
-          price_info: priceInfo || null,
-          duration_info: durationInfo || null,
-          category: category || null,
-        });
-        toast.success("Serviço atualizado.");
-      } else {
-        await addService.mutateAsync({
-          client_id: clientId,
-          organization_id: organizationId,
-          name: name.trim(),
-          description: description.trim(),
-          price_info: priceInfo || null,
-          duration_info: durationInfo || null,
-          availability: null,
-          category: category || null,
-          keywords: [],
-          active: true,
-        });
-        toast.success("Serviço adicionado.");
-      }
-      setOpen(false);
-    } catch (err: any) {
-      toast.error(err?.message ?? "Erro ao salvar.");
-    }
-  }
-
-  async function handleDelete(id: string) {
-    if (!window.confirm("Excluir este serviço?")) return;
-    try {
-      await deleteService.mutateAsync(id);
-      toast.success("Serviço excluído.");
-    } catch (err: any) {
-      toast.error(err?.message ?? "Erro ao excluir.");
-    }
-  }
-
-  async function handleToggle(service: KnowledgeService) {
-    try {
-      await updateService.mutateAsync({ id: service.id, active: !service.active });
-    } catch (err: any) {
-      toast.error(err?.message ?? "Erro.");
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button size="sm" onClick={openNew}>
-          <Plus className="h-4 w-4 mr-1.5" />
-          Novo Serviço
-        </Button>
-      </div>
-
-      {services.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-8">Nenhum serviço cadastrado.</p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead className="hidden md:table-cell">Preço</TableHead>
-              <TableHead className="hidden md:table-cell">Duração</TableHead>
-              <TableHead className="w-16 text-center">Ativo</TableHead>
-              <TableHead className="w-20 text-right">Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {services.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell>
-                  <p className="font-medium text-sm">{s.name}</p>
-                  {s.category && <Badge variant="outline" className="mt-0.5">{s.category}</Badge>}
-                </TableCell>
-                <TableCell className="hidden md:table-cell text-sm">{s.price_info ?? "—"}</TableCell>
-                <TableCell className="hidden md:table-cell text-sm">{s.duration_info ?? "—"}</TableCell>
-                <TableCell className="text-center">
-                  <Switch checked={s.active} onCheckedChange={() => handleToggle(s)} disabled={updateService.isPending} />
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => openEdit(s)}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="hover:text-destructive" onClick={() => handleDelete(s.id)}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{editing ? "Editar Serviço" : "Novo Serviço"}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Nome *</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Corte de cabelo" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Descrição</Label>
-              <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Breve descrição do serviço…" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Informação de preço</Label>
-                <Input value={priceInfo} onChange={(e) => setPriceInfo(e.target.value)} placeholder="A partir de R$ 50" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Duração</Label>
-                <Input value={durationInfo} onChange={(e) => setDurationInfo(e.target.value)} placeholder="30-45 minutos" />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Categoria</Label>
-              <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="cabelo" />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSave} disabled={addService.isPending || updateService.isPending}>
-              {(addService.isPending || updateService.isPending) && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-              Salvar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-// ── Schedules Tab ─────────────────────────────────────────────────────────────
-
-function SchedulesTab({
-  clientId,
-  organizationId,
-  schedules,
-  saveSchedule,
-}: {
-  clientId: string;
-  organizationId: string;
-  schedules: KnowledgeSchedule[];
-  saveSchedule: ReturnType<typeof useMaestriaKnowledge>["saveSchedule"];
-}) {
-  // Build local state: 7 days indexed 0-6
-  const [rows, setRows] = useState<
-    Array<{ day: number; opens: string; closes: string; closed: boolean; notes: string }>
-  >(() =>
-    Array.from({ length: 7 }, (_, i) => {
-      const existing = schedules.find((s) => s.day_of_week === i);
-      return {
-        day: i,
-        opens: existing?.opens_at ?? "09:00",
-        closes: existing?.closes_at ?? "18:00",
-        closed: existing?.is_closed ?? (i === 0 || i === 6),
-        notes: existing?.notes ?? "",
-      };
-    })
-  );
-
-  function update(day: number, field: string, value: unknown) {
-    setRows((prev) =>
-      prev.map((r) => (r.day === day ? { ...r, [field]: value } : r))
-    );
-  }
-
-  async function handleSave() {
-    try {
-      await Promise.all(
-        rows.map((r) =>
-          saveSchedule.mutateAsync({
-            client_id: clientId,
-            organization_id: organizationId,
-            day_of_week: r.day,
-            opens_at: r.closed ? null : r.opens || null,
-            closes_at: r.closed ? null : r.closes || null,
-            is_closed: r.closed,
-            notes: r.notes || null,
-          })
-        )
-      );
-      toast.success("Horários salvos com sucesso!");
-    } catch (err: any) {
-      toast.error(err?.message ?? "Erro ao salvar horários.");
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="border rounded-lg overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-28">Dia</TableHead>
-              <TableHead className="w-20 text-center">Fechado</TableHead>
-              <TableHead>Abre</TableHead>
-              <TableHead>Fecha</TableHead>
-              <TableHead className="hidden md:table-cell">Observações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.day} className={row.closed ? "opacity-50" : ""}>
-                <TableCell className="font-medium text-sm">{DAY_NAMES[row.day]}</TableCell>
-                <TableCell className="text-center">
-                  <Switch
-                    checked={row.closed}
-                    onCheckedChange={(v) => update(row.day, "closed", v)}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Input
-                    type="time"
-                    value={row.opens}
-                    onChange={(e) => update(row.day, "opens", e.target.value)}
-                    disabled={row.closed}
-                    className="w-32"
-                  />
-                </TableCell>
-                <TableCell>
-                  <Input
-                    type="time"
-                    value={row.closes}
-                    onChange={(e) => update(row.day, "closes", e.target.value)}
-                    disabled={row.closed}
-                    className="w-32"
-                  />
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  <Input
-                    value={row.notes}
-                    onChange={(e) => update(row.day, "notes", e.target.value)}
-                    placeholder="Observações…"
-                    disabled={row.closed}
-                    className="max-w-xs"
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-
-      <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={saveSchedule.isPending}>
-          {saveSchedule.isPending ? (
-            <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Salvando…
-            </>
-          ) : (
-            "Salvar Horários"
-          )}
-        </Button>
-      </div>
     </div>
   );
 }
@@ -781,26 +472,19 @@ function SchedulesTab({
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export function KnowledgeBasePage() {
-  const { clientId, organizationId } = useOutletContext<MaestriaOutletContext>();
   const {
     faqs,
     policies,
-    services,
-    schedules,
-    isLoading,
+    loading,
     addFaq,
     updateFaq,
     deleteFaq,
     addPolicy,
     updatePolicy,
     deletePolicy,
-    addService,
-    updateService,
-    deleteService,
-    saveSchedule,
-  } = useMaestriaKnowledge(clientId, organizationId);
+  } = useMaestriaKnowledge();
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[300px]">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -813,7 +497,7 @@ export function KnowledgeBasePage() {
       <div>
         <h2 className="text-lg font-semibold">Base de Conhecimento</h2>
         <p className="text-sm text-muted-foreground">
-          Informações que o agente usa para responder perguntas dos clientes.
+          Informações que o agente usa para responder perguntas nos canais da agência.
         </p>
       </div>
 
@@ -821,14 +505,10 @@ export function KnowledgeBasePage() {
         <TabsList>
           <TabsTrigger value="faq">FAQ ({faqs.length})</TabsTrigger>
           <TabsTrigger value="politicas">Políticas ({policies.length})</TabsTrigger>
-          <TabsTrigger value="servicos">Serviços ({services.length})</TabsTrigger>
-          <TabsTrigger value="horarios">Horários</TabsTrigger>
         </TabsList>
 
         <TabsContent value="faq" className="mt-4">
           <FaqTab
-            clientId={clientId}
-            organizationId={organizationId}
             faqs={faqs}
             addFaq={addFaq}
             updateFaq={updateFaq}
@@ -838,32 +518,10 @@ export function KnowledgeBasePage() {
 
         <TabsContent value="politicas" className="mt-4">
           <PoliciesTab
-            clientId={clientId}
-            organizationId={organizationId}
             policies={policies}
             addPolicy={addPolicy}
             updatePolicy={updatePolicy}
             deletePolicy={deletePolicy}
-          />
-        </TabsContent>
-
-        <TabsContent value="servicos" className="mt-4">
-          <ServicesTab
-            clientId={clientId}
-            organizationId={organizationId}
-            services={services}
-            addService={addService}
-            updateService={updateService}
-            deleteService={deleteService}
-          />
-        </TabsContent>
-
-        <TabsContent value="horarios" className="mt-4">
-          <SchedulesTab
-            clientId={clientId}
-            organizationId={organizationId}
-            schedules={schedules}
-            saveSchedule={saveSchedule}
           />
         </TabsContent>
       </Tabs>

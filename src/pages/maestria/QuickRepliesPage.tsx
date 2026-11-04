@@ -1,13 +1,14 @@
 /**
  * QuickRepliesPage
  *
- * CRUD de respostas rápidas por cliente (client_quick_replies).
+ * CRUD de respostas rápidas da agência (agency_quick_replies).
+ * Opera por organization_id — sem client_id.
  */
 
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { useOrganization } from "@/hooks/useOrganization";
 import {
   Table,
   TableBody,
@@ -31,13 +32,11 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import type { MaestriaOutletContext } from "./MaestriaLayout";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-interface QuickReply {
+interface AgencyQuickReply {
   id: string;
-  client_id: string;
   organization_id: string;
   shortcut: string;
   content: string;
@@ -50,23 +49,23 @@ interface QuickReply {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export function QuickRepliesPage() {
-  const { clientId, organizationId } = useOutletContext<MaestriaOutletContext>();
+  const organizationId = useOrganization();
   const qc = useQueryClient();
-  const queryKey = ["client_quick_replies", clientId];
+  const queryKey = ["agency_quick_replies", organizationId];
 
   // ── Query ──────────────────────────────────────────────────────────────────
-  const { data: replies = [], isLoading } = useQuery<QuickReply[]>({
+  const { data: replies = [], isLoading } = useQuery<AgencyQuickReply[]>({
     queryKey,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("client_quick_replies" as any)
+        .from("agency_quick_replies" as any)
         .select("*")
-        .eq("client_id", clientId)
+        .eq("organization_id", organizationId!)
         .order("shortcut");
       if (error) throw error;
-      return (data ?? []) as QuickReply[];
+      return (data ?? []) as AgencyQuickReply[];
     },
-    enabled: !!clientId,
+    enabled: !!organizationId,
     staleTime: 30_000,
   });
 
@@ -77,8 +76,7 @@ export function QuickRepliesPage() {
       content: string;
       category: string | null;
     }) => {
-      const { error } = await supabase.from("client_quick_replies" as any).insert({
-        client_id: clientId,
+      const { error } = await supabase.from("agency_quick_replies" as any).insert({
         organization_id: organizationId,
         shortcut: input.shortcut,
         content: input.content,
@@ -100,7 +98,7 @@ export function QuickRepliesPage() {
     }) => {
       const { id, ...fields } = input;
       const { error } = await supabase
-        .from("client_quick_replies" as any)
+        .from("agency_quick_replies" as any)
         .update(fields)
         .eq("id", id);
       if (error) throw error;
@@ -111,7 +109,7 @@ export function QuickRepliesPage() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("client_quick_replies" as any)
+        .from("agency_quick_replies" as any)
         .delete()
         .eq("id", id);
       if (error) throw error;
@@ -121,11 +119,10 @@ export function QuickRepliesPage() {
 
   // ── Dialog state ───────────────────────────────────────────────────────────
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<QuickReply | null>(null);
+  const [editing, setEditing] = useState<AgencyQuickReply | null>(null);
   const [shortcut, setShortcut] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("");
-
   const [shortcutError, setShortcutError] = useState("");
 
   function openNew() {
@@ -137,7 +134,7 @@ export function QuickRepliesPage() {
     setOpen(true);
   }
 
-  function openEdit(reply: QuickReply) {
+  function openEdit(reply: AgencyQuickReply) {
     setEditing(reply);
     setShortcut(reply.shortcut);
     setContent(reply.content);
@@ -185,7 +182,7 @@ export function QuickRepliesPage() {
     }
   }
 
-  async function handleDelete(reply: QuickReply) {
+  async function handleDelete(reply: AgencyQuickReply) {
     if (!window.confirm(`Excluir a resposta rápida "${reply.shortcut}"?`)) return;
     try {
       await deleteMutation.mutateAsync(reply.id);
@@ -195,7 +192,7 @@ export function QuickRepliesPage() {
     }
   }
 
-  async function handleToggle(reply: QuickReply) {
+  async function handleToggle(reply: AgencyQuickReply) {
     try {
       await updateMutation.mutateAsync({ id: reply.id, active: !reply.active });
     } catch (err: any) {
@@ -218,7 +215,7 @@ export function QuickRepliesPage() {
         <div>
           <h2 className="text-lg font-semibold">Respostas Rápidas</h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Atalhos que o agente pode usar para responder rapidamente a mensagens comuns.
+            Atalhos que o agente pode usar para responder rapidamente nos canais da agência.
           </p>
         </div>
         <Button size="sm" onClick={openNew}>

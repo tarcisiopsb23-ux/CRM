@@ -6,7 +6,6 @@
  */
 
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useOrganization } from "@/hooks/useOrganization";
@@ -47,7 +46,6 @@ import {
 import { RefreshCw, Plus, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import type { MaestriaOutletContext } from "./MaestriaLayout";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -101,9 +99,6 @@ const DEFAULT_FORM: FormState = {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export function WhatsAppTemplatesPage() {
-  // We consume the context even though we use org-level templates (not per-client)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const _ctx = useOutletContext<MaestriaOutletContext>();
   const organizationId = useOrganization();
 
   const [selectedConnectionId, setSelectedConnectionId] = useState<string>("");
