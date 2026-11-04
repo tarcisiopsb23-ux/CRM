@@ -432,17 +432,151 @@ ALTER TABLE public.ai_promotions  ADD COLUMN IF NOT EXISTS rules TEXT;
 ALTER TABLE public.ai_suggestions ADD COLUMN IF NOT EXISTS rules TEXT;
 ALTER TABLE public.ai_notices     ADD COLUMN IF NOT EXISTS rules TEXT;
 
-INSERT INTO public.schema_migrations (version)
-VALUES ('bank_b_full_schema_v3')
-ON CONFLICT (version) DO NOTHING;
+-- ── Agency Bot Configs ────────────────────────────────────────────────────────
+-- Configurações do bot de atendimento da própria agência
+-- (leads que chegam nos canais da agência: WhatsApp, Instagram, Facebook)
 
-INSERT INTO public.schema_migrations (version)
-VALUES ('bank_b_upgrade_v3_1')
-ON CONFLICT (version) DO NOTHING;
+CREATE TABLE IF NOT EXISTS public.agency_bot_configs (
+  id                          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id             UUID        NOT NULL,
+  agent_name                  TEXT,
+  agent_role                  TEXT,
+  agent_description           TEXT,
+  tone                        TEXT,
+  formality                   TEXT,
+  use_emojis                  BOOLEAN     DEFAULT false,
+  response_length             TEXT,
+  objective                   TEXT,
+  instructions                TEXT,
+  behavior_use_knowledge      BOOLEAN     DEFAULT true,
+  behavior_collect_data       BOOLEAN     DEFAULT false,
+  behavior_handoff            BOOLEAN     DEFAULT true,
+  handoff_keywords            TEXT[],
+  handoff_after_mins          INTEGER     DEFAULT 5,
+  is_active                   BOOLEAN     DEFAULT true,
+  auto_assign                 BOOLEAN     DEFAULT false,
+  fallback_assign_after_mins  INTEGER     DEFAULT 2,
+  created_at                  TIMESTAMPTZ DEFAULT now(),
+  updated_at                  TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT agency_bot_configs_org_unique UNIQUE (organization_id)
+);
 
-INSERT INTO public.schema_migrations (version)
-VALUES ('bank_b_upgrade_v3_2')
-ON CONFLICT (version) DO NOTHING;
+CREATE TABLE IF NOT EXISTS public.agency_channel_configs (
+  id                      UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id         UUID        NOT NULL,
+  channel_type            TEXT        NOT NULL CHECK (channel_type IN (
+                            'whatsapp','instagram_dm','instagram_comment',
+                            'facebook_dm','facebook_comment'
+                          )),
+  agent_name              TEXT,
+  agent_role              TEXT,
+  agent_description       TEXT,
+  tone                    TEXT,
+  formality               TEXT,
+  use_emojis              BOOLEAN,
+  response_length         TEXT,
+  objective               TEXT,
+  instructions            TEXT,
+  behavior_use_knowledge  BOOLEAN,
+  behavior_collect_data   BOOLEAN,
+  behavior_handoff        BOOLEAN,
+  handoff_keywords        TEXT[],
+  handoff_after_mins      INTEGER,
+  is_enabled              BOOLEAN     DEFAULT true,
+  created_at              TIMESTAMPTZ DEFAULT now(),
+  updated_at              TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT agency_channel_configs_org_channel_unique UNIQUE (organization_id, channel_type)
+);
+
+CREATE TABLE IF NOT EXISTS public.agency_knowledge_faqs (
+  id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id UUID        NOT NULL,
+  question        TEXT        NOT NULL,
+  answer          TEXT        NOT NULL,
+  category        TEXT,
+  priority        INTEGER     DEFAULT 0,
+  active          BOOLEAN     DEFAULT true,
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  updated_at      TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.agency_knowledge_policies (
+  id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id UUID        NOT NULL,
+  title           TEXT        NOT NULL,
+  content         TEXT        NOT NULL,
+  policy_type     TEXT,
+  active          BOOLEAN     DEFAULT true,
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  updated_at      TIMESTAMPTZ DEFAULT now()
+);
+
+DO $rls_agency$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'agency_bot_configs',
+    'agency_channel_configs',
+    'agency_knowledge_faqs',
+    'agency_knowledge_policies'
+  ] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS "authenticated_access" ON public.%I', t);
+    EXECUTE format('CREATE POLICY "authenticated_access" ON public.%I FOR ALL TO authenticated USING (true) WITH CHECK (true)', t);
+    EXECUTE format('DROP POLICY IF EXISTS "no_anon_access" ON public.%I', t);
+    EXECUTE format('CREATE POLICY "no_anon_access" ON public.%I FOR ALL TO anon USING (false)', t);
+  END LOOP;
+END $rls_agency$;
+
+GRANT ALL ON public.agency_bot_configs        TO authenticated, service_role;
+GRANT ALL ON public.agency_channel_configs    TO authenticated, service_role;
+GRANT ALL ON public.agency_knowledge_faqs     TO authenticated, service_role;
+GRANT ALL ON public.agency_knowledge_policies TO authenticated, service_role;
+
+DO $trg_agency$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'agency_bot_configs','agency_channel_configs',
+    'agency_knowledge_faqs','agency_knowledge_policies'
+  ] LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_updated_at ON public.%I', t, t);
+    EXECUTE format(
+      'CREATE TRIGGER trg_%s_updated_at BEFORE UPDATE ON public.%I
+       FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()', t, t);
+  END LOOP;
+END $trg_agency$;
+
+CREATE OR REPLACE FUNCTION public.get_agency_bot_context(p_organization_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_base     JSONB;
+  v_channels JSONB;
+  v_faqs     JSONB;
+  v_policies JSONB;
+BEGIN
+  SELECT to_jsonb(abc.*) INTO v_base FROM public.agency_bot_configs abc WHERE abc.organization_id = p_organization_id;
+  SELECT jsonb_agg(to_jsonb(acc.*)) INTO v_channels FROM public.agency_channel_configs acc WHERE acc.organization_id = p_organization_id;
+  SELECT jsonb_agg(to_jsonb(akf.*)) INTO v_faqs FROM public.agency_knowledge_faqs akf WHERE akf.organization_id = p_organization_id AND akf.active = true;
+  SELECT jsonb_agg(to_jsonb(akp.*)) INTO v_policies FROM public.agency_knowledge_policies akp WHERE akp.organization_id = p_organization_id AND akp.active = true;
+  RETURN jsonb_build_object(
+    'base_config',     COALESCE(v_base,     '{}'),
+    'channel_configs', COALESCE(v_channels, '[]'),
+    'faqs',            COALESCE(v_faqs,     '[]'),
+    'policies',        COALESCE(v_policies, '[]')
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_agency_bot_context(UUID) TO authenticated, service_role;
+
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_full_schema_v3')   ON CONFLICT (version) DO NOTHING;
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_upgrade_v3_1')     ON CONFLICT (version) DO NOTHING;
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_upgrade_v3_2')     ON CONFLICT (version) DO NOTHING;
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_full_schema_v4')   ON CONFLICT (version) DO NOTHING;
 `;
 
 // ─────────────────────────────────────────────────────────────────────────────
