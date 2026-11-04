@@ -101,10 +101,32 @@ BEGIN
       BEFORE UPDATE ON public.agency_knowledge_policies
       FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
   END IF;
+
+  -- agency_bot_configs
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+     WHERE tgname = 'trg_agency_bot_configs_updated_at'
+       AND tgrelid = 'public.agency_bot_configs'::regclass
+  ) THEN
+    CREATE TRIGGER trg_agency_bot_configs_updated_at
+      BEFORE UPDATE ON public.agency_bot_configs
+      FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+  END IF;
+
+  -- agency_channel_configs
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+     WHERE tgname = 'trg_agency_channel_configs_updated_at'
+       AND tgrelid = 'public.agency_channel_configs'::regclass
+  ) THEN
+    CREATE TRIGGER trg_agency_channel_configs_updated_at
+      BEFORE UPDATE ON public.agency_channel_configs
+      FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+  END IF;
 END $$;
 
 -- ── 3. Versão ─────────────────────────────────────────────────────────────────
 
 INSERT INTO public.schema_migrations (version)
-VALUES ('164_maestria_fixes')
+VALUES ('164_maestria_fixes_v2')
 ON CONFLICT (version) DO NOTHING;

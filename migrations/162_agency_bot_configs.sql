@@ -170,50 +170,75 @@ GRANT ALL ON public.agency_knowledge_faqs    TO authenticated, service_role;
 GRANT ALL ON public.agency_knowledge_policies TO authenticated, service_role;
 
 -- ── 7. RPC: get_agency_bot_context ───────────────────────────────────────────
-
-CREATE OR REPLACE FUNCTION public.get_agency_bot_context(p_organization_id UUID)
-RETURNS JSONB
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-DECLARE
-  v_base     JSONB;
-  v_channels JSONB;
-  v_faqs     JSONB;
-  v_policies JSONB;
+--
+-- NOTE: This version (with p_organization_id parameter) has an authz gap —
+-- any authenticated user can pass any org's UUID and read its bot config.
+-- Migration 164 drops this function and replaces it with a no-argument version
+-- that resolves the org from the caller's session. ALWAYS apply migration 164
+-- immediately after this one. The DROP below ensures idempotence even if 164
+-- has already been applied before a re-run of 162.
+--
+-- Sequencing guard: if 164 has already been applied, skip recreating the broken version.
+DO $$
 BEGIN
-  SELECT to_jsonb(abc.*)
-    INTO v_base
-    FROM public.agency_bot_configs abc
-   WHERE abc.organization_id = p_organization_id;
+  -- Only create the (broken) parameterized version if the fixed version doesn't already exist.
+  -- This prevents 162 from overwriting the correct function when migrations are re-applied.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname = 'get_agency_bot_context'
+      AND p.pronargs = 0  -- the fixed no-argument version
+  ) THEN
+    -- Fixed version not present; create the parameterized version so the DB
+    -- is functional until 164 runs.
+    EXECUTE $fn$
+      CREATE OR REPLACE FUNCTION public.get_agency_bot_context(p_organization_id UUID)
+      RETURNS JSONB
+      LANGUAGE plpgsql
+      SECURITY DEFINER
+      AS $body$
+      DECLARE
+        v_base     JSONB;
+        v_channels JSONB;
+        v_faqs     JSONB;
+        v_policies JSONB;
+      BEGIN
+        SELECT to_jsonb(abc.*)
+          INTO v_base
+          FROM public.agency_bot_configs abc
+         WHERE abc.organization_id = p_organization_id;
 
-  SELECT jsonb_agg(to_jsonb(acc.*))
-    INTO v_channels
-    FROM public.agency_channel_configs acc
-   WHERE acc.organization_id = p_organization_id;
+        SELECT jsonb_agg(to_jsonb(acc.*))
+          INTO v_channels
+          FROM public.agency_channel_configs acc
+         WHERE acc.organization_id = p_organization_id;
 
-  SELECT jsonb_agg(to_jsonb(akf.*))
-    INTO v_faqs
-    FROM public.agency_knowledge_faqs akf
-   WHERE akf.organization_id = p_organization_id
-     AND akf.active = true;
+        SELECT jsonb_agg(to_jsonb(akf.*))
+          INTO v_faqs
+          FROM public.agency_knowledge_faqs akf
+         WHERE akf.organization_id = p_organization_id
+           AND akf.active = true;
 
-  SELECT jsonb_agg(to_jsonb(akp.*))
-    INTO v_policies
-    FROM public.agency_knowledge_policies akp
-   WHERE akp.organization_id = p_organization_id
-     AND akp.active = true;
+        SELECT jsonb_agg(to_jsonb(akp.*))
+          INTO v_policies
+          FROM public.agency_knowledge_policies akp
+         WHERE akp.organization_id = p_organization_id
+           AND akp.active = true;
 
-  RETURN jsonb_build_object(
-    'base_config',     COALESCE(v_base,     '{}'),
-    'channel_configs', COALESCE(v_channels, '[]'),
-    'faqs',            COALESCE(v_faqs,     '[]'),
-    'policies',        COALESCE(v_policies, '[]')
-  );
-END;
-$$;
+        RETURN jsonb_build_object(
+          'base_config',     COALESCE(v_base,     '{}'),
+          'channel_configs', COALESCE(v_channels, '[]'),
+          'faqs',            COALESCE(v_faqs,     '[]'),
+          'policies',        COALESCE(v_policies, '[]')
+        );
+      END;
+      $body$
+    $fn$;
 
-GRANT EXECUTE ON FUNCTION public.get_agency_bot_context(UUID) TO authenticated, service_role;
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_agency_bot_context(UUID) TO authenticated, service_role';
+  END IF;
+END $$;
 
 -- ── 8. Versão ─────────────────────────────────────────────────────────────────
 

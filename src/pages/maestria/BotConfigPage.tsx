@@ -634,7 +634,7 @@ export function BotConfigPage() {
 
         {CHANNEL_TABS.map((ch) => (
           <TabsContent key={ch.value} value={ch.value}>
-            <ChannelTab channel={ch.value} />
+            <ChannelTab key={ch.value} channel={ch.value} />
           </TabsContent>
         ))}
       </Tabs>

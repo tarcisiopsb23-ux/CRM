@@ -100,7 +100,8 @@ export function QuickRepliesPage() {
       const { error } = await supabase
         .from("agency_quick_replies" as any)
         .update(fields)
-        .eq("id", id);
+        .eq("id", id)
+        .eq("organization_id", organizationId!);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey }),
@@ -111,7 +112,8 @@ export function QuickRepliesPage() {
       const { error } = await supabase
         .from("agency_quick_replies" as any)
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("organization_id", organizationId!);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey }),

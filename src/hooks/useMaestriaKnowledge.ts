@@ -83,10 +83,12 @@ export function useMaestriaKnowledge() {
 
   const updateFaq = useMutation({
     mutationFn: async ({ id, ...fields }: { id: string } & FaqUpdate) => {
+      if (!organizationId) throw new Error('organization_id obrigatório');
       const { error } = await supabase
         .from('agency_knowledge_faqs')
         .update(fields)
-        .eq('id', id);
+        .eq('id', id)
+        .eq('organization_id', organizationId);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['agency_knowledge_faqs', organizationId] }),
@@ -94,10 +96,12 @@ export function useMaestriaKnowledge() {
 
   const deleteFaq = useMutation({
     mutationFn: async (id: string) => {
+      if (!organizationId) throw new Error('organization_id obrigatório');
       const { error } = await supabase
         .from('agency_knowledge_faqs')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .eq('organization_id', organizationId);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['agency_knowledge_faqs', organizationId] }),
@@ -131,10 +135,12 @@ export function useMaestriaKnowledge() {
 
   const updatePolicy = useMutation({
     mutationFn: async ({ id, ...fields }: { id: string } & PolicyUpdate) => {
+      if (!organizationId) throw new Error('organization_id obrigatório');
       const { error } = await supabase
         .from('agency_knowledge_policies')
         .update(fields)
-        .eq('id', id);
+        .eq('id', id)
+        .eq('organization_id', organizationId);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['agency_knowledge_policies', organizationId] }),
@@ -142,10 +148,12 @@ export function useMaestriaKnowledge() {
 
   const deletePolicy = useMutation({
     mutationFn: async (id: string) => {
+      if (!organizationId) throw new Error('organization_id obrigatório');
       const { error } = await supabase
         .from('agency_knowledge_policies')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .eq('organization_id', organizationId);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['agency_knowledge_policies', organizationId] }),

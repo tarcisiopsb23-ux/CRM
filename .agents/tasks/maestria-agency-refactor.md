@@ -4,7 +4,7 @@
 
 ## Fases executadas
 
-### Fase 4 — Fix & Build (iteração 2)
+### Fase 4 — Fix & Build (iteração 3)
 
 **Data:** 2026-01-04  
 **Resultado do build:** ✅ Zero erros TypeScript (`npx tsc --noEmit --skipLibCheck`)
@@ -25,7 +25,40 @@ src\pages\maestria\QuickRepliesPage.tsx:5:
 
 ---
 
-## Findings corrigidos
+## Findings corrigidos nesta iteração (iteração 3)
+
+### [MEDIUM] update-delete-missing-org-filter
+**Arquivos:** `src/hooks/useMaestriaKnowledge.ts`, `src/pages/maestria/QuickRepliesPage.tsx`  
+**Fix:** Adicionado `.eq('organization_id', organizationId!)` a todas as mutations de
+`update` e `delete` (updateFaq, deleteFaq, updatePolicy, deletePolicy em useMaestriaKnowledge;
+updateMutation, deleteMutation em QuickRepliesPage). Também adicionado guard
+`if (!organizationId) throw` nas funções de mutação que não tinham verificação.
+Defense-in-depth além do RLS.
+
+### [HIGH] rpc-authz-gap-migration-162
+**Arquivo:** `migrations/162_agency_bot_configs.sql`  
+**Fix:** A função `get_agency_bot_context(UUID)` em migration 162 foi envolvida em um bloco
+`DO $$` com guard: só cria a versão (quebrada) com parâmetro se a versão correta sem parâmetro
+(de migration 164) ainda não existir. Isso garante idempotência e sequenciamento correto:
+se 164 já foi aplicado, 162 não sobrescreve a função correta.
+
+### [LOW] missing-updated-at-triggers-config-tables
+**Arquivo:** `migrations/164_maestria_fixes.sql`  
+**Fix:** Adicionados triggers `BEFORE UPDATE` para `agency_bot_configs` e
+`agency_channel_configs` (as duas tabelas de config principal que faltavam). Migration agora
+cobre todas as quatro tabelas: knowledge_faqs, knowledge_policies, bot_configs, channel_configs.  
+**Versão:** incrementada para `164_maestria_fixes_v2`.
+
+### [LOW] channel-tab-state-reset-on-switch
+**Arquivo:** `src/pages/maestria/BotConfigPage.tsx`  
+**Status:** Adicionado `key={ch.value}` no `ChannelTab` dentro do `TabsContent`.
+Verificado que Radix UI `TabsContent` já desmonta o conteúdo ao trocar de tab (sem
+`forceMount`), portanto o state já resetava corretamente. O `key` adicional é uma
+defesa explícita e é no-op em termos de comportamento visível.
+
+---
+
+## Findings anteriores (iteração 2)
 
 ### [HIGH] flow-builder-field-drop
 **Arquivo:** `src/pages/maestria/FlowBuilderPage.tsx`  
@@ -43,9 +76,8 @@ A função antiga (`get_agency_bot_context(UUID)`) foi dropada antes de recriar 
 
 ### [LOW] missing-updated-at-trigger
 **Arquivo:** `migrations/164_maestria_fixes.sql`  
-**Fix:** Triggers `BEFORE UPDATE` adicionados nas tabelas `agency_knowledge_faqs` e
-`agency_knowledge_policies`, chamando `public.set_updated_at()` (já existente no banco).
-Criação idempotente via `IF NOT EXISTS` no bloco `DO $$`.
+**Fix (inicial):** Triggers adicionados para `agency_knowledge_faqs` e `agency_knowledge_policies`.
+(Expandido na iteração 3 para cobrir também bot_configs e channel_configs.)
 
 ### [LOW] outlet-context-dead-code
 **Arquivo:** `src/pages/maestria/MaestriaLayout.tsx`  
@@ -54,7 +86,6 @@ As sub-páginas já chamavam `useOrganization()` diretamente — comportamento i
 Confirmado: zero referências a `MaestriaOutletContext` no restante do código-fonte.
 
 ### [LOW] quick-replies-any-cast
-**Arquivo:** `src/pages/maestria/QuickRepliesPage.tsx`  
 **Status: Não corrigido — requer regeneração de tipos Supabase**  
 O cast `as any` existe porque `agency_quick_replies` não está nos tipos gerados
 (`database.types.ts` não existe no projeto; o cliente Supabase é criado sem generics).
@@ -63,13 +94,15 @@ Documentado como tech debt — sem impacto em runtime.
 
 ---
 
-## Arquivos modificados
+## Arquivos modificados nesta iteração (iteração 3)
 
 | Arquivo | Tipo de mudança |
 |---------|----------------|
-| `src/pages/maestria/FlowBuilderPage.tsx` | Fix handleSave + remove import AgencyChannelConfig |
-| `src/pages/maestria/MaestriaLayout.tsx` | Remove MaestriaOutletContext + Outlet context prop |
-| `migrations/164_maestria_fixes.sql` | NOVO — authz RPC + updated_at triggers |
+| `src/hooks/useMaestriaKnowledge.ts` | Fix update/delete org filter + guard organizationId |
+| `src/pages/maestria/QuickRepliesPage.tsx` | Fix update/delete org filter |
+| `src/pages/maestria/BotConfigPage.tsx` | Add key prop to ChannelTab |
+| `migrations/162_agency_bot_configs.sql` | Sequencing guard na RPC get_agency_bot_context |
+| `migrations/164_maestria_fixes.sql` | Add updated_at triggers para bot_configs + channel_configs; versão v2 |
 
 ---
 
@@ -86,5 +119,6 @@ Exit Code: 0
 ## Notas
 
 - Não foram introduzidos novos erros TypeScript.
-- `MaestriaLayout.tsx` não possui mais client picker (verificado).
+- `MaestriaLayout.tsx` não possui client picker (verificado).
 - Todas as alterações são behavior-preserving.
+- Finding `agency-quick-replies-as-any` permanece como tech debt (requer geração de tipos Supabase).
