@@ -34,7 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { GripVertical, Plus, Trash2, Bot, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import type { ChannelType, AgencyChannelConfig } from "@/hooks/useMaestriaAgentConfig";
+import type { ChannelType } from "@/hooks/useMaestriaAgentConfig";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -212,21 +212,14 @@ export function FlowBuilderPage() {
 
   async function handleSave() {
     const existing = channelConfigs.find((c) => c.channel_type === selectedChannel);
-    const base: Partial<AgencyChannelConfig> = existing ?? {};
 
     try {
+      // Spread all existing fields first, then override only channel_type and
+      // instructions so that overrides set via BotConfigPage are preserved.
       await saveChannel.mutateAsync({
-        channel_type:       selectedChannel,
-        is_enabled:         base.is_enabled ?? false,
-        agent_name:         base.agent_name ?? null,
-        tone:               base.tone ?? null,
-        objective:          base.objective ?? null,
-        instructions:       JSON.stringify(steps),
-        behavior_use_knowledge: base.behavior_use_knowledge ?? null,
-        behavior_collect_data:  base.behavior_collect_data ?? null,
-        behavior_handoff:       base.behavior_handoff ?? null,
-        handoff_keywords:       base.handoff_keywords ?? null,
-        handoff_after_mins:     base.handoff_after_mins ?? null,
+        ...(existing ?? {}),
+        channel_type:  selectedChannel,
+        instructions:  JSON.stringify(steps),
       });
       toast.success("Flow salvo com sucesso!");
     } catch (err: any) {

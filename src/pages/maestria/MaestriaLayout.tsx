@@ -5,7 +5,6 @@
  * Configura o bot da própria agência — sem seletor de cliente.
  * - Role guard: apenas owner / admin / manager têm acesso
  * - Sub-nav com links para as 5 seções
- * - Passa organizationId via Outlet context
  */
 
 import { Outlet } from "react-router-dom";
@@ -14,10 +13,6 @@ import { useOrganization } from "@/hooks/useOrganization";
 import { NavLink } from "@/components/NavLink";
 import { Bot, BookOpen, GitBranch, MessageSquare, Zap, ShieldOff } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-export type MaestriaOutletContext = {
-  organizationId: string;
-};
 
 const NAV_ITEMS = [
   { to: "/maestria/bot",           label: "Config. do Bot",        icon: Bot },
@@ -83,7 +78,7 @@ export function MaestriaLayout() {
 
       {/* ── Conteúdo ── */}
       {organizationId ? (
-        <Outlet context={{ organizationId } satisfies MaestriaOutletContext} />
+        <Outlet />
       ) : (
         <div className="text-center py-16 text-muted-foreground">
           <p className="text-sm">Organização não encontrada.</p>
