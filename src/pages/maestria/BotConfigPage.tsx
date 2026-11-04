@@ -532,10 +532,13 @@ function ChannelTab({ channel }: { channel: ChannelType }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg">
           <div className="space-y-1.5">
             <Label>Tom de voz</Label>
-            <Select value={tone} onValueChange={(v) => setTone(v as AgentTone | "")}>
+            <Select
+              value={tone || "__inherit__"}
+              onValueChange={(v) => setTone(v === "__inherit__" ? "" : v as AgentTone)}
+            >
               <SelectTrigger><SelectValue placeholder="Herda do Geral…" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="">— Herdar do Geral —</SelectItem>
+                <SelectItem value="__inherit__">— Herdar do Geral —</SelectItem>
                 {TONE_OPTIONS.map((o) => (
                   <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
                 ))}
@@ -544,10 +547,13 @@ function ChannelTab({ channel }: { channel: ChannelType }) {
           </div>
           <div className="space-y-1.5">
             <Label>Objetivo</Label>
-            <Select value={objective} onValueChange={(v) => setObjective(v as AgentObjective | "")}>
+            <Select
+              value={objective || "__inherit__"}
+              onValueChange={(v) => setObjective(v === "__inherit__" ? "" : v as AgentObjective)}
+            >
               <SelectTrigger><SelectValue placeholder="Herda do Geral…" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="">— Herdar do Geral —</SelectItem>
+                <SelectItem value="__inherit__">— Herdar do Geral —</SelectItem>
                 {OBJECTIVE_OPTIONS.map((o) => (
                   <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
                 ))}
