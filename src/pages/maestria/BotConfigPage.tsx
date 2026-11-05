@@ -11,6 +11,7 @@
  */
 
 import { useState, useEffect, KeyboardEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Bot, Sparkles, MessageSquare, Target, FileText,
@@ -627,7 +628,9 @@ function ChannelTab({ channel, cfg, onChange }: ChannelTabProps) {
 // ─── Página principal ──────────────────────────────────────────────────────────
 
 export function BotConfigPage() {
-  const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const connParam = searchParams.get("conn");
+  const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(connParam || null);
 
   const { connections, isLoading: connectionsLoading } = useMetaConnections();
   // Filtrar apenas conexões da agência (sem cliente vinculado) e ativas
