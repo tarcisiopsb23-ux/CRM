@@ -32,6 +32,8 @@ import {
   Zap,
   Settings2,
   MessageSquare,
+  Wifi,
+  Headphones,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -79,14 +81,16 @@ const navItems: (
   },
   {
     type: "collapsible",
-    label: "Maestr.IA",
+    label: "Chatbot",
     icon: Bot,
     children: [
-      { title: "Config. do Bot",       url: "/maestria/bot",          icon: Settings2,     module: "maestria" },
-      { title: "Base de Conhecimento", url: "/maestria/knowledge",    icon: BookOpen,      module: "maestria" },
-      { title: "Flow Builder",         url: "/maestria/flow",         icon: GitBranch,     module: "maestria" },
-      { title: "Templates WhatsApp",   url: "/maestria/templates",    icon: MessageSquare, module: "maestria" },
-      { title: "Respostas Rápidas",    url: "/maestria/quick-replies", icon: Zap,          module: "maestria" },
+      { title: "Canais",               url: "/chatbot/canais",        icon: Wifi,          module: "maestria" },
+      { title: "Atendimento",          url: "/chatbot/atendimento",   icon: Headphones,    module: "maestria" },
+      { title: "Config. do Bot",       url: "/chatbot/bot",           icon: Settings2,     module: "maestria" },
+      { title: "Base de Conhecimento", url: "/chatbot/knowledge",     icon: BookOpen,      module: "maestria" },
+      { title: "Flow Builder",         url: "/chatbot/flow",          icon: GitBranch,     module: "maestria" },
+      { title: "Templates WhatsApp",   url: "/chatbot/templates",     icon: MessageSquare, module: "maestria" },
+      { title: "Respostas Rápidas",    url: "/chatbot/quick-replies", icon: Zap,           module: "maestria" },
     ],
   },
   { type: "item", title: "Campanhas", url: "/campaign-reports", icon: Megaphone, module: "campaigns" },
@@ -199,7 +203,7 @@ export function AppSidebar() {
             return (
               <div key={item.label} className="mb-1">
                 <button
-                  onClick={() => item.label === "Comercial" ? setComercialExpanded(!comercialExpanded) : item.label === "Maestr.IA" ? setMaestriaExpanded(!maestriaExpanded) : setConteudoExpanded(!conteudoExpanded)}
+                  onClick={() => item.label === "Comercial" ? setComercialExpanded(!comercialExpanded) : item.label === "Chatbot" ? setMaestriaExpanded(!maestriaExpanded) : setConteudoExpanded(!conteudoExpanded)}
                   className={cn(
                     "w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 group relative overflow-hidden",
                     "text-sidebar-foreground/80 hover:text-sidebar-foreground",
@@ -214,7 +218,7 @@ export function AppSidebar() {
                     <>
                       <span className="flex-1 text-left">{item.label}</span>
                       <ChevronDown
-                        className={cn("h-4 w-4 transition-all duration-300 text-sidebar-foreground/50 group-hover:text-sidebar-foreground", (item.label === "Comercial" ? comercialExpanded : item.label === "Maestr.IA" ? maestriaExpanded : conteudoExpanded) && "rotate-180")}
+                        className={cn("h-4 w-4 transition-all duration-300 text-sidebar-foreground/50 group-hover:text-sidebar-foreground", (item.label === "Comercial" ? comercialExpanded : item.label === "Chatbot" ? maestriaExpanded : conteudoExpanded) && "rotate-180")}
                       />
                     </>
                   )}
@@ -222,7 +226,7 @@ export function AppSidebar() {
                 <div 
                   className={cn(
                     "overflow-hidden transition-all duration-300 ease-out",
-                    !collapsed && (item.label === "Comercial" ? comercialExpanded : item.label === "Maestr.IA" ? maestriaExpanded : conteudoExpanded) ? "max-h-96 opacity-100 mt-1.5" : "max-h-0 opacity-0 mt-0"
+                    !collapsed && (item.label === "Comercial" ? comercialExpanded : item.label === "Chatbot" ? maestriaExpanded : conteudoExpanded) ? "max-h-96 opacity-100 mt-1.5" : "max-h-0 opacity-0 mt-0"
                   )}
                 >
                   <div className="space-y-0.5 pl-1 border-l-2 border-sidebar-primary/40 ml-3">

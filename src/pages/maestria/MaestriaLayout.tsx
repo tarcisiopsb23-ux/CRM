@@ -11,15 +11,17 @@ import { Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOrganization } from "@/hooks/useOrganization";
 import { NavLink } from "@/components/NavLink";
-import { Bot, BookOpen, GitBranch, MessageSquare, Zap, ShieldOff } from "lucide-react";
+import { Bot, BookOpen, GitBranch, MessageSquare, Zap, ShieldOff, Wifi, Headphones } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { to: "/maestria/bot",           label: "Config. do Bot",        icon: Bot },
-  { to: "/maestria/knowledge",     label: "Base de Conhecimento",  icon: BookOpen },
-  { to: "/maestria/flow",          label: "Flow Builder",          icon: GitBranch },
-  { to: "/maestria/templates",     label: "Templates WhatsApp",    icon: MessageSquare },
-  { to: "/maestria/quick-replies", label: "Respostas Rápidas",     icon: Zap },
+  { to: "/chatbot/canais",        label: "Canais",                icon: Wifi },
+  { to: "/chatbot/atendimento",   label: "Atendimento",           icon: Headphones },
+  { to: "/chatbot/bot",           label: "Config. do Bot",        icon: Bot },
+  { to: "/chatbot/knowledge",     label: "Base de Conhecimento",  icon: BookOpen },
+  { to: "/chatbot/flow",          label: "Flow Builder",          icon: GitBranch },
+  { to: "/chatbot/templates",     label: "Templates WhatsApp",    icon: MessageSquare },
+  { to: "/chatbot/quick-replies", label: "Respostas Rápidas",     icon: Zap },
 ];
 
 export function MaestriaLayout() {
@@ -37,7 +39,7 @@ export function MaestriaLayout() {
         <h2 className="text-lg font-semibold">Acesso negado</h2>
         <p className="text-sm text-muted-foreground text-center max-w-xs">
           Apenas proprietários, administradores e gerentes podem acessar as
-          configurações do Maestr.IA.
+          configurações do Chatbot.
         </p>
       </div>
     );
@@ -49,10 +51,10 @@ export function MaestriaLayout() {
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground flex items-center gap-2">
           <Bot className="h-6 w-6 text-primary" />
-          Maestr.IA
+          Chatbot
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Configurações do Agente — canais da agência
+          Configurações do bot e canais
         </p>
       </div>
 
