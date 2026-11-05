@@ -1,7 +1,7 @@
 {
   "name": "Facebook Agent — C8 Control",
   "description": "Workflow independente para Facebook DMs e comentários de página: recebe webhook da Meta ou eventos de ciclo de vida (handoff_requested, message_outbound, conversation_resolved), verifica bot_active via meta_connections, responde com IA (gpt-4o-mini) ou distribui para atendente humano via round-robin com timer de fallback.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "nodes": [
     {
       "id": "fb-webhook",
@@ -28,7 +28,7 @@
       "parameters": {
         "values": {
           "string": [
-            { "name": "sender_psid", "value": "={{$json.entry?.[0]?.messaging?.[0]?.sender?.id ?? ''}}" },
+            { "name": "sender_psid", "value": "={{$json.sender_id ?? $json.entry?.[0]?.messaging?.[0]?.sender?.id ?? ''}}" },
             { "name": "page_id", "value": "={{$json.entry?.[0]?.id ?? ''}}" },
             { "name": "message_text", "value": "={{$json.entry?.[0]?.messaging?.[0]?.message?.text ?? $json.entry?.[0]?.changes?.[0]?.value?.message ?? ''}}" },
             { "name": "comment_id", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.comment_id ?? ''}}" },
@@ -37,10 +37,13 @@
             { "name": "conversation_id", "value": "={{$json.conversation_id ?? ''}}" },
             { "name": "client_id", "value": "={{$json.client_id ?? ''}}" },
             { "name": "fallback_assign_after_mins", "value": "={{$json.fallback_assign_after_mins ?? 2}}" },
-            { "name": "source", "value": "={{$json.source ?? 'client'}}" }
+            { "name": "source", "value": "={{$json.source ?? 'client'}}" },
+            { "name": "organization_id", "value": "={{$json.organization_id ?? ''}}" },
+            { "name": "meta_connection_id", "value": "={{$json.meta_connection_id ?? ''}}" },
+            { "name": "sender_name", "value": "={{$json.sender_name ?? $json.entry?.[0]?.messaging?.[0]?.sender?.name ?? $json.entry?.[0]?.changes?.[0]?.value?.from?.name ?? 'Contato'}}" }
           ],
           "boolean": [
-            { "name": "is_comment", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.item === 'comment'}}" }
+            { "name": "is_comment", "value": "={{($json.event_type === 'facebook_comment') || ($json.entry?.[0]?.changes?.[0]?.value?.item === 'comment')}}" }
           ]
         }
       },
@@ -99,6 +102,9 @@
       },
       "position": [1080, 260]
     },
+    {
+      "id": "fb-get-ai-settings",
+      "name": "Buscar Configurações IA",
       "type": "n8n-nodes-base.httpRequest",
       "parameters": {
         "method": "GET",
@@ -120,6 +126,137 @@
         }
       },
       "position": [1300, 260]
+    },
+    {
+      "id": "fb-if-dm",
+      "name": "É DM (não comentário)?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "boolean": [{ "value1": "={{!$('fb-extract').first().json.is_comment}}", "value2": true }]
+        }
+      },
+      "position": [1740, 480]
+    },
+    {
+      "id": "fb-fetch-profile",
+      "name": "Buscar Perfil Facebook (Meta API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/functions/v1/get-meta-profile",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ connection_id: $('fb-extract').first().json.meta_connection_id, organization_id: $('fb-extract').first().json.organization_id, channel: 'facebook', user_id: $('fb-extract').first().json.sender_psid }) }}",
+        "options": { "allowUnauthorizedCerts": false }
+      },
+      "position": [1960, 480]
+    },
+    {
+      "id": "fb-if-profile-ok",
+      "name": "Perfil retornado com sucesso?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{$json.error ?? ''}}", "operation": "isEmpty" },
+            { "value1": "={{$json.first_name ?? ''}}", "operation": "isNotEmpty" }
+          ]
+        },
+        "combineOperation": "all"
+      },
+      "position": [2180, 480]
+    },
+    {
+      "id": "fb-enrich-client-contact",
+      "name": "Enriquecer Contato Cliente (Facebook DM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/upsert_client_contact_identity",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_client_id: $('fb-extract').first().json.client_id, p_organization_id: $('fb-extract').first().json.organization_id, p_channel_type: 'facebook', p_external_user_id: $('fb-extract').first().json.sender_psid, p_display_name: $('fb-fetch-profile').first().json.name, p_profile_pic_url: $('fb-fetch-profile').first().json.profile_pic }) }}"
+      },
+      "position": [2400, 400]
+    },
+    {
+      "id": "fb-enrich-omni-contact",
+      "name": "Enriquecer Contato Omni (Facebook DM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/upsert_omni_contact_identity",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_organization_id: $('fb-extract').first().json.organization_id, p_channel_type: 'facebook', p_external_user_id: $('fb-extract').first().json.sender_psid, p_display_name: $('fb-fetch-profile').first().json.name, p_profile_pic_url: $('fb-fetch-profile').first().json.profile_pic }) }}"
+      },
+      "position": [2400, 560]
+    },
+    {
+      "id": "fb-enrich-client-contact-comment",
+      "name": "Enriquecer Contato Cliente (Facebook Comentário)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/upsert_client_contact_identity",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_client_id: $('fb-extract').first().json.client_id, p_organization_id: $('fb-extract').first().json.organization_id, p_channel_type: 'facebook', p_external_user_id: $('fb-extract').first().json.sender_psid, p_display_name: $('fb-extract').first().json.sender_name }) }}"
+      },
+      "position": [1960, 600]
+    },
+    {
+      "id": "fb-enrich-omni-contact-comment",
+      "name": "Enriquecer Contato Omni (Facebook Comentário)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/upsert_omni_contact_identity",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_organization_id: $('fb-extract').first().json.organization_id, p_channel_type: 'facebook', p_external_user_id: $('fb-extract').first().json.sender_psid, p_display_name: $('fb-extract').first().json.sender_name }) }}"
+      },
+      "position": [2180, 600]
     },
     {
       "id": "fb-if-bot-active",
@@ -563,7 +700,24 @@
       ]
     },
     "fb-lookup-connection": { "main": [[{ "node": "fb-get-ai-settings", "type": "main", "index": 0 }]] },
-    "fb-get-ai-settings": { "main": [[{ "node": "fb-if-bot-active", "type": "main", "index": 0 }]] },
+    "fb-get-ai-settings": { "main": [[{ "node": "fb-if-dm", "type": "main", "index": 0 }]] },
+    "fb-if-dm": {
+      "main": [
+        [{ "node": "fb-fetch-profile", "type": "main", "index": 0 }],
+        [{ "node": "fb-enrich-client-contact-comment", "type": "main", "index": 0 }]
+      ]
+    },
+    "fb-fetch-profile": { "main": [[{ "node": "fb-if-profile-ok", "type": "main", "index": 0 }]] },
+    "fb-if-profile-ok": {
+      "main": [
+        [{ "node": "fb-enrich-client-contact", "type": "main", "index": 0 }],
+        [{ "node": "fb-if-bot-active", "type": "main", "index": 0 }]
+      ]
+    },
+    "fb-enrich-client-contact": { "main": [[{ "node": "fb-enrich-omni-contact", "type": "main", "index": 0 }]] },
+    "fb-enrich-omni-contact": { "main": [[{ "node": "fb-if-bot-active", "type": "main", "index": 0 }]] },
+    "fb-enrich-client-contact-comment": { "main": [[{ "node": "fb-enrich-omni-contact-comment", "type": "main", "index": 0 }]] },
+    "fb-enrich-omni-contact-comment": { "main": [[{ "node": "fb-if-bot-active", "type": "main", "index": 0 }]] },
     "fb-if-bot-active": {
       "main": [
         [{ "node": "fb-if-is-comment", "type": "main", "index": 0 }],
