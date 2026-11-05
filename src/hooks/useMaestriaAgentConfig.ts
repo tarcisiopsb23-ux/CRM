@@ -3,10 +3,12 @@
  *
  * Hook para buscar e persistir configurações do agente IA da própria agência.
  * Opera sobre a tabela agency_channel_configs — uma config completa e
- * independente por canal (1 linha por canal por organização). Não existe mais
+ * independente por canal (1 linha por meta_connection_id + canal). Não existe
  * config base/geral: cada canal é autossuficiente (padrão ChatbotAgentePage).
  *
  * O organization_id é obtido automaticamente do contexto de autenticação.
+ * O metaConnectionId filtra as configurações para a conta Meta selecionada.
+ * Quando metaConnectionId é null/undefined, não faz query e retorna [].
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -35,6 +37,7 @@ export type ChannelType =
 export interface AgencyChannelConfig {
   id: string;
   organization_id: string;
+  meta_connection_id: string;
   channel_type: ChannelType;
   agent_name: string | null;
   agent_role: string | null;
@@ -62,26 +65,31 @@ export interface AgencyChannelConfig {
 
 export type AgencyChannelConfigInput = Partial<
   Omit<AgencyChannelConfig, 'id' | 'organization_id' | 'created_at' | 'updated_at'>
-> & { channel_type: ChannelType };
+> & {
+  channel_type: ChannelType;
+  meta_connection_id: string;
+};
 
 // ── Hook ──────────────────────────────────────────────────────────────────────
 
-export function useMaestriaAgentConfig() {
+export function useMaestriaAgentConfig(metaConnectionId?: string | null) {
   const qc = useQueryClient();
   const organizationId = useOrganization();
 
   // ── Configurações por canal ────────────────────────────────────────────────
   const channelConfigsQuery = useQuery<AgencyChannelConfig[]>({
-    queryKey: ['agency_channel_configs', organizationId],
+    queryKey: ['agency_channel_configs', organizationId, metaConnectionId],
     queryFn: async () => {
+      if (!metaConnectionId) return [];
       const { data, error } = await supabase
         .from('agency_channel_configs')
         .select('*')
-        .eq('organization_id', organizationId!);
+        .eq('organization_id', organizationId!)
+        .eq('meta_connection_id', metaConnectionId);
       if (error) throw error;
       return (data as AgencyChannelConfig[]) ?? [];
     },
-    enabled: !!organizationId,
+    enabled: !!organizationId && !!metaConnectionId,
     staleTime: 30_000,
   });
 
@@ -93,12 +101,12 @@ export function useMaestriaAgentConfig() {
         .from('agency_channel_configs')
         .upsert(
           { ...input, organization_id: organizationId },
-          { onConflict: 'organization_id,channel_type' }
+          { onConflict: 'meta_connection_id,channel_type' }
         );
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['agency_channel_configs', organizationId] });
+      qc.invalidateQueries({ queryKey: ['agency_channel_configs', organizationId, metaConnectionId] });
     },
   });
 

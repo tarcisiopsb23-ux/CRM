@@ -1,13 +1,13 @@
 /**
  * BotConfigPage
  *
- * Configuração independente do agente IA por canal.
- * Cada canal (whatsapp, instagram_dm, instagram_comment, facebook_dm,
- * facebook_comment) possui uma config completa e autossuficiente — não existe
- * aba "Geral" nem herança/override entre canais. Padrão replicado do
- * ChatbotAgentePage do C8 Control.
+ * Configuração independente do agente IA por canal e por conta Meta da agência.
+ * Cada conta Meta pode ter uma config completa e autossuficiente por canal —
+ * não existe aba "Geral" nem herança/override entre canais.
+ * Padrão replicado do ChatbotAgentePage do C8 Control.
  *
- * Salva em agency_channel_configs (Banco A) via useMaestriaAgentConfig.
+ * Salva em agency_channel_configs (Banco A) via useMaestriaAgentConfig,
+ * filtrando por meta_connection_id da conta Meta selecionada.
  */
 
 import { useState, useEffect, KeyboardEvent } from "react";
@@ -28,6 +28,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMaestriaAgentConfig } from "@/hooks/useMaestriaAgentConfig";
+import { useMetaConnections } from "@/hooks/useMetaConnections";
 import type {
   AgentTone,
   AgentResponseLength,
@@ -626,15 +627,28 @@ function ChannelTab({ channel, cfg, onChange }: ChannelTabProps) {
 // ─── Página principal ──────────────────────────────────────────────────────────
 
 export function BotConfigPage() {
-  const { channelConfigs, saveChannel, loading } = useMaestriaAgentConfig();
+  const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
+
+  const { connections, isLoading: connectionsLoading } = useMetaConnections();
+  // Filtrar apenas conexões da agência (sem cliente vinculado) e ativas
+  const agencyConnections = connections.filter(c => !c.client_id && c.status === "active");
+
+  const { channelConfigs, saveChannel, loading } = useMaestriaAgentConfig(selectedConnectionId);
 
   const [configs, setConfigs] = useState<Record<ChannelType, ChannelConfig>>(makeDefaultConfigs);
   const [activeTab, setActiveTab] = useState<ChannelType>("whatsapp");
   const [loaded, setLoaded] = useState(false);
 
+  // ── Resetar estado ao trocar conta Meta selecionada ────────────────────────
+  useEffect(() => {
+    setLoaded(false);
+    setConfigs(makeDefaultConfigs());
+  }, [selectedConnectionId]);
+
   // ── Carregar dados: merge de cada config remota sobre o default do canal ────
   useEffect(() => {
     if (loading || loaded) return;
+    if (!selectedConnectionId) return;
 
     const defaults = makeDefaultConfigs();
     const byType = new Map(channelConfigs.map(c => [c.channel_type, c]));
@@ -670,7 +684,7 @@ export function BotConfigPage() {
     });
 
     setLoaded(true);
-  }, [channelConfigs, loading, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [channelConfigs, loading, loaded, selectedConnectionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Atualizar uma config de canal ──────────────────────────────────────────
   function patchChannel(ch: ChannelType, patch: Partial<ChannelConfig>) {
@@ -679,11 +693,13 @@ export function BotConfigPage() {
 
   // ── Salvar todos os canais em paralelo ──────────────────────────────────────
   async function handleSave() {
+    if (!selectedConnectionId) return;
     try {
       await Promise.all(
         CHANNELS.map(ch =>
           saveChannel.mutateAsync({
             channel_type:                ch,
+            meta_connection_id:          selectedConnectionId,
             is_enabled:                  configs[ch].is_enabled,
             agent_name:                  configs[ch].agent_name,
             agent_role:                  configs[ch].agent_role,
@@ -713,45 +729,110 @@ export function BotConfigPage() {
 
   const isSaving = saveChannel.isPending;
 
+  // ── Label de exibição de uma conexão Meta ──────────────────────────────────
+  function connectionLabel(c: (typeof agencyConnections)[number]): string {
+    if (c.display_name) return c.display_name;
+    const detail =
+      c.instagram_username ??
+      c.facebook_page_name ??
+      c.whatsapp_display_phone_number ??
+      c.id;
+    return `${c.provider} — ${detail}`;
+  }
+
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold">Configurações do Bot</h2>
         <p className="text-sm text-muted-foreground">
-          Configure como seu assistente se comporta em cada canal.
+          Configure como seu assistente se comporta em cada canal por conta Meta.
         </p>
       </div>
 
-      <Tabs value={activeTab} onValueChange={v => setActiveTab(v as ChannelType)}>
-        <TabsList className="grid w-full grid-cols-5">
-          {CHANNELS.map(ch => (
-            <TabsTrigger key={ch} value={ch}>
-              {CHANNEL_LABELS[ch]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      {/* Seleção de conta Meta da agência */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold">Conta Meta</CardTitle>
+          <CardDescription className="text-xs">
+            Selecione a conta para configurar o bot por canal.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {connectionsLoading ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Carregando contas...
+            </div>
+          ) : agencyConnections.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nenhuma conexão ativa. Configure suas contas Meta em{" "}
+              <span className="font-medium">Configurações &gt; Integrações</span>.
+            </p>
+          ) : (
+            <Select
+              value={selectedConnectionId ?? ""}
+              onValueChange={v => setSelectedConnectionId(v || null)}
+            >
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue placeholder="Selecione uma conta Meta para configurar o bot" />
+              </SelectTrigger>
+              <SelectContent>
+                {agencyConnections.map(c => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {connectionLabel(c)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </CardContent>
+      </Card>
 
-        {CHANNELS.map(ch => (
-          <TabsContent key={ch} value={ch} className="space-y-6 mt-6">
-            <ChannelTab
-              channel={ch}
-              cfg={configs[ch]}
-              onChange={patch => patchChannel(ch, patch)}
-            />
-          </TabsContent>
-        ))}
-      </Tabs>
+      {/* Tabs de canal — só mostrar quando há conexão selecionada */}
+      {selectedConnectionId ? (
+        <>
+          <Tabs value={activeTab} onValueChange={v => setActiveTab(v as ChannelType)}>
+            <TabsList className="grid w-full grid-cols-5">
+              {CHANNELS.map(ch => (
+                <TabsTrigger key={ch} value={ch}>
+                  {CHANNEL_LABELS[ch]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-      {/* Rodapé — salvar */}
-      <div className="flex justify-end pt-2 pb-6">
-        <Button onClick={handleSave} disabled={isSaving || !loaded} className="gap-2">
-          {isSaving
-            ? <Loader2 className="h-4 w-4 animate-spin" />
-            : <Save className="h-4 w-4" />}
-          Salvar configurações
-        </Button>
-      </div>
+            {CHANNELS.map(ch => (
+              <TabsContent key={ch} value={ch} className="space-y-6 mt-6">
+                <ChannelTab
+                  channel={ch}
+                  cfg={configs[ch]}
+                  onChange={patch => patchChannel(ch, patch)}
+                />
+              </TabsContent>
+            ))}
+          </Tabs>
+
+          {/* Rodapé — salvar */}
+          <div className="flex justify-end pt-2 pb-6">
+            <Button
+              onClick={handleSave}
+              disabled={isSaving || !loaded || !selectedConnectionId}
+              className="gap-2"
+            >
+              {isSaving
+                ? <Loader2 className="h-4 w-4 animate-spin" />
+                : <Save className="h-4 w-4" />}
+              Salvar configurações
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Card className="border-dashed">
+          <CardContent className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+            Selecione uma conta Meta acima para configurar o bot por canal.
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
