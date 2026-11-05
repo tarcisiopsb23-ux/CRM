@@ -327,11 +327,21 @@ CREATE TABLE IF NOT EXISTS public.agency_channel_configs (
   behavior_handoff        BOOLEAN,
   handoff_keywords        TEXT[],
   handoff_after_mins      INTEGER,
+  behavior_create_opportunity  BOOLEAN DEFAULT false,
+  respond_outside_hours        BOOLEAN DEFAULT false,
+  outside_hours_message        TEXT,
   is_enabled              BOOLEAN     DEFAULT true,
   created_at              TIMESTAMPTZ DEFAULT now(),
   updated_at              TIMESTAMPTZ DEFAULT now(),
   CONSTRAINT agency_channel_configs_org_channel_unique UNIQUE (organization_id, channel_type)
 );
+
+-- Campos de config independente por canal (padrão ChatbotAgentePage).
+-- Idempotente: garante as colunas em bancos já provisionados com versão anterior.
+ALTER TABLE public.agency_channel_configs
+  ADD COLUMN IF NOT EXISTS behavior_create_opportunity BOOLEAN DEFAULT false,
+  ADD COLUMN IF NOT EXISTS respond_outside_hours        BOOLEAN DEFAULT false,
+  ADD COLUMN IF NOT EXISTS outside_hours_message        TEXT;
 
 CREATE TABLE IF NOT EXISTS public.agency_knowledge_faqs (
   id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -645,3 +655,4 @@ INSERT INTO public.schema_migrations (version) VALUES ('bank_b_full_schema_v3') 
 INSERT INTO public.schema_migrations (version) VALUES ('bank_b_upgrade_v3_1')     ON CONFLICT (version) DO NOTHING;
 INSERT INTO public.schema_migrations (version) VALUES ('bank_b_upgrade_v3_2')     ON CONFLICT (version) DO NOTHING;
 INSERT INTO public.schema_migrations (version) VALUES ('bank_b_full_schema_v4')   ON CONFLICT (version) DO NOTHING;
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_full_schema_v5')   ON CONFLICT (version) DO NOTHING;
