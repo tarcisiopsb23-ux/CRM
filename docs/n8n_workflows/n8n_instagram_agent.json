@@ -1,7 +1,7 @@
 {
   "name": "Instagram Agent — C8 Control",
   "description": "Workflow independente para Instagram DM e comentários: recebe webhook da Meta ou eventos de ciclo de vida (handoff_requested, message_outbound, conversation_resolved), verifica bot_active via lookup em meta_connections + client_ai_settings, responde com IA (gpt-4o-mini) ou distribui para atendente humano via round-robin com timer de fallback.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "nodes": [
     {
       "id": "ig-webhook",
@@ -123,13 +123,144 @@
       "position": [1300, 260]
     },
     {
-      "id": "ig-get-context",
+      "id": "ig-montar-contexto",
       "name": "Montar Contexto do Agente",
       "type": "n8n-nodes-base.code",
       "parameters": {
         "jsCode": "// Reúne dados de lookup e ai_settings em um objeto de contexto unificado,\n// equivalente ao retorno de get_agent_context_by_phone no WhatsApp.\nconst connection = $('ig-lookup-connection').first().json;\nconst aiSettings = $('ig-get-ai-settings').first().json;\nconst extract = $('ig-extract').first().json;\n\nreturn [{\n  json: {\n    client_id: connection.client_id,\n    org_id: connection.organization_id,\n    meta_connection_id: connection.id,\n    bot_active: aiSettings.bot_active ?? false,\n    auto_assign: aiSettings.auto_assign ?? true,\n    system_prompt: aiSettings.system_prompt ?? null,\n    handoff_message: aiSettings.handoff_message ?? null,\n    // Campos de contexto completo (FAQs, serviços, políticas)\n    // são carregados no ig-build-prompt via queries adicionais quando disponível.\n    // TODO: substituir por RPC get_agent_context_by_instagram_id\n    faqs: [],\n    services: [],\n    policies: [],\n    notices: [],\n    contact: {},\n    // Campos do Instagram\n    sender_psid: extract.sender_psid,\n    page_id: extract.page_id,\n    is_comment: extract.is_comment === 'true' || extract.is_comment === true,\n    comment_id: extract.comment_id,\n    media_id: extract.media_id,\n    message_text: extract.message_text,\n    sender_name: extract.sender_name,\n    source: extract.source\n  }\n}];"
       },
       "position": [1520, 260]
+    },
+    {
+      "id": "ig-if-dm",
+      "name": "É DM (não comentário)?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "boolean": [{ "value1": "={{$json.is_comment}}", "value2": false }]
+        }
+      },
+      "position": [1740, 480]
+    },
+    {
+      "id": "ig-fetch-profile",
+      "name": "Buscar Perfil Instagram (Meta API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/functions/v1/get-meta-profile",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ connection_id: $('ig-montar-contexto').first().json.meta_connection_id, organization_id: $('ig-montar-contexto').first().json.org_id, channel: 'instagram', user_id: $('ig-extract').first().json.sender_psid }) }}",
+        "options": { "allowUnauthorizedCerts": false }
+      },
+      "position": [1960, 480]
+    },
+    {
+      "id": "ig-if-profile-ok",
+      "name": "Perfil retornado com sucesso?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{$json.error ?? ''}}", "operation": "isEmpty" },
+            { "value1": "={{$json.username ?? ''}}", "operation": "isNotEmpty" }
+          ]
+        },
+        "combineOperation": "all"
+      },
+      "position": [2180, 480]
+    },
+    {
+      "id": "ig-enrich-client-contact",
+      "name": "Enriquecer Contato Cliente (Instagram DM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/upsert_client_contact_identity",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_client_id: $('ig-montar-contexto').first().json.client_id, p_organization_id: $('ig-montar-contexto').first().json.org_id, p_channel_type: 'instagram', p_external_user_id: $('ig-extract').first().json.sender_psid, p_display_name: $('ig-fetch-profile').first().json.name, p_username: $('ig-fetch-profile').first().json.username, p_profile_pic_url: $('ig-fetch-profile').first().json.profile_pic, p_metadata_extra: { instagram: { follower_count: $('ig-fetch-profile').first().json.follower_count, is_user_follow_business: $('ig-fetch-profile').first().json.is_user_follow_business, is_business_follow_user: $('ig-fetch-profile').first().json.is_business_follow_user } } }) }}"
+      },
+      "position": [2400, 400]
+    },
+    {
+      "id": "ig-enrich-omni-contact",
+      "name": "Enriquecer Contato Omni (Instagram DM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/upsert_omni_contact_identity",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_organization_id: $('ig-montar-contexto').first().json.org_id, p_channel_type: 'instagram', p_external_user_id: $('ig-extract').first().json.sender_psid, p_display_name: $('ig-fetch-profile').first().json.name, p_username: $('ig-fetch-profile').first().json.username, p_profile_pic_url: $('ig-fetch-profile').first().json.profile_pic, p_metadata_extra: { instagram: { follower_count: $('ig-fetch-profile').first().json.follower_count, is_user_follow_business: $('ig-fetch-profile').first().json.is_user_follow_business, is_business_follow_user: $('ig-fetch-profile').first().json.is_business_follow_user } } }) }}"
+      },
+      "position": [2400, 560]
+    },
+    {
+      "id": "ig-enrich-client-contact-comment",
+      "name": "Enriquecer Contato Cliente (Instagram Comentário)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/upsert_client_contact_identity",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_client_id: $('ig-montar-contexto').first().json.client_id, p_organization_id: $('ig-montar-contexto').first().json.org_id, p_channel_type: 'instagram', p_external_user_id: $('ig-extract').first().json.sender_psid, p_display_name: $('ig-extract').first().json.sender_name, p_username: $('ig-extract').first().json.sender_name }) }}"
+      },
+      "position": [1960, 600]
+    },
+    {
+      "id": "ig-enrich-omni-contact-comment",
+      "name": "Enriquecer Contato Omni (Instagram Comentário)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/upsert_omni_contact_identity",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_organization_id: $('ig-montar-contexto').first().json.org_id, p_channel_type: 'instagram', p_external_user_id: $('ig-extract').first().json.sender_psid, p_display_name: $('ig-extract').first().json.sender_name, p_username: $('ig-extract').first().json.sender_name }) }}"
+      },
+      "position": [2180, 600]
     },
     {
       "id": "ig-if-bot-active",
@@ -139,13 +270,13 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{$json.bot_active}}",
+              "value1": "={{$('ig-montar-contexto').first().json.bot_active}}",
               "value2": true
             }
           ]
         }
       },
-      "position": [1740, 260]
+      "position": [2620, 480]
     },
     {
       "id": "ig-if-is-comment",
@@ -155,13 +286,13 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{$json.is_comment}}",
+              "value1": "={{$('ig-montar-contexto').first().json.is_comment}}",
               "value2": true
             }
           ]
         }
       },
-      "position": [1960, 160]
+      "position": [2840, 380]
     },
     {
       "id": "ig-get-history",
@@ -181,23 +312,23 @@
         "queryParameters": {
           "parameters": [
             { "name": "select", "value": "direction,content,sender_type,created_at" },
-            { "name": "client_id", "value": "=eq.{{$('ig-get-context').first().json.client_id}}" },
+            { "name": "client_id", "value": "=eq.{{$('ig-montar-contexto').first().json.client_id}}" },
             { "name": "channel_type", "value": "eq.instagram_dm" },
             { "name": "order", "value": "created_at.desc" },
             { "name": "limit", "value": "10" }
           ]
         }
       },
-      "position": [2180, 120]
+      "position": [3060, 300]
     },
     {
       "id": "ig-build-prompt",
       "name": "Montar System Prompt",
       "type": "n8n-nodes-base.code",
       "parameters": {
-        "jsCode": "const ctx = $('ig-get-context').first().json;\nconst faqs = (ctx.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (ctx.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (ctx.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (ctx.notices || []).map(n => n.message).join('\\n');\nconst contact = ctx.contact || {};\n\nconst basePrompt = ctx.system_prompt ||\n  [\n    `Você é o assistente virtual de atendimento da empresa.`,\n    `Você está respondendo via Instagram${ctx.is_comment ? ' (comentário)' : ' (mensagem direta)'}.`,\n    contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n    contact.address ? `\\nEndereço: ${contact.address}` : '',\n    contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n    notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n    faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n    services ? `\\n\\n## Serviços\\n${services}` : '',\n    policies ? `\\n\\n## Políticas\\n${policies}` : ''\n  ].filter(Boolean).join('');\n\nconst systemPrompt = basePrompt + '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].';\n\nconst history = $('ig-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: ctx.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    meta_connection_id: ctx.meta_connection_id,\n    sender_psid: ctx.sender_psid,\n    page_id: ctx.page_id,\n    is_comment: ctx.is_comment,\n    comment_id: ctx.comment_id,\n    auto_assign: ctx.auto_assign ?? true,\n    source: ctx.source\n  }\n}];"
+        "jsCode": "const ctx = $('ig-montar-contexto').first().json;\nconst faqs = (ctx.faqs || []).map(f => `P: ${f.q}\\nR: ${f.a}`).join('\\n---\\n');\nconst services = (ctx.services || []).map(s => `${s.name}: ${s.desc}${s.price ? ' — ' + s.price : ''}`).join('\\n');\nconst policies = (ctx.policies || []).map(p => `${p.title}: ${p.content}`).join('\\n---\\n');\nconst notices = (ctx.notices || []).map(n => n.message).join('\\n');\nconst contact = ctx.contact || {};\n\nconst basePrompt = ctx.system_prompt ||\n  [\n    `Você é o assistente virtual de atendimento da empresa.`,\n    `Você está respondendo via Instagram${ctx.is_comment ? ' (comentário)' : ' (mensagem direta)'}.`,\n    contact.opening_hours ? `\\nHorários: ${contact.opening_hours}` : '',\n    contact.address ? `\\nEndereço: ${contact.address}` : '',\n    contact.phone ? `\\nTelefone: ${contact.phone}` : '',\n    notices ? `\\n\\n## Avisos Importantes\\n${notices}` : '',\n    faqs ? `\\n\\n## Perguntas Frequentes\\n${faqs}` : '',\n    services ? `\\n\\n## Serviços\\n${services}` : '',\n    policies ? `\\n\\n## Políticas\\n${policies}` : ''\n  ].filter(Boolean).join('');\n\nconst systemPrompt = basePrompt + '\\n\\nSe o cliente pedir para falar com humano, atendente, ou se você não souber responder, diga exatamente [HANDOFF].';\n\nconst history = $('ig-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nreturn [{\n  json: {\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: ctx.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    meta_connection_id: ctx.meta_connection_id,\n    sender_psid: ctx.sender_psid,\n    page_id: ctx.page_id,\n    is_comment: ctx.is_comment,\n    comment_id: ctx.comment_id,\n    auto_assign: ctx.auto_assign ?? true,\n    source: ctx.source\n  }\n}];"
       },
-      "position": [2400, 120]
+      "position": [3280, 300]
     },
     {
       "id": "ig-openai",
@@ -217,7 +348,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', messages: $json.messages, max_tokens: 500, temperature: 0.6 }) }}"
       },
-      "position": [2620, 120]
+      "position": [3500, 300]
     },
     {
       "id": "ig-if-handoff",
@@ -234,7 +365,7 @@
           ]
         }
       },
-      "position": [2840, 120]
+      "position": [3720, 300]
     },
     {
       "id": "ig-if-is-comment-reply",
@@ -250,7 +381,7 @@
           ]
         }
       },
-      "position": [3060, 40]
+      "position": [3940, 220]
     },
     {
       "id": "ig-send-dm-reply",
@@ -270,7 +401,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('ig-build-prompt').first().json.meta_connection_id, organization_id: $('ig-build-prompt').first().json.org_id, channel_type: 'instagram_dm', recipient_id: $('ig-build-prompt').first().json.sender_psid, message_type: 'text', content: $json.choices[0].message.content.replace('[HANDOFF]', '').trim(), client_id: $('ig-build-prompt').first().json.client_id }) }}"
       },
-      "position": [3280, 160]
+      "position": [4160, 340]
     },
     {
       "id": "ig-send-comment-reply",
@@ -290,7 +421,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ connection_id: $('ig-build-prompt').first().json.meta_connection_id, organization_id: $('ig-build-prompt').first().json.org_id, channel_type: 'instagram_comment', recipient_id: $('ig-build-prompt').first().json.sender_psid, comment_id: $('ig-build-prompt').first().json.comment_id, message_type: 'text', content: $json.choices[0].message.content.replace('[HANDOFF]', '').trim(), client_id: $('ig-build-prompt').first().json.client_id }) }}"
       },
-      "position": [3280, 0]
+      "position": [4160, 180]
     },
     {
       "id": "ig-get-agent",
@@ -311,7 +442,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ p_client_id: $('ig-build-prompt').first().json.client_id, p_channel_type: 'instagram_dm', p_rule_type: 'round_robin' }) }}"
       },
-      "position": [3060, 340]
+      "position": [3940, 520]
     },
     {
       "id": "ig-if-agent-found",
@@ -327,7 +458,7 @@
           ]
         }
       },
-      "position": [3280, 340]
+      "position": [4160, 520]
     },
     {
       "id": "ig-assign-conv",
@@ -346,9 +477,9 @@
         },
         "sendBody": true,
         "bodyContentType": "json",
-        "jsonBody": "={{ JSON.stringify({ p_conversation_id: $('ig-get-context').first().json.conversation_id ?? null, p_agent_id: $json.agent_id ?? $json, p_from_bot: false, p_reason: 'Auto-assign Instagram' }) }}"
+        "jsonBody": "={{ JSON.stringify({ p_conversation_id: $('ig-montar-contexto').first().json.conversation_id ?? null, p_agent_id: $json.agent_id ?? $json, p_from_bot: false, p_reason: 'Auto-assign Instagram' }) }}"
       },
-      "position": [3500, 260]
+      "position": [4380, 440]
     },
     {
       "id": "ig-add-queue",
@@ -370,7 +501,7 @@
         "bodyContentType": "json",
         "jsonBody": "={{ JSON.stringify({ client_id: $('ig-build-prompt').first().json.client_id, channel_type: 'instagram_dm', sender_id: $('ig-build-prompt').first().json.sender_psid, status: 'waiting' }) }}"
       },
-      "position": [3500, 420]
+      "position": [4380, 600]
     },
     {
       "id": "ig-send-wait-msg",
@@ -388,9 +519,9 @@
         },
         "sendBody": true,
         "bodyContentType": "json",
-        "jsonBody": "={{ JSON.stringify({ connection_id: $('ig-get-context').first().json.meta_connection_id, organization_id: $('ig-build-prompt').first().json.org_id, channel_type: 'instagram_dm', recipient_id: $('ig-build-prompt').first().json.sender_psid, message_type: 'text', content: 'Todos os atendentes estão ocupados no momento. Você foi adicionado à fila e será atendido em breve. 🙏', client_id: $('ig-build-prompt').first().json.client_id }) }}"
+        "jsonBody": "={{ JSON.stringify({ connection_id: $('ig-montar-contexto').first().json.meta_connection_id, organization_id: $('ig-build-prompt').first().json.org_id, channel_type: 'instagram_dm', recipient_id: $('ig-build-prompt').first().json.sender_psid, message_type: 'text', content: 'Todos os atendentes estão ocupados no momento. Você foi adicionado à fila e será atendido em breve. 🙏', client_id: $('ig-build-prompt').first().json.client_id }) }}"
       },
-      "position": [3720, 420]
+      "position": [4600, 600]
     },
     {
       "id": "ig-if-auto-assign",
@@ -400,13 +531,13 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{$('ig-get-context').first().json.auto_assign ?? true}}",
+              "value1": "={{$('ig-montar-contexto').first().json.auto_assign ?? true}}",
               "value2": true
             }
           ]
         }
       },
-      "position": [1960, 380]
+      "position": [2840, 560]
     },
     {
       "id": "ig-noop",
@@ -417,7 +548,7 @@
           "string": [{ "name": "status", "value": "ignored" }]
         }
       },
-      "position": [2180, 480]
+      "position": [3060, 660]
     },
     {
       "id": "ig-hf-wait",
@@ -588,8 +719,25 @@
       ]
     },
     "ig-lookup-connection": { "main": [[{ "node": "ig-get-ai-settings", "type": "main", "index": 0 }]] },
-    "ig-get-ai-settings": { "main": [[{ "node": "ig-get-context", "type": "main", "index": 0 }]] },
-    "ig-get-context": { "main": [[{ "node": "ig-if-bot-active", "type": "main", "index": 0 }]] },
+    "ig-get-ai-settings": { "main": [[{ "node": "ig-montar-contexto", "type": "main", "index": 0 }]] },
+    "ig-montar-contexto": { "main": [[{ "node": "ig-if-dm", "type": "main", "index": 0 }]] },
+    "ig-if-dm": {
+      "main": [
+        [{ "node": "ig-fetch-profile", "type": "main", "index": 0 }],
+        [{ "node": "ig-enrich-client-contact-comment", "type": "main", "index": 0 }]
+      ]
+    },
+    "ig-fetch-profile": { "main": [[{ "node": "ig-if-profile-ok", "type": "main", "index": 0 }]] },
+    "ig-if-profile-ok": {
+      "main": [
+        [{ "node": "ig-enrich-client-contact", "type": "main", "index": 0 }],
+        [{ "node": "ig-if-bot-active", "type": "main", "index": 0 }]
+      ]
+    },
+    "ig-enrich-client-contact": { "main": [[{ "node": "ig-enrich-omni-contact", "type": "main", "index": 0 }]] },
+    "ig-enrich-omni-contact": { "main": [[{ "node": "ig-if-bot-active", "type": "main", "index": 0 }]] },
+    "ig-enrich-client-contact-comment": { "main": [[{ "node": "ig-enrich-omni-contact-comment", "type": "main", "index": 0 }]] },
+    "ig-enrich-omni-contact-comment": { "main": [[{ "node": "ig-if-bot-active", "type": "main", "index": 0 }]] },
     "ig-if-bot-active": {
       "main": [
         [{ "node": "ig-if-is-comment", "type": "main", "index": 0 }],
