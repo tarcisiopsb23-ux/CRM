@@ -19,7 +19,7 @@ const NAV_ITEMS = [
   { to: "/chatbot/atendimento",   label: "Atendimento",           icon: Headphones },
   { to: "/chatbot/bot",           label: "Config. do Bot",        icon: Bot },
   { to: "/chatbot/knowledge",     label: "Base de Conhecimento",  icon: BookOpen },
-  { to: "/chatbot/flow",          label: "Flow Builder",          icon: GitBranch },
+  { to: "/chatbot/fluxos",        label: "Fluxos",                    icon: GitBranch },
   { to: "/chatbot/templates",     label: "Templates WhatsApp",    icon: MessageSquare },
   { to: "/chatbot/quick-replies", label: "Respostas Rápidas",     icon: Zap },
 ];

@@ -104,6 +104,7 @@ const MaestriaLayout         = lazy(() => import("./pages/maestria/MaestriaLayou
 const BotConfigPage          = lazy(() => import("./pages/maestria/BotConfigPage").then(m => ({ default: m.BotConfigPage })));
 const KnowledgeBasePage      = lazy(() => import("./pages/maestria/KnowledgeBasePage").then(m => ({ default: m.KnowledgeBasePage })));
 const FlowBuilderPage        = lazy(() => import("./pages/maestria/FlowBuilderPage").then(m => ({ default: m.FlowBuilderPage })));
+const ChatbotFluxosPage      = lazy(() => import("./pages/maestria/ChatbotFluxosPage").then(m => ({ default: m.ChatbotFluxosPage })));
 const WhatsAppTemplatesPage  = lazy(() => import("./pages/maestria/WhatsAppTemplatesPage").then(m => ({ default: m.WhatsAppTemplatesPage })));
 const QuickRepliesPage       = lazy(() => import("./pages/maestria/QuickRepliesPage").then(m => ({ default: m.QuickRepliesPage })));
 const ChatbotCanaisPage      = lazy(() => import("./pages/maestria/ChatbotCanaisPage").then(m => ({ default: m.ChatbotCanaisPage })));
@@ -259,7 +260,7 @@ function App() {
                       <Route path="/maestria" element={<Navigate to="/chatbot" replace />} />
                       <Route path="/maestria/bot"           element={<Navigate to="/chatbot/bot" replace />} />
                       <Route path="/maestria/knowledge"     element={<Navigate to="/chatbot/knowledge" replace />} />
-                      <Route path="/maestria/flow"          element={<Navigate to="/chatbot/flow" replace />} />
+                      <Route path="/maestria/flow"          element={<Navigate to="/chatbot/fluxos" replace />} />
                       <Route path="/maestria/templates"     element={<Navigate to="/chatbot/templates" replace />} />
                       <Route path="/maestria/quick-replies" element={<Navigate to="/chatbot/quick-replies" replace />} />
                       <Route path="/chatbot" element={<Suspense fallback={<PageLoader />}><MaestriaLayout /></Suspense>}>
@@ -268,7 +269,10 @@ function App() {
                         <Route path="atendimento"  element={<Suspense fallback={<PageLoader />}><ChatbotAtendimentoPage /></Suspense>} />
                         <Route path="bot"          element={<Suspense fallback={<PageLoader />}><BotConfigPage /></Suspense>} />
                         <Route path="knowledge"    element={<Suspense fallback={<PageLoader />}><KnowledgeBasePage /></Suspense>} />
-                        <Route path="flow"         element={<Suspense fallback={<PageLoader />}><FlowBuilderPage /></Suspense>} />
+                        <Route path="fluxos"      element={<Suspense fallback={<PageLoader />}><ChatbotFluxosPage /></Suspense>} />
+                        <Route path="flows/:id"   element={<Suspense fallback={<PageLoader />}><FlowBuilderPage /></Suspense>} />
+                        {/* Compat: redireciona o antigo /chatbot/flow (sidebar AppSidebar) para a lista de fluxos */}
+                        <Route path="flow"        element={<Navigate to="/chatbot/fluxos" replace />} />
                         <Route path="templates"    element={<Suspense fallback={<PageLoader />}><WhatsAppTemplatesPage /></Suspense>} />
                         <Route path="quick-replies" element={<Suspense fallback={<PageLoader />}><QuickRepliesPage /></Suspense>} />
                       </Route>
