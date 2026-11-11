@@ -32,6 +32,9 @@ import {
   Zap,
   Settings2,
   MessageSquare,
+  Wifi,
+  Headphones,
+  Inbox,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -64,7 +67,17 @@ const navItems: (
   { type: "item", title: "Agenda", url: "/agenda", icon: Calendar, module: "agenda" },
   { type: "item", title: "Projetos", url: "/projects", icon: FolderKanban, module: "projects" },
   { type: "item", title: "Metas", url: "/goals", icon: Target, module: "goals" },
-  { type: "item", title: "Conversas", url: "/whatsapp", icon: MessageCircle, module: "whatsapp" },
+  {
+    type: "collapsible",
+    label: "Mensagens",
+    icon: MessageCircle,
+    children: [
+      { title: "Caixa de Entrada",    url: "/whatsapp",           icon: Inbox,          module: "whatsapp" },
+      { title: "Histórico",           url: "/whatsapp/historico", icon: History,         module: "whatsapp" },
+      { title: "Templates WhatsApp",  url: "/whatsapp/templates", icon: MessageSquare,   module: "whatsapp" },
+      { title: "Contatos",            url: "/contacts",           icon: Users,           module: "whatsapp" },
+    ],
+  },
   // { type: "item", title: "Reuniões IA", url: "/meetings", icon: Sparkles, module: "meetings" }, // módulo desativado
   { type: "item", title: "Gestão de Pessoas", url: "/team", icon: UsersRound, module: "team" },
   {
@@ -79,14 +92,16 @@ const navItems: (
   },
   {
     type: "collapsible",
-    label: "Maestr.IA",
+    label: "Chatbot",
     icon: Bot,
     children: [
-      { title: "Config. do Bot",       url: "/maestria/bot",          icon: Settings2,     module: "maestria" },
-      { title: "Base de Conhecimento", url: "/maestria/knowledge",    icon: BookOpen,      module: "maestria" },
-      { title: "Flow Builder",         url: "/maestria/flow",         icon: GitBranch,     module: "maestria" },
-      { title: "Templates WhatsApp",   url: "/maestria/templates",    icon: MessageSquare, module: "maestria" },
-      { title: "Respostas Rápidas",    url: "/maestria/quick-replies", icon: Zap,          module: "maestria" },
+      { title: "Canais",               url: "/chatbot/canais",        icon: Wifi,          module: "maestria" },
+      { title: "Atendimento",          url: "/chatbot/atendimento",   icon: Headphones,    module: "maestria" },
+      { title: "Config. do Bot",       url: "/chatbot/bot",           icon: Settings2,     module: "maestria" },
+      { title: "Base de Conhecimento", url: "/chatbot/knowledge",     icon: BookOpen,      module: "maestria" },
+      { title: "Flow Builder",         url: "/chatbot/flow",          icon: GitBranch,     module: "maestria" },
+      { title: "Templates WhatsApp",   url: "/chatbot/templates",     icon: MessageSquare, module: "maestria" },
+      { title: "Respostas Rápidas",    url: "/chatbot/quick-replies", icon: Zap,           module: "maestria" },
     ],
   },
   { type: "item", title: "Campanhas", url: "/campaign-reports", icon: Megaphone, module: "campaigns" },
@@ -99,6 +114,7 @@ const navItems: (
 export function AppSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [comercialExpanded, setComercialExpanded] = useState(true);
+  const [mensagensExpanded, setMensagensExpanded] = useState(true);
   const [conteudoExpanded, setConteudoExpanded] = useState(false);
   const [maestriaExpanded, setMaestriaExpanded] = useState(false);
   const location = useLocation();
@@ -184,7 +200,7 @@ export function AppSidebar() {
         {!collapsed && (
           <div className="flex flex-col">
             <span className="font-display text-base font-bold text-sidebar-foreground tracking-tight">
-              {orgData?.name || "Maestr.IA"}
+              {orgData?.name || "Chatbot"}
             </span>
             <span className="text-[11px] text-sidebar-foreground/70 font-medium">Gestão inteligente</span>
           </div>
@@ -199,7 +215,7 @@ export function AppSidebar() {
             return (
               <div key={item.label} className="mb-1">
                 <button
-                  onClick={() => item.label === "Comercial" ? setComercialExpanded(!comercialExpanded) : item.label === "Maestr.IA" ? setMaestriaExpanded(!maestriaExpanded) : setConteudoExpanded(!conteudoExpanded)}
+                  onClick={() => item.label === "Comercial" ? setComercialExpanded(!comercialExpanded) : item.label === "Chatbot" ? setMaestriaExpanded(!maestriaExpanded) : item.label === "Mensagens" ? setMensagensExpanded(!mensagensExpanded) : setConteudoExpanded(!conteudoExpanded)}
                   className={cn(
                     "w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 group relative overflow-hidden",
                     "text-sidebar-foreground/80 hover:text-sidebar-foreground",
@@ -214,7 +230,7 @@ export function AppSidebar() {
                     <>
                       <span className="flex-1 text-left">{item.label}</span>
                       <ChevronDown
-                        className={cn("h-4 w-4 transition-all duration-300 text-sidebar-foreground/50 group-hover:text-sidebar-foreground", (item.label === "Comercial" ? comercialExpanded : item.label === "Maestr.IA" ? maestriaExpanded : conteudoExpanded) && "rotate-180")}
+                        className={cn("h-4 w-4 transition-all duration-300 text-sidebar-foreground/50 group-hover:text-sidebar-foreground", (item.label === "Comercial" ? comercialExpanded : item.label === "Chatbot" ? maestriaExpanded : item.label === "Mensagens" ? mensagensExpanded : conteudoExpanded) && "rotate-180")}
                       />
                     </>
                   )}
@@ -222,7 +238,7 @@ export function AppSidebar() {
                 <div 
                   className={cn(
                     "overflow-hidden transition-all duration-300 ease-out",
-                    !collapsed && (item.label === "Comercial" ? comercialExpanded : item.label === "Maestr.IA" ? maestriaExpanded : conteudoExpanded) ? "max-h-96 opacity-100 mt-1.5" : "max-h-0 opacity-0 mt-0"
+                    !collapsed && (item.label === "Comercial" ? comercialExpanded : item.label === "Chatbot" ? maestriaExpanded : item.label === "Mensagens" ? mensagensExpanded : conteudoExpanded) ? "max-h-96 opacity-100 mt-1.5" : "max-h-0 opacity-0 mt-0"
                   )}
                 >
                   <div className="space-y-0.5 pl-1 border-l-2 border-sidebar-primary/40 ml-3">
