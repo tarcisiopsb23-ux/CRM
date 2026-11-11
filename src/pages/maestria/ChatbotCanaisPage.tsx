@@ -7,8 +7,10 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useOrganization } from "@/hooks/useOrganization";
-import { useMetaConnections, type MetaProvider } from "@/hooks/useMetaConnections";
+import { useMetaConnections, type MetaProvider, type MetaConnectionSafe } from "@/hooks/useMetaConnections";
+import { supabase } from "@/lib/supabase";
 import {
   Card,
   CardContent,
@@ -95,15 +97,30 @@ const EMPTY_FORM: FormState = {
 
 export function ChatbotCanaisPage() {
   const navigate = useNavigate();
-  // orgId is used by useMetaConnections internally via useOrganization()
-  useOrganization();
-  const { connections, isLoading, create, disconnect } = useMetaConnections();
+  const organizationId = useOrganization();
+  const { create, disconnect } = useMetaConnections();
+
+  // Busca diretamente conexões da agência (client_id IS NULL) no nível da query
+  const { data: agencyConnections = [], isLoading, refetch } = useQuery<MetaConnectionSafe[]>({
+    queryKey: ["meta_connections_agency", organizationId],
+    queryFn: async () => {
+      if (!organizationId) return [];
+      const { data, error } = await supabase
+        .from("meta_connections_safe")
+        .select("*")
+        .eq("organization_id", organizationId)
+        .is("client_id", null)
+        .not("status", "in", '("disconnected","revoked")')
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as MetaConnectionSafe[];
+    },
+    enabled: !!organizationId,
+  });
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-
-  // Filtrar: apenas conexões da agência (client_id IS NULL), excluindo desconectadas
-  const agencyConnections = connections.filter(c => c.client_id === null);
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm(prev => ({ ...prev, [key]: value }));
@@ -145,6 +162,7 @@ export function ChatbotCanaisPage() {
       });
 
       toast.success("Conexão criada com sucesso!");
+      await refetch();
       setDialogOpen(false);
       setForm(EMPTY_FORM);
     } catch (err: unknown) {
@@ -158,6 +176,7 @@ export function ChatbotCanaisPage() {
     if (!window.confirm("Remover esta conexão?")) return;
     try {
       await disconnect.mutateAsync({ connection_id: connectionId, mode: "deactivate" });
+      await refetch();
       toast.success("Conexão removida.");
     } catch (err: unknown) {
       toast.error(`Erro: ${(err as Error).message}`);
