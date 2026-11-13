@@ -50,7 +50,7 @@ import { C8AdIntegrationsTab } from "@/components/c8control/C8AdIntegrationsTab"
 import { MetaConnectionsList } from "@/components/meta";
 import { useN8nConfig } from "@/hooks/useN8nConfig";
 import { useOrganization } from "@/hooks/useOrganization";
-import { callC8SyncWebhook } from "@/lib/c8SyncWebhook";
+import { callAdsWebhook } from "@/lib/adsWebhook";
 
 /** Chama o webhook n8n c8-client-ops com uma ação específica.
  *  O CRM envia apenas o client_id — o n8n busca as credenciais
@@ -431,19 +431,18 @@ export function C8TenantDetail({
   };
 
   const handleSyncTenant = async () => {
-    const webhookUrl = n8nConfig?.c8UpdateSchemaWebhookUrl?.trim();
+    const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
     if (!webhookUrl) {
-      toast.error("Webhook não configurado. Configure em Configurações → n8n.");
+      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
       return;
     }
     setIsSyncingTenant(true);
     try {
-      await callC8SyncWebhook(webhookUrl, {
-        action: "sync_client",
+      await callAdsWebhook(webhookUrl, {
+        action: "sync",
         organization_id: organizationId,
         client_id: tenant.client_id,
         client_name: tenant.client_name,
-        scope: "meta_ads_and_demographics",
       });
       toast.success("Sincronização do cliente disparada no n8n.");
     } catch (e: unknown) {
@@ -454,18 +453,17 @@ export function C8TenantDetail({
   };
 
   const handleBackfillTenant = async () => {
-    const webhookUrl = n8nConfig?.c8UpdateSchemaWebhookUrl?.trim();
+    const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
     if (!webhookUrl) {
-      toast.error("Webhook não configurado. Configure em Configurações → n8n.");
+      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
       return;
     }
     setIsBackfilling(true);
     try {
-      await callC8SyncWebhook(webhookUrl, {
+      await callAdsWebhook(webhookUrl, {
         action: "backfill",
         organization_id: organizationId,
         client_id: tenant.client_id,
-        scope: "meta_ads_and_demographics",
       });
       toast.success("Backfill do cliente disparado no n8n.");
     } catch (e: unknown) {

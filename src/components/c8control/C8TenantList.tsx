@@ -47,7 +47,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useC8Tenants, type C8Tenant } from "@/hooks/useC8Tenants";
 import { useC8TenantActions } from "@/hooks/useC8TenantActions";
 import { useN8nConfig } from "@/hooks/useN8nConfig";
-import { callC8SyncWebhook } from "@/lib/c8SyncWebhook";
+import { callAdsWebhook } from "@/lib/adsWebhook";
 import { C8TenantForm } from "./C8TenantForm";
 import { C8TenantDetail } from "./C8TenantDetail";
 
@@ -141,17 +141,16 @@ export function C8TenantList({
   const [isBackfilling, setIsBackfilling] = useState(false);
 
   const handleSyncAll = async () => {
-    const webhookUrl = n8nConfig?.c8UpdateSchemaWebhookUrl?.trim();
+    const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
     if (!webhookUrl) {
-      toast.error("Webhook não configurado. Configure em Configurações → n8n.");
+      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
       return;
     }
     setIsSyncing(true);
     try {
-      await callC8SyncWebhook(webhookUrl, {
+      await callAdsWebhook(webhookUrl, {
         action: "sync_all",
         organization_id: organizationId,
-        scope: "meta_ads_and_demographics",
       });
       toast.success("Sincronização de todos os clientes disparada no n8n.");
     } catch (e: unknown) {
@@ -162,17 +161,16 @@ export function C8TenantList({
   };
 
   const handleBackfillAll = async () => {
-    const webhookUrl = n8nConfig?.c8UpdateSchemaWebhookUrl?.trim();
+    const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
     if (!webhookUrl) {
-      toast.error("Webhook não configurado. Configure em Configurações → n8n.");
+      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
       return;
     }
     setIsBackfilling(true);
     try {
-      await callC8SyncWebhook(webhookUrl, {
+      await callAdsWebhook(webhookUrl, {
         action: "backfill",
         organization_id: organizationId,
-        scope: "meta_ads_and_demographics",
       });
       toast.success("Backfill de todos os clientes disparado no n8n.");
     } catch (e: unknown) {
