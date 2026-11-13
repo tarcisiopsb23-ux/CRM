@@ -902,8 +902,6 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
           </Card>
         )}
 
-        )}
-
         {/* ── AUDIÊNCIA & DEMOGRÁFICOS ── */}
         <div>
           <div className="flex items-center justify-between mb-3">
