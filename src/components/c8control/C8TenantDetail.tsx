@@ -5,7 +5,7 @@ import {
   Loader2, ShieldOff, ShieldCheck, Trash2, RefreshCcw,
   AlertTriangle, Pencil, Check, PauseCircle, KeyRound,
   Users, FileText, Receipt, Settings2,
-  Link2, Copy,
+  Link2, Copy, History,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
@@ -50,6 +50,7 @@ import { C8AdIntegrationsTab } from "@/components/c8control/C8AdIntegrationsTab"
 import { MetaConnectionsList } from "@/components/meta";
 import { useN8nConfig } from "@/hooks/useN8nConfig";
 import { useOrganization } from "@/hooks/useOrganization";
+import { callC8SyncWebhook } from "@/lib/c8SyncWebhook";
 
 /** Chama o webhook n8n c8-client-ops com uma ação específica.
  *  O CRM envia apenas o client_id — o n8n busca as credenciais
@@ -379,6 +380,7 @@ export function C8TenantDetail({
 
   // Sync tenant state
   const [isSyncingTenant, setIsSyncingTenant] = useState(false);
+  const [isBackfilling, setIsBackfilling] = useState(false);
 
   // ── Acesso gratuito ───────────────────────────────────────────────────────
   const [freeAccessDialogOpen, setFreeAccessDialogOpen] = useState(false);
@@ -429,21 +431,47 @@ export function C8TenantDetail({
   };
 
   const handleSyncTenant = async () => {
+    const webhookUrl = n8nConfig?.c8UpdateSchemaWebhookUrl?.trim();
+    if (!webhookUrl) {
+      toast.error("Webhook não configurado. Configure em Configurações → n8n.");
+      return;
+    }
     setIsSyncingTenant(true);
     try {
-      const { data, error } = await supabase.functions.invoke("c8-sync-tenants", {
-        body: { client_id: tenant.client_id },
+      await callC8SyncWebhook(webhookUrl, {
+        action: "sync_client",
+        organization_id: organizationId,
+        client_id: tenant.client_id,
+        client_name: tenant.client_name,
+        scope: "meta_ads_and_demographics",
       });
-      if (error) throw error;
-      if (data?.failed > 0) {
-        toast.warning(`Sincronização com aviso: ${data.results?.[0]?.error ?? "verifique os dados"}`);
-      } else {
-        toast.success("Cliente sincronizado com o C8 Control.");
-      }
+      toast.success("Sincronização do cliente disparada no n8n.");
     } catch (e: unknown) {
       toast.error((e as Error)?.message ?? "Erro ao sincronizar.");
     } finally {
       setIsSyncingTenant(false);
+    }
+  };
+
+  const handleBackfillTenant = async () => {
+    const webhookUrl = n8nConfig?.c8UpdateSchemaWebhookUrl?.trim();
+    if (!webhookUrl) {
+      toast.error("Webhook não configurado. Configure em Configurações → n8n.");
+      return;
+    }
+    setIsBackfilling(true);
+    try {
+      await callC8SyncWebhook(webhookUrl, {
+        action: "backfill",
+        organization_id: organizationId,
+        client_id: tenant.client_id,
+        scope: "meta_ads_and_demographics",
+      });
+      toast.success("Backfill do cliente disparado no n8n.");
+    } catch (e: unknown) {
+      toast.error((e as Error)?.message ?? "Erro ao disparar backfill.");
+    } finally {
+      setIsBackfilling(false);
     }
   };
 
@@ -738,6 +766,18 @@ export function C8TenantDetail({
               {(canEdit || canDelete) && (
                 <div className="flex flex-wrap gap-1.5 pt-2 border-t">
                   {canEdit && <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={onEdit}><Pencil className="h-3 w-3 mr-1" /> Editar</Button>}
+                  {canEdit && (
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={handleSyncTenant} disabled={isSyncingTenant} title="Sincronizar Meta Ads e dados demográficos deste cliente via n8n">
+                      {isSyncingTenant ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <RefreshCcw className="h-3 w-3 mr-1" />}
+                      Sincronizar
+                    </Button>
+                  )}
+                  {canEdit && (
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={handleBackfillTenant} disabled={isBackfilling} title="Backfill de Meta Ads e dados demográficos deste cliente via n8n">
+                      {isBackfilling ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <History className="h-3 w-3 mr-1" />}
+                      Backfill
+                    </Button>
+                  )}
                   {canEdit && status === "bloqueado" && (
                     <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-emerald-500 text-emerald-700 hover:bg-emerald-50" onClick={() => setUnblockDialogOpen(true)}><ShieldCheck className="h-3 w-3 mr-1" /> Liberar</Button>
                   )}
