@@ -354,27 +354,6 @@ export function N8nSection() {
           </div>
         </div>
 
-        {/* Webhooks C8 Control */}
-        <div className="space-y-4">
-          <h4 className="text-xs font-black uppercase tracking-widest text-slate-500">Webhooks C8 Control</h4>
-          <p className="text-[10px] text-slate-400 italic">
-            Webhooks dos workflows n8n para provisionamento e operações no Banco B dos clientes.
-            Importe os arquivos de <code>n8n-workflows/</code> no seu n8n e configure as URLs aqui.
-          </p>
-          <div className="rounded-md bg-amber-50 border border-amber-200 p-3 space-y-1">
-            <p className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">Variáveis necessárias no n8n</p>
-            <code className="block text-[10px] text-amber-700 font-mono mt-1">
-              SUPABASE_URL = URL da agência (Banco A)<br />
-              SUPABASE_SERVICE_KEY = Service Role Key do Banco A<br />
-              C8_SCHEMA_RAW_URL = URL raw do schema no GitHub<br />
-              GITHUB_TOKEN = ghp_... (read:repo)
-            </code>
-          </div>
-          {FIELD_DEFS.filter((f) => f.section === "c8").map(({ key, label, placeholder }) => (
-            <SettingsInput key={key} label={label} value={v(key)} onChange={(val) => setValue(key, val)} placeholder={placeholder} />
-          ))}
-        </div>
-
         {/* Chat & Atendimento Omnichannel */}
         <div className="space-y-4">
           <h4 className="text-xs font-black uppercase tracking-widest text-slate-500">Chat & Atendimento Omnichannel</h4>

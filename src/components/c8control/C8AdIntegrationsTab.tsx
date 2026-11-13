@@ -14,6 +14,8 @@ import {
 import { AdIntegrationDialog } from "@/components/integrations/AdIntegrationDialog";
 import { useClientIntegrations, useAllClientIntegrations } from "@/hooks/useHubPerformance";
 import { useMetaConnections } from "@/hooks/useMetaConnections";
+import { useN8nConfig } from "@/hooks/useN8nConfig";
+import { callAdsWebhook } from "@/lib/adsWebhook";
 import { supabase } from "@/lib/supabase";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -39,23 +41,23 @@ async function callTriggerSync(body: Record<string, unknown>): Promise<Record<st
   return data;
 }
 
+// Listagem de campanhas permanece na Edge Function trigger-ads-sync (action: "list_campaigns")
+// — usada apenas para popular o dialog de backfill. O sync/backfill em si vai ao webhook n8n.
 async function listCampaigns(
   organizationId: string,
 ): Promise<Array<{ id: string; name: string; status: string; created_time: string }>> {
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token ?? SUPABASE_ANON_KEY;
-  // Não filtramos por client_id aqui para garantir que conexões criadas no nível
-  // da organização (client_id = null) também sejam encontradas pelo get-ads-metrics.
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/trigger-ads-sync`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-    body: JSON.stringify({ organization_id: organizationId, action: "list_campaigns" }),
-  });
-  const data = await res.json() as { results?: Array<{ campaigns?: unknown[] }> };
-  // Achata campanhas de todas as conexões
-  return (data.results ?? []).flatMap(r =>
+  const data = await callTriggerSync({ organization_id: organizationId, action: "list_campaigns" });
+  const results = (data.results ?? []) as Array<{ campaigns?: unknown[] }>;
+  // Não filtra por client_id — conexões no nível da organização (client_id = null) também aparecem
+  return results.flatMap(r =>
     (r.campaigns ?? []) as Array<{ id: string; name: string; status: string; created_time: string }>
   );
+}
+
+/** Normaliza o platform da integração ("meta_ads"/"google_ads") para o valor esperado pelo webhook ("meta"/"google"). */
+function normalizePlatform(p?: string): "meta" | "google" {
+  if (p === "google" || p === "google_ads") return "google";
+  return "meta";
 }
 
 // ── SyncStatusBadge ───────────────────────────────────────────────────────────
@@ -102,13 +104,16 @@ function SyncStatusBadge({ status, lastSyncAt, records, error }: {
 // ── BackfillDialog ────────────────────────────────────────────────────────────
 
 function BackfillDialog({
-  open, onOpenChange, organizationId, clientId, integrationId,
+  open, onOpenChange, organizationId, clientId, integrationId, accountId, platform, adsWebhookUrl,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   organizationId: string;
   clientId: string;
   integrationId: string;
+  accountId: string;
+  platform: "meta" | "google";
+  adsWebhookUrl?: string;
 }) {
   const [campaigns, setCampaigns]   = useState<Array<{ id: string; name: string; status: string; created_time: string }>>([]);
   const [selected, setSelected]     = useState<Set<string>>(new Set());
@@ -138,19 +143,24 @@ function BackfillDialog({
 
   const handleRun = async () => {
     if (selected.size === 0) { toast.error("Selecione pelo menos uma campanha"); return; }
+    if (!adsWebhookUrl) {
+      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
+      return;
+    }
     setRunning(true);
     setResult(null);
     try {
-      const data = await callTriggerSync({
+      await callAdsWebhook(adsWebhookUrl, {
+        action: "backfill",
         organization_id: organizationId,
-        client_id:       clientId,
-        integration_id:  integrationId,
-        campaign_ids:    Array.from(selected),
+        client_id: clientId,
+        integration_id: integrationId,
+        account_id: accountId,
+        platform: platform,
+        campaign_ids: Array.from(selected),
       });
-      const total = (data.results as Array<{ persisted?: { total: number } }>)
-        ?.reduce((sum, r) => sum + (r.persisted?.total ?? 0), 0) ?? 0;
-      setResult(`Backfill concluído: ${total} registros atualizados.`);
-      toast.success("Backfill concluído com sucesso!");
+      setResult("Backfill disparado no n8n. A importação ocorrerá em segundo plano.");
+      toast.success("Backfill disparado com sucesso!");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -233,7 +243,7 @@ function BackfillDialog({
 
 // ── SyncGeralSection ──────────────────────────────────────────────────────────
 
-function SyncGeralSection({ organizationId }: { organizationId: string }) {
+function SyncGeralSection({ organizationId, adsWebhookUrl }: { organizationId: string; adsWebhookUrl?: string }) {
   const { data: allIntegrations = [], isLoading } = useAllClientIntegrations(organizationId);
   const [syncing, setSyncing]   = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -247,9 +257,16 @@ function SyncGeralSection({ organizationId }: { organizationId: string }) {
   const errorCount = metaIntegrations.filter((i: any) => i.sync_status === "error").length;
 
   const handleSyncAll = async () => {
+    if (!adsWebhookUrl) {
+      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
+      return;
+    }
     setSyncing(true);
     try {
-      await callTriggerSync({ organization_id: organizationId });
+      await callAdsWebhook(adsWebhookUrl, {
+        action: "sync_all",
+        organization_id: organizationId,
+      });
       toast.success("Sincronização geral iniciada!");
     } catch (e) {
       toast.error((e as Error).message);
@@ -347,6 +364,9 @@ export function C8AdIntegrationsTab({ organizationId, initialClientId }: C8AdInt
 
   const { connections: metaConnections } = useMetaConnections(organizationId, selectedClientId);
 
+  const n8nConfig = useN8nConfig(organizationId);
+  const adsWebhookUrl = n8nConfig?.adsWebhookUrl?.trim();
+
   const migrateMetaConnectionToIntegration = useCallback(async () => {
     if (!metaConnectionWithAds || !selectedClientId) return null;
     setIsMigratingMeta(true);
@@ -368,13 +388,20 @@ export function C8AdIntegrationsTab({ organizationId, initialClientId }: C8AdInt
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedClientId, upsert]);
 
-  const handleSync = async (integrationId: string) => {
-    setSyncingId(integrationId);
+  const handleSync = async (integration: { id: string; account_id?: string; platform?: string }) => {
+    if (!adsWebhookUrl) {
+      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
+      return;
+    }
+    setSyncingId(integration.id);
     try {
-      await callTriggerSync({
+      await callAdsWebhook(adsWebhookUrl, {
+        action: "sync",
         organization_id: organizationId,
-        client_id:       selectedClientId ?? undefined,
-        integration_id:  integrationId,
+        client_id: selectedClientId ?? undefined,
+        integration_id: integration.id,
+        account_id: integration.account_id,
+        platform: normalizePlatform(integration.platform),
       });
       toast.success("Sincronização iniciada!");
     } catch (e) {
@@ -439,7 +466,7 @@ export function C8AdIntegrationsTab({ organizationId, initialClientId }: C8AdInt
     <div className="space-y-6">
 
       {/* Seção Sync Geral */}
-      <SyncGeralSection organizationId={organizationId} />
+      <SyncGeralSection organizationId={organizationId} adsWebhookUrl={adsWebhookUrl} />
 
       {/* Seletor de cliente */}
       {!initialClientId && (
@@ -534,7 +561,7 @@ export function C8AdIntegrationsTab({ organizationId, initialClientId }: C8AdInt
                           variant="ghost" size="sm"
                           className="text-blue-600 hover:text-blue-700 gap-1"
                           disabled={syncingId === metaIntegration.id || metaIntegration.sync_status === "syncing"}
-                          onClick={() => handleSync(metaIntegration.id)}
+                          onClick={() => handleSync(metaIntegration)}
                         >
                           {syncingId === metaIntegration.id
                             ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -554,7 +581,7 @@ export function C8AdIntegrationsTab({ organizationId, initialClientId }: C8AdInt
                         disabled={isMigratingMeta}
                         onClick={async () => {
                           const created = await migrateMetaConnectionToIntegration();
-                          if (created?.id) await handleSync(created.id);
+                          if (created?.id) await handleSync(created);
                         }}
                       >
                         {isMigratingMeta ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCcw className="h-3.5 w-3.5" />}
@@ -617,7 +644,7 @@ export function C8AdIntegrationsTab({ organizationId, initialClientId }: C8AdInt
                         variant="ghost" size="sm"
                         className="text-amber-600 hover:text-amber-700 gap-1"
                         disabled={syncingId === googleIntegration.id || googleIntegration.sync_status === "syncing"}
-                        onClick={() => handleSync(googleIntegration.id)}
+                        onClick={() => handleSync(googleIntegration)}
                       >
                         {syncingId === googleIntegration.id
                           ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -661,6 +688,9 @@ export function C8AdIntegrationsTab({ organizationId, initialClientId }: C8AdInt
           organizationId={organizationId}
           clientId={selectedClientId}
           integrationId={metaIntegration.id}
+          accountId={metaIntegration.account_id}
+          platform={normalizePlatform(metaIntegration.platform)}
+          adsWebhookUrl={adsWebhookUrl}
         />
       )}
     </div>
