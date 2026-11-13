@@ -465,9 +465,6 @@ export function C8AdIntegrationsTab({ organizationId, initialClientId }: C8AdInt
   return (
     <div className="space-y-6">
 
-      {/* Seção Sync Geral */}
-      <SyncGeralSection organizationId={organizationId} adsWebhookUrl={adsWebhookUrl} />
-
       {/* Seletor de cliente */}
       {!initialClientId && (
         <div className="space-y-3">

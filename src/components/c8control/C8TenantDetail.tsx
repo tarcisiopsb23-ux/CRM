@@ -47,6 +47,7 @@ import { InvoiceEmitModal } from "@/components/fiscal/InvoiceEmitModal";
 import { InvoiceViewModal } from "@/components/fiscal/InvoiceViewModal";
 import type { Invoice } from "@/types/fiscal";
 import { MetaConnectionsList } from "@/components/meta";
+import { C8AdIntegrationsTab } from "@/components/c8control/C8AdIntegrationsTab";
 import { useN8nConfig } from "@/hooks/useN8nConfig";
 import { useOrganization } from "@/hooks/useOrganization";
 import { callAdsWebhook } from "@/lib/adsWebhook";
@@ -958,6 +959,15 @@ export function C8TenantDetail({
                     clientId={tenant.client_id}
                     clientSlug={tenant.dashboard_slug ?? ""}
                   />
+
+                  {/* Ads: Meta Ads e Google Ads (sync de métricas) */}
+                  <div className="pt-2 border-t">
+                    <p className="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">Ads — Sincronização de Métricas</p>
+                    <C8AdIntegrationsTab
+                      organizationId={organizationId}
+                      initialClientId={tenant.client_id}
+                    />
+                  </div>
                 </TabsContent>
 
                 {/* Sub-aba: Gerador de Links */}
