@@ -43,6 +43,26 @@ const PERFORMANCE_PERIOD_OPTIONS: PeriodSelectorOption[] = [
   { value: "1y", label: "Último ano" },
 ];
 
+// Mapeamento de labels internos para texto legível no dashboard
+const METRIC_LABEL_DISPLAY: Record<string, string> = {
+  conversas_iniciadas: "Conv. Iniciadas",
+  primeiras_respostas: "Primeiras Respostas",
+  conexoes_msg:        "Conv. Iniciadas",
+  leads:               "Leads",
+  leads_pixel:         "Leads",
+  compras:             "Compras",
+  checkouts:           "Checkouts",
+  cliques_link:        "Cliques no Link",
+  engajamento:         "Engajamentos",
+  impressoes:          "Impressões",
+  instalacoes:         "Instalações",
+};
+
+function displayLabel(label: string | null | undefined): string {
+  if (!label) return "Cliques";
+  return METRIC_LABEL_DISPLAY[label] ?? label;
+}
+
 // Agrega linhas diárias de campaign_data por (platform, campaign_name)
 function aggregateCampaigns(rows: any[]) {
   const map = new Map<string, any>();
@@ -73,27 +93,8 @@ function aggregateCampaigns(rows: any[]) {
     if (!agg.objective_metric_label && r.objective_metric_label) agg.objective_metric_label = r.objective_metric_label;
     agg.daily.push(r);
   }
-// Mapeamento de labels internos para texto legível no dashboard
-const METRIC_LABEL_DISPLAY: Record<string, string> = {
-  conversas_iniciadas: "Conv. Iniciadas",
-  primeiras_respostas: "Primeiras Respostas",
-  conexoes_msg:        "Conv. Iniciadas",
-  leads:               "Leads",
-  leads_pixel:         "Leads",
-  compras:             "Compras",
-  checkouts:           "Checkouts",
-  cliques_link:        "Cliques no Link",
-  engajamento:         "Engajamentos",
-  impressoes:          "Impressões",
-  instalacoes:         "Instalações",
-};
-
-function displayLabel(label: string | null | undefined): string {
-  if (!label) return "Cliques";
-  return METRIC_LABEL_DISPLAY[label] ?? label;
-}
-
-
+  return Array.from(map.values()).map(c => {
+    const hasRealMetric = c.objective_metric_label && c.objective_metric_value > 0;
     const mainResult = hasRealMetric ? c.objective_metric_value
       : c.leads > 0 ? c.leads
       : c.sales > 0 ? c.sales
