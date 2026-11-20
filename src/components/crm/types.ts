@@ -6,6 +6,7 @@ export interface CrmPipeline {
   description: string | null;
   is_default: boolean;
   created_at: string;
+  conversion_stage_id?: string | null;
 }
 
 export interface CrmStage {
@@ -77,6 +78,9 @@ export interface CrmData {
   pipelines: CrmPipeline[];
   stages: CrmStage[];
   custom_fields: CrmCustomField[];
+  max_pipelines: number;
+  max_stages: number;
+  pipeline_count: number;
 }
 
 // ─── Helpers de UI ────────────────────────────────────────────────────────────
