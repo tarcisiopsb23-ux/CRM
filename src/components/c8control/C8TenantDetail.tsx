@@ -241,6 +241,44 @@ export function C8TenantDetail({
   const [modules, setModules] = useState(initialModules);
   const [isSavingModules, setIsSavingModules] = useState(false);
 
+  // ── CRM Limits override ──────────────────────────────────────────────────
+  const [crmMaxPipelines, setCrmMaxPipelines] = useState<string>("");
+  const [crmMaxStages, setCrmMaxStages]       = useState<string>("");
+  const [isSavingCrmLimits, setIsSavingCrmLimits] = useState(false);
+  const [crmLimitsLoaded, setCrmLimitsLoaded] = useState(false);
+
+  useEffect(() => {
+    if (activeSubTab !== "crm" || crmLimitsLoaded) return;
+    (async () => {
+      const { data } = await supabase
+        .from("crm_client_plans")
+        .select("max_pipelines, max_stages")
+        .eq("client_id", tenant.client_id)
+        .maybeSingle();
+      setCrmMaxPipelines(data?.max_pipelines != null ? String(data.max_pipelines) : "");
+      setCrmMaxStages(data?.max_stages != null ? String(data.max_stages) : "");
+      setCrmLimitsLoaded(true);
+    })();
+  }, [activeSubTab, crmLimitsLoaded, tenant.client_id]);
+
+  const handleSaveCrmLimits = async () => {
+    setIsSavingCrmLimits(true);
+    try {
+      const max_pipelines = crmMaxPipelines !== "" ? parseInt(crmMaxPipelines) : null;
+      const max_stages    = crmMaxStages    !== "" ? parseInt(crmMaxStages)    : null;
+      const { error } = await supabase
+        .from("crm_client_plans")
+        .update({ max_pipelines, max_stages })
+        .eq("client_id", tenant.client_id);
+      if (error) throw error;
+      toast.success("Limites de CRM salvos.");
+    } catch (e: any) {
+      toast.error(e.message ?? "Erro ao salvar limites de CRM.");
+    } finally {
+      setIsSavingCrmLimits(false);
+    }
+  };
+
   // ── UTM Builder (ferramenta da agência) ────────────────────────────────────
   const [utmBase, setUtmBase]         = useState("");
   const [utmSource, setUtmSource]     = useState("");
@@ -254,11 +292,24 @@ export function C8TenantDetail({
   useEffect(() => {
     supabase
       .from("clients")
-      .select("dashboard_slug")
+      .select("dashboard_slug, company, name")
       .eq("id", tenant.client_id)
       .single()
       .then(({ data }) => {
-        if (data?.dashboard_slug) setDashboardSlug(data.dashboard_slug);
+        if (data?.dashboard_slug) {
+          setDashboardSlug(data.dashboard_slug);
+        } else {
+          // Auto-gera slug a partir do nome fantasia se ainda não tiver
+          const base = data?.company || data?.name || "";
+          const auto = base
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+          if (auto) setDashboardSlug(auto);
+        }
       });
   }, [tenant.client_id]);
 
@@ -794,6 +845,7 @@ export function C8TenantDetail({
                   <TabsTrigger value="bancodb">Dashboard</TabsTrigger>
                   <TabsTrigger value="integracoes">Integrações</TabsTrigger>
                   <TabsTrigger value="utm">Gerador de Links</TabsTrigger>
+                  <TabsTrigger value="crm">CRM</TabsTrigger>
                 </TabsList>
 
                 {/* Sub-aba: Módulos */}
@@ -966,6 +1018,50 @@ export function C8TenantDetail({
                         {utmCopied ? "Copiado!" : "Copiar link"}
                       </Button>
                     </div>
+                  )}
+                </TabsContent>
+
+                {/* Sub-aba: CRM */}
+                <TabsContent value="crm" className="space-y-4">
+                  <p className="text-xs font-black uppercase tracking-widest text-slate-500">Limites do CRM</p>
+                  <p className="text-xs text-muted-foreground">
+                    Deixe em branco para usar o padrão do plano. Preencha para sobrescrever individualmente.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        Máx. Funis
+                      </label>
+                      <Input
+                        type="number" min={1} max={50}
+                        value={crmMaxPipelines}
+                        placeholder="Padrão: 3"
+                        onChange={e => setCrmMaxPipelines(e.target.value)}
+                        disabled={!canEdit}
+                        className="h-8 text-sm"
+                      />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        Máx. Etapas por Funil
+                      </label>
+                      <Input
+                        type="number" min={1} max={50}
+                        value={crmMaxStages}
+                        placeholder="Padrão: 12"
+                        onChange={e => setCrmMaxStages(e.target.value)}
+                        disabled={!canEdit}
+                        className="h-8 text-sm"
+                      />
+                    </div>
+                  </div>
+                  {canEdit && (
+                    <Button onClick={handleSaveCrmLimits} disabled={isSavingCrmLimits} className="w-full" size="sm">
+                      {isSavingCrmLimits
+                        ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                        : <Settings2 className="h-3.5 w-3.5 mr-1.5" />}
+                      Salvar Limites de CRM
+                    </Button>
                   )}
                 </TabsContent>
               </Tabs>

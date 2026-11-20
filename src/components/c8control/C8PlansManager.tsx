@@ -28,6 +28,8 @@ interface C8PlansManagerProps {
 const emptyForm = () => ({
   name: "",
   max_users: "1",
+  max_pipelines: "3",
+  max_stages: "12",
   monthly_value: "0",
   billing_cycle: "mensal" as C8Plan["billing_cycle"],
   is_active: true,
@@ -54,6 +56,8 @@ export function C8PlansManager({ organizationId, canEdit }: C8PlansManagerProps)
     setForm({
       name: plan.name,
       max_users: String(plan.max_users),
+      max_pipelines: String(plan.max_pipelines ?? 3),
+      max_stages: String(plan.max_stages ?? 12),
       monthly_value: String(plan.monthly_value),
       billing_cycle: plan.billing_cycle,
       is_active: plan.is_active,
@@ -67,6 +71,14 @@ export function C8PlansManager({ organizationId, canEdit }: C8PlansManagerProps)
     if (!form.name.trim()) { toast.error("Informe o nome do plano."); return; }
     if (isNaN(maxUsers) || maxUsers < 1 || maxUsers > 100) { toast.error("Máx. usuários deve ser entre 1 e 100."); return; }
     if (isNaN(value) || value < 0) { toast.error("Valor inválido."); return; }
+    const maxPipelines = parseInt(form.max_pipelines);
+    const maxStages = parseInt(form.max_stages);
+    if (isNaN(maxPipelines) || maxPipelines < 1 || maxPipelines > 50) {
+      toast.error("Máx. funis deve ser entre 1 e 50."); return;
+    }
+    if (isNaN(maxStages) || maxStages < 1 || maxStages > 50) {
+      toast.error("Máx. etapas deve ser entre 1 e 50."); return;
+    }
 
     setIsSaving(true);
     try {
@@ -74,6 +86,8 @@ export function C8PlansManager({ organizationId, canEdit }: C8PlansManagerProps)
         ...(editingPlan ? { id: editingPlan.id } : {}),
         name: form.name.trim(),
         max_users: maxUsers,
+        max_pipelines: maxPipelines,
+        max_stages: maxStages,
         monthly_value: value,
         billing_cycle: form.billing_cycle,
         is_active: form.is_active,
@@ -135,6 +149,7 @@ export function C8PlansManager({ organizationId, canEdit }: C8PlansManagerProps)
               <TableRow>
                 <TableHead>Nome</TableHead>
                 <TableHead>Máx. Usuários</TableHead>
+                <TableHead>Funis / Etapas</TableHead>
                 <TableHead>Valor</TableHead>
                 <TableHead>Periodicidade</TableHead>
                 <TableHead>Status</TableHead>
@@ -146,6 +161,7 @@ export function C8PlansManager({ organizationId, canEdit }: C8PlansManagerProps)
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.name}</TableCell>
                   <TableCell>{p.max_users} usuário{p.max_users !== 1 ? "s" : ""}</TableCell>
+                  <TableCell>{p.max_pipelines ?? 3} funis / {p.max_stages ?? 12} etapas</TableCell>
                   <TableCell>{fmtCurrency(p.monthly_value)}</TableCell>
                   <TableCell>{BILLING_CYCLE_LABELS[p.billing_cycle]}</TableCell>
                   <TableCell>
@@ -207,6 +223,24 @@ export function C8PlansManager({ organizationId, canEdit }: C8PlansManagerProps)
                   type="number" min={0} step={0.01}
                   value={form.monthly_value}
                   onChange={(e) => setForm(f => ({ ...f, monthly_value: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label className="text-xs">Máx. Funis (1–50)</Label>
+                <Input
+                  type="number" min={1} max={50}
+                  value={form.max_pipelines}
+                  onChange={(e) => setForm(f => ({ ...f, max_pipelines: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Máx. Etapas (1–50)</Label>
+                <Input
+                  type="number" min={1} max={50}
+                  value={form.max_stages}
+                  onChange={(e) => setForm(f => ({ ...f, max_stages: e.target.value }))}
                 />
               </div>
             </div>

@@ -31,6 +31,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export interface CrmPipeline {
   id: string; name: string; description: string | null;
   is_default: boolean; created_at: string;
+  conversion_stage_id?: string | null;
 }
 export interface CrmStage {
   id: string; pipeline_id: string; name: string; order: number; color: string;
@@ -65,6 +66,9 @@ export interface CrmData {
   contact_fields?: CrmCustomField[];
   deal_fields?: CrmCustomField[];
   product_fields?: CrmCustomField[];
+  max_pipelines?: number;
+  max_stages?: number;
+  pipeline_count?: number;
 }
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
@@ -112,9 +116,10 @@ const ENTITY_OPTIONS: { value: CustomFieldEntity | "all"; label: string; icon: R
 
 // ─── Sub: linha de etapa ──────────────────────────────────────────────────────
 
-function StageRow({ stage, index, total, clientId, dc, onRefresh }: {
+function StageRow({ stage, index, total, clientId, dc, onRefresh, isConversion }: {
   stage: CrmStage; index: number; total: number;
   clientId: string; dc: SupabaseClient; onRefresh: () => Promise<void>;
+  isConversion?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [name, setName]       = useState(stage.name);
@@ -181,7 +186,10 @@ function StageRow({ stage, index, total, clientId, dc, onRefresh }: {
           </div>
         </div>
       ) : (
-        <span className="flex-1 text-sm">{stage.name}</span>
+        <span className="flex-1 text-sm flex items-center gap-1.5">
+          {stage.name}
+          {isConversion && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
+        </span>
       )}
       {!editing && (
         <div className="flex items-center gap-1 shrink-0">
@@ -396,7 +404,9 @@ export function CrmSettingsPanel({
     ? crmData.stages.filter(s => s.pipeline_id === activePipeline.id).sort((a, b) => a.order - b.order)
     : [];
 
-  const MAX_STAGES = 12;
+  const MAX_STAGES = crmData?.max_stages ?? 12;
+  const MAX_PIPELINES = crmData?.max_pipelines ?? 3;
+  const canAddPipeline = (crmData?.pipelines?.length ?? 0) < MAX_PIPELINES;
   const canAddStage = stages.length < MAX_STAGES;
 
   // Campos por entidade — "all" mostra todos juntos
@@ -514,9 +524,16 @@ export function CrmSettingsPanel({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Funis</p>
-              <Button size="sm" variant="outline" onClick={() => setShowNewPipeline(v => !v)} className="h-7 text-xs gap-1">
-                <Plus className="h-3 w-3" /> Novo Funil
-              </Button>
+              {canAddPipeline ? (
+                <Button size="sm" variant="outline" onClick={() => setShowNewPipeline(v => !v)} className="h-7 text-xs gap-1">
+                  <Plus className="h-3 w-3" /> Novo Funil
+                </Button>
+              ) : (
+                <span className="flex items-center gap-1.5 text-xs text-amber-400">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  Limite de {MAX_PIPELINES} funis atingido
+                </span>
+              )}
             </div>
             {showNewPipeline && (
               <div className="flex gap-2 rounded-lg border border-border p-3">
@@ -548,6 +565,33 @@ export function CrmSettingsPanel({
                       </span>
                     )}
                     <div className="flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                      {/* Conversion stage selector */}
+                      <Select
+                        value={pipeline.conversion_stage_id ?? ""}
+                        onValueChange={async (stageId) => {
+                          await dc.rpc("manage_crm_pipeline", {
+                            p_client_id: clientId,
+                            p_action: "update",
+                            p_pipeline_id: pipeline.id,
+                            p_conversion_stage_id: stageId || null,
+                          });
+                          await onRefresh();
+                        }}
+                      >
+                        <SelectTrigger
+                          title="Etapa de Conversão"
+                          className="h-7 text-xs border-border text-muted-foreground bg-background w-28"
+                        >
+                          <SelectValue placeholder="Conversão..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {crmData.stages
+                            .filter(s => s.pipeline_id === pipeline.id)
+                            .map(s => (
+                              <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
                       {!pipeline.is_default && (
                         <button onClick={() => setDefault(pipeline.id)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-amber-400" title="Definir como padrão">
                           <Star className="h-3.5 w-3.5" />
@@ -577,7 +621,7 @@ export function CrmSettingsPanel({
               {stages.length >= MAX_STAGES && (
                 <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2">
                   <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-                  <p className="text-xs text-amber-300">Limite de 12 etapas atingido.</p>
+                  <p className="text-xs text-amber-300">Limite de {MAX_STAGES} etapas atingido.</p>
                 </div>
               )}
               {stages.length === 0 ? (
@@ -586,7 +630,8 @@ export function CrmSettingsPanel({
                 <div className="space-y-2">
                   {stages.map((stage, i) => (
                     <StageRow key={stage.id} stage={stage} index={i} total={stages.length}
-                      clientId={clientId} dc={dc} onRefresh={onRefresh} />
+                      clientId={clientId} dc={dc} onRefresh={onRefresh}
+                      isConversion={stage.id === activePipeline?.conversion_stage_id} />
                   ))}
                 </div>
               )}

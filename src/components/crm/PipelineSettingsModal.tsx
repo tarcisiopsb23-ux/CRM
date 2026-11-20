@@ -202,7 +202,9 @@ export function PipelineSettingsModal({
     ? crmData.stages.filter(s => s.pipeline_id === activePipeline.id).sort((a, b) => a.order - b.order)
     : [];
 
-  const MAX_STAGES = 12;
+  const MAX_STAGES = crmData?.max_stages ?? 12;
+  const MAX_PIPELINES = crmData?.max_pipelines ?? 3;
+  const canAddPipeline = (crmData?.pipelines?.length ?? 0) < MAX_PIPELINES;
   const canAddStage = stages.length < MAX_STAGES;
 
   // ── Criar novo pipeline ──
@@ -287,14 +289,21 @@ export function PipelineSettingsModal({
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-black uppercase tracking-widest text-slate-500">Funis</p>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowNewPipeline(v => !v)}
-                className="h-7 text-xs border-slate-600 text-slate-300 hover:bg-slate-700 gap-1"
-              >
-                <Plus className="h-3 w-3" /> Novo Funil
-              </Button>
+              {canAddPipeline ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setShowNewPipeline(v => !v)}
+                  className="h-7 text-xs border-slate-600 text-slate-300 hover:bg-slate-700 gap-1"
+                >
+                  <Plus className="h-3 w-3" /> Novo Funil
+                </Button>
+              ) : (
+                <span className="flex items-center gap-1.5 text-xs text-amber-400">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  Limite de {MAX_PIPELINES} funis atingido
+                </span>
+              )}
             </div>
 
             {/* Formulário novo funil */}
@@ -385,7 +394,7 @@ export function PipelineSettingsModal({
               {stages.length >= MAX_STAGES && (
                 <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2">
                   <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-                  <p className="text-xs text-amber-300">Limite máximo de 12 etapas atingido. Exclua uma para adicionar outra.</p>
+                  <p className="text-xs text-amber-300">Limite máximo de {MAX_STAGES} etapas atingido. Exclua uma para adicionar outra.</p>
                 </div>
               )}
 

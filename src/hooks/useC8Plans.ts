@@ -6,6 +6,8 @@ export interface C8Plan {
   organization_id: string;
   name: string;
   max_users: number;
+  max_pipelines: number;
+  max_stages: number;
   monthly_value: number;
   billing_cycle: "mensal" | "trimestral" | "semestral" | "anual";
   is_active: boolean;
