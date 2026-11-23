@@ -210,15 +210,28 @@ export function PublicDashboardLoginPage() {
   const handleRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!slug?.trim()) { setError("URL inválida."); return; }
     if (!email.trim()) { setError("Informe o e-mail."); return; }
     setLoading(true);
     try {
-      // Dispara resetPasswordForEmail via Banco A diretamente
+      // Resolve slug pelo e-mail quando não está na URL
+      let effectiveSlug = slug?.trim() ?? "";
+      if (!effectiveSlug) {
+        const { data: rows } = await supabase
+          .from("dashboard_users")
+          .select("client_slug")
+          .eq("real_email", email.trim().toLowerCase())
+          .eq("active", true)
+          .limit(1);
+        effectiveSlug = rows?.[0]?.client_slug ?? "";
+      }
+      if (!effectiveSlug) {
+        // Não revela se o e-mail existe ou não
+        setView("recovery_sent");
+        return;
+      }
       await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-        redirectTo: `${window.location.origin}/${slug}/set-password`,
+        redirectTo: `${window.location.origin}/${effectiveSlug}/set-password`,
       });
-      // Sempre mostra sucesso — não revela existência do e-mail
       setView("recovery_sent");
     } catch {
       setView("recovery_sent");
