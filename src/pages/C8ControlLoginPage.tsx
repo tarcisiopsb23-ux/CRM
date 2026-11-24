@@ -134,18 +134,21 @@ export function C8ControlLoginPage() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-
     try {
-      const { error: resetError } =
-        await supabase.auth.resetPasswordForEmail(recoveryEmail);
-
-      if (resetError) {
-        setError("Erro ao enviar e-mail de recuperação. Tente novamente.");
-      } else {
-        setRecoverySent(true);
+      const fnUrl   = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
+      const res = await fetch(fnUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+        body: JSON.stringify({ email: recoveryEmail.trim().toLowerCase(), ...(slug ? { slug } : {}) }),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if ((data as any).warning) setError((data as any).warning);
       }
+      setRecoverySent(true);
     } catch {
-      setError("Erro ao enviar e-mail de recuperação. Tente novamente.");
+      setRecoverySent(true);
     } finally {
       setLoading(false);
     }
@@ -224,7 +227,7 @@ export function C8ControlLoginPage() {
               <CardHeader>
                 <CardTitle className="text-white">E-mail enviado</CardTitle>
                 <CardDescription className="text-slate-400 text-sm">
-                  Verifique sua caixa de entrada para redefinir sua senha.
+                  Se o e-mail estiver cadastrado, você receberá o link de redefinição.
                 </CardDescription>
               </CardHeader>
               <CardFooter>

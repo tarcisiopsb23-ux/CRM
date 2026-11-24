@@ -55,3 +55,8 @@ verify_jwt = false
 # Valida organization_id internamente via service_role
 [functions.whatsapp-template-service]
 verify_jwt = false
+
+# c8-forgot-password: endpoint público para recuperação de senha do C8 Control
+# Chamado sem JWT (pré-autenticação); rate-limiting e geração do link são feitos internamente
+[functions.c8-forgot-password]
+verify_jwt = false

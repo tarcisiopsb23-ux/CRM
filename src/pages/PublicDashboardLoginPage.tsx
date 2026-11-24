@@ -15,8 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Activity, Lock, Mail, Loader2, ArrowLeft, AlertCircle } from "lucide-react";
-import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
 import type { ClientAuth } from "@/contexts/ClientAuthContext";
 import type { DynamicUser } from "@/hooks/useDynamicAuth";
 
@@ -199,12 +197,25 @@ export function PublicDashboardLoginPage() {
     if (!email.trim()) { setError("Informe o e-mail."); return; }
     setLoading(true);
     try {
-      // Dispara resetPasswordForEmail via Banco A diretamente
-      await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-        redirectTo: `${window.location.origin}/public/dashboard/${slug}/set-password`,
+      const fnUrl   = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
+      const res = await fetch(fnUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), slug: slug.trim() }),
       });
-      // Sempre mostra sucesso — não revela existência do e-mail
-      setView("recovery_sent");
+      if (res.status === 400) {
+        const data = await res.json().catch(() => ({}));
+        setError((data as any).error ?? "E-mail inválido.");
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if ((data as any).warning) setError((data as any).warning);
+        setView("recovery_sent");
+      } else {
+        setView("recovery_sent");
+      }
     } catch {
       setView("recovery_sent");
     } finally {
