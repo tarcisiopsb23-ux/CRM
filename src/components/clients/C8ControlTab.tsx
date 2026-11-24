@@ -384,12 +384,35 @@ export function C8ControlTab({ clientId, clientName, organizationId, c8ControlEn
     if (!resetTarget?.email) return;
     setIsResetting(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(resetTarget.email);
-      if (error) throw error;
-      toast.success(`Link de redefinição enviado para ${resetTarget.email}`);
+      const fnUrl   = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
+      const { data: { session } } = await supabase.auth.getSession();
+      const accessToken = session?.access_token ?? "";
+      // clientId is a UUID (clients.id), not a slug — omit slug and let EF resolve by email
+      const res = await fetch(fnUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ email: resetTarget.email.trim().toLowerCase() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error("Erro ao enviar link de redefinição.");
+        return;
+      }
+      if ((data as any).sent === 0) {
+        toast.error("Nenhum usuário ativo encontrado para esse e-mail.");
+      } else {
+        toast.success(`Link de redefinição enviado para ${resetTarget.email}`);
+      }
+      if ((data as any).warning) toast.warning((data as any).warning);
       setResetTarget(null);
-    } catch { toast.error("Erro ao enviar e-mail de redefinição."); }
-    finally { setIsResetting(false); }
+    } catch {
+      toast.error("Erro ao enviar e-mail de redefinição.");
+    } finally {
+      setIsResetting(false);
+    }
   };
 
   if (planLoading || usersLoading) {

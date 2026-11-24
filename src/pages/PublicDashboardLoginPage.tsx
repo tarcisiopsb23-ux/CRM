@@ -15,8 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Activity, Lock, Mail, Loader2, ArrowLeft, AlertCircle } from "lucide-react";
-import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
 import type { ClientAuth } from "@/contexts/ClientAuthContext";
 import type { DynamicUser } from "@/hooks/useDynamicAuth";
 
@@ -213,26 +211,25 @@ export function PublicDashboardLoginPage() {
     if (!email.trim()) { setError("Informe o e-mail."); return; }
     setLoading(true);
     try {
-      // Resolve slug pelo e-mail quando não está na URL
-      let effectiveSlug = slug?.trim() ?? "";
-      if (!effectiveSlug) {
-        const { data: rows } = await supabase
-          .from("dashboard_users")
-          .select("client_slug")
-          .eq("real_email", email.trim().toLowerCase())
-          .eq("active", true)
-          .limit(1);
-        effectiveSlug = rows?.[0]?.client_slug ?? "";
-      }
-      if (!effectiveSlug) {
-        // Não revela se o e-mail existe ou não
-        setView("recovery_sent");
+      const fnUrl  = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
+      const res = await fetch(fnUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), ...(slug ? { slug } : {}) }),
+      });
+      if (res.status === 400) {
+        const data = await res.json().catch(() => ({}));
+        setError((data as any).error ?? "E-mail inválido.");
         return;
       }
-      await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-        redirectTo: `${window.location.origin}/${effectiveSlug}/set-password`,
-      });
-      setView("recovery_sent");
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if ((data as any).warning) setError((data as any).warning);
+        setView("recovery_sent");
+      } else {
+        setView("recovery_sent"); // Always show success to avoid enumeration
+      }
     } catch {
       setView("recovery_sent");
     } finally {

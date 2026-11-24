@@ -20,7 +20,8 @@ export const supabase = createClient(
       storageKey: 'maestr-ia-auth-session',
       storage: window.sessionStorage, // Usar sessionStorage para limpar ao fechar a aba
       autoRefreshToken: true,
-      detectSessionInUrl: true
+      detectSessionInUrl: true,
+      flowType: "pkce",
     }
   }
 );

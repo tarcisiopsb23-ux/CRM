@@ -53,6 +53,7 @@ import { PublicDashboardLayout }    from "@/pages/public-dashboard/PublicDashboa
 import { PublicDashboardLoginPage } from "@/pages/PublicDashboardLoginPage";
 import { RedirectPage }             from "@/pages/public-dashboard/RedirectPage";
 import { SetPasswordPage as DashboardSetPasswordPage } from "@/pages/public-dashboard/SetPasswordPage";
+const RecoverySetPasswordPage = lazy(() => import("@/pages/public-dashboard/RecoverySetPasswordPage").then(m => ({ default: m.RecoverySetPasswordPage })));
 import { GoogleCalendarCallbackPage } from "@/pages/public-dashboard/GoogleCalendarCallbackPage";
 import BookingPage from "@/pages/BookingPage";
 import { OAuthCallbackPage } from "@/pages/OAuthCallbackPage";
@@ -270,6 +271,7 @@ export default function App() {
                   <Route path="/login"               element={<PublicDashboardLoginPage />} />
                   <Route path="/:slug/login"         element={<PublicDashboardLoginPage />} />
                   <Route path="/:slug/set-password"  element={<DashboardSetPasswordPage />} />
+                  <Route path="/redefine-password"   element={<Suspense fallback={<PageLoader />}><RecoverySetPasswordPage /></Suspense>} />
 
                   {/* ── Maestr.IA — Rotas públicas sem autenticação ── */}
                   <Route path="/booking/:slug"                   element={<BookingPage />} />

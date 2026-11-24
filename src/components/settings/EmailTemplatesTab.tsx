@@ -24,8 +24,11 @@ export function EmailTemplatesTab() {
 
   // Seed automático na primeira visita
   useEffect(() => {
-    if (!isLoading && !seeded && organizationId && templates.length === 0) {
-      setSeeded(true);
+    if (isLoading || seeded || !organizationId) return;
+    setSeeded(true);
+    const existingSlugs = new Set(templates.map(t => t.slug));
+    const missingSlugs  = DEFAULT_TEMPLATES.filter(t => !existingSlugs.has(t.slug));
+    if (missingSlugs.length > 0 || templates.length === 0) {
       seedDefaults.mutate();
     }
   }, [isLoading, seeded, organizationId, templates.length]); // eslint-disable-line react-hooks/exhaustive-deps
