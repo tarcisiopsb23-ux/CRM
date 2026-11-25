@@ -68,10 +68,33 @@ export function RecoverySetPasswordPage() {
     document.documentElement.classList.add("dark");
   }, []);
 
-  // Inicializa sessão
+  // Inicializa sessão — suporta tanto hash fragment (implicit) quanto code (PKCE)
   useEffect(() => {
     const initSession = async () => {
       try {
+        // Tenta pegar token do hash fragment (#access_token=...&refresh_token=...)
+        const hash = window.location.hash;
+        if (hash && hash.includes("access_token")) {
+          const hashParams = new URLSearchParams(hash.replace(/^#/, ""));
+          const accessToken  = hashParams.get("access_token");
+          const refreshToken = hashParams.get("refresh_token") ?? undefined;
+          if (accessToken) {
+            const { error: sessErr } = await supabase.auth.setSession({
+              access_token:  accessToken,
+              refresh_token: refreshToken ?? "",
+            });
+            if (sessErr) {
+              setPageState(sessErr.message?.toLowerCase().includes("expired") ? "expired" : "invalid_link");
+              return;
+            }
+            // Limpa o hash da URL sem recarregar
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            setPageState("ready");
+            return;
+          }
+        }
+
+        // Fallback: tenta code PKCE na query string
         if (code) {
           const { error: exchErr } = await supabase.auth.exchangeCodeForSession(window.location.href);
           if (exchErr) {
