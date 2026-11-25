@@ -271,7 +271,7 @@ export default function App() {
                   <Route path="/login"               element={<PublicDashboardLoginPage />} />
                   <Route path="/:slug/login"         element={<PublicDashboardLoginPage />} />
                   <Route path="/:slug/set-password"  element={<DashboardSetPasswordPage />} />
-                  <Route path="/redefine-password"   element={<Suspense fallback={<PageLoader />}><RecoverySetPasswordPage /></Suspense>} />
+                  <Route path="/redefine-senha"   element={<Suspense fallback={<PageLoader />}><RecoverySetPasswordPage /></Suspense>} />
 
                   {/* ── Maestr.IA — Rotas públicas sem autenticação ── */}
                   <Route path="/booking/:slug"                   element={<BookingPage />} />
