@@ -80,7 +80,7 @@ export function PublicDashboardLoginPage() {
         if (parsed?.authenticated && parsed?.session?.access_token) {
           const exp = parsed.session.expires_at;
           if (!exp || Date.now() / 1000 < exp) {
-            navigate(`/public/dashboard/${slug}`, { replace: true });
+            navigate(`/${slug}`, { replace: true });
           }
         }
       } catch { /* sessão inválida, segue para login */ }
@@ -91,18 +91,15 @@ export function PublicDashboardLoginPage() {
     e.preventDefault();
     setError(null);
 
-    if (!slug?.trim()) {
-      setError("URL inválida.");
-      return;
-    }
+    const effectiveSlug = slug?.trim() ?? "";
 
-    if (!checkRateLimit(slug)) {
+    if (effectiveSlug && !checkRateLimit(effectiveSlug)) {
       setError("Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.");
       return;
     }
 
     setLoading(true);
-    incrementRateLimit(slug);
+    if (effectiveSlug) incrementRateLimit(effectiveSlug);
 
     try {
       // ── Autenticação via Edge Function ──────────────────────────────────────
@@ -116,7 +113,11 @@ export function PublicDashboardLoginPage() {
           "apikey":        anonKey,
           "Authorization": `Bearer ${anonKey}`,
         },
-        body: JSON.stringify({ slug: slug.trim(), email: email.trim().toLowerCase(), password }),
+        body: JSON.stringify({
+          ...(effectiveSlug ? { slug: effectiveSlug } : {}),
+          email: email.trim().toLowerCase(),
+          password,
+        }),
       });
 
       const data = await resp.json();
@@ -140,7 +141,15 @@ export function PublicDashboardLoginPage() {
         return;
       }
 
-      resetRateLimit(slug);
+      resetRateLimit(effectiveSlug);
+
+      // Slug resolvido: usa o da URL ou o retornado pela EF (login sem slug)
+      const resolvedSlug = effectiveSlug || (data.slug as string) || "";
+
+      if (!resolvedSlug) {
+        setError("Não foi possível identificar o cliente. Tente acessar pelo link direto.");
+        return;
+      }
 
       const dynamicUser: DynamicUser = {
         id:        bankAUser.id,
@@ -171,18 +180,18 @@ export function PublicDashboardLoginPage() {
         session: session,
       };
 
-      sessionStorage.setItem(`client_auth_v2_${slug}`, JSON.stringify(auth));
-      localStorage.removeItem(`client_auth_${slug}`);
+      sessionStorage.setItem(`client_auth_v2_${resolvedSlug}`, JSON.stringify(auth));
+      localStorage.removeItem(`client_auth_${resolvedSlug}`);
 
       // Verifica force_password_change (definido pela edge function nos user_metadata)
       if (data.force_password_change) {
         const withFlag = { ...auth, force_password_change: true };
-        sessionStorage.setItem(`client_auth_v2_${slug}`, JSON.stringify(withFlag));
-        navigate(`/public/dashboard/${slug}/set-password`, { replace: true });
+        sessionStorage.setItem(`client_auth_v2_${resolvedSlug}`, JSON.stringify(withFlag));
+        navigate(`/${resolvedSlug}/set-password`, { replace: true });
         return;
       }
 
-      navigate(`/public/dashboard/${slug}`, { replace: true });
+      navigate(`/${resolvedSlug}`, { replace: true });
     } catch (err) {
       setError("Erro ao conectar. Tente novamente.");
     } finally {
@@ -193,16 +202,15 @@ export function PublicDashboardLoginPage() {
   const handleRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!slug?.trim()) { setError("URL inválida."); return; }
     if (!email.trim()) { setError("Informe o e-mail."); return; }
     setLoading(true);
     try {
-      const fnUrl   = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
+      const fnUrl  = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
       const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
       const res = await fetch(fnUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${anonKey}` },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), slug: slug.trim() }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), ...(slug ? { slug } : {}) }),
       });
       if (res.status === 400) {
         const data = await res.json().catch(() => ({}));
@@ -214,7 +222,7 @@ export function PublicDashboardLoginPage() {
         if ((data as any).warning) setError((data as any).warning);
         setView("recovery_sent");
       } else {
-        setView("recovery_sent");
+        setView("recovery_sent"); // Always show success to avoid enumeration
       }
     } catch {
       setView("recovery_sent");
