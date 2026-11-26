@@ -91,12 +91,6 @@ export function PublicDashboardLoginPage() {
     e.preventDefault();
     setError(null);
 
-    // Quando não há slug na URL (login geral), a EF resolve o slug pelo e-mail
-    if (slug && !slug.trim()) {
-      setError("URL inválida.");
-      return;
-    }
-
     const effectiveSlug = slug?.trim() ?? "";
 
     if (effectiveSlug && !checkRateLimit(effectiveSlug)) {
