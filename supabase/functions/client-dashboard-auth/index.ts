@@ -127,13 +127,24 @@ async function handleRequest(req: Request): Promise<Response> {
   const loginKey   = `${emailNorm}::${slugNorm}`;
   const emailLocal = emailNorm.split("@")[0]; // "cantinhodochurrascoto" de "cantinhodochurrascoto@gmail.com"
 
-  // Formatos de email interno a tentar (em ordem):
-  //   1. email::slug@c8.internal  — usuários criados pela migration SQL original
-  //   2. emaillocal_slug@c8.internal — usuários criados via admin API (sem :: no email)
+  // Recalcula o e-mail interno com o mesmo algoritmo de crm-manage-user (FNV-1a 32-bit)
   const trySignIn = async (): Promise<{ ok: boolean; session?: Record<string,string>; userId?: string }> => {
+    const raw      = `${emailNorm}::${slugNorm}`;
+    let hash = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      hash ^= raw.charCodeAt(i);
+      hash = (hash * 16777619) >>> 0;
+    }
+    const ehash8   = hash.toString(16).padStart(8, "0");
+    const slugSafe = slugNorm.replace(/[^a-z0-9-]/g, "-").slice(0, 40);
+    const internalEmailV4 = `${slugSafe}.${ehash8}@c8.internal`;
+
+    const emailLocalClean = emailNorm.split("@")[0].replace(/[^a-z0-9]/g, "");
     const formats = [
-      `${loginKey}@c8.internal`,
-      `${emailLocal}_${slugNorm}@c8.internal`,
+      internalEmailV4,                                 // padrão atual v4 (FNV-1a)
+      `${loginKey}@c8.internal`,                       // legado SQL
+      `${emailLocal}_${slugNorm}@c8.internal`,         // legado v1
+      `${emailLocalClean}.${slugNorm}@c8.internal`,    // legado v2/v3
     ];
     for (const fmt of formats) {
       const ctrl  = new AbortController();
@@ -197,6 +208,21 @@ async function handleRequest(req: Request): Promise<Response> {
     return json({ error: "E-mail ou senha inválidos" }, 401);
   }
 
+  // ── Fase 3: verificar metadados do usuário (force_password_change / expiração) ─
+  const { data: authUserData } = await admin.auth.admin.getUserById(signInRes.userId!);
+  const meta = (authUserData?.user?.user_metadata ?? {}) as Record<string, unknown>;
+
+  if (meta.force_password_change && meta.temp_password_expires_at) {
+    const expiresAt = new Date(meta.temp_password_expires_at as string).getTime();
+    if (expiresAt < Date.now()) {
+      await recordFailure();
+      return json({
+        error: "A senha temporária expirou (validade: 72 horas). Solicite uma nova senha ao administrador.",
+        code:  "expired_temp_password",
+      }, 401);
+    }
+  }
+
   // Fire-and-forget: last_seen + rate limit clear
   admin.rpc("update_dashboard_user_last_seen", { p_auth_user_id: signInRes.userId }).then(() => {});
   admin.from("dashboard_login_attempts").delete().eq("rate_key", rateKey).then(() => {});
@@ -222,7 +248,8 @@ async function handleRequest(req: Request): Promise<Response> {
       client_supabase_anon_key: null,
       migration_completed:  duRow.migration_completed  ?? true,
     },
-    slug: slugNorm,
-    mode: "bank_a",
+    slug:                 slugNorm,
+    mode:                 "bank_a",
+    force_password_change: !!meta.force_password_change,
   });
 }

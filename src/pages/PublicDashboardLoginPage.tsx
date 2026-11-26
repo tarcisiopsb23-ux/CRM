@@ -127,6 +127,11 @@ export function PublicDashboardLoginPage() {
         return;
       }
 
+      if (resp.status === 401 && data.code === "expired_temp_password") {
+        setError(data.error ?? "A senha temporária expirou. Solicite uma nova senha ao administrador.");
+        return;
+      }
+
       if (!resp.ok || !data.session) {
         setError(data.error ?? "E-mail ou senha inválidos.");
         return;
