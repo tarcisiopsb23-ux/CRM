@@ -97,6 +97,8 @@ function displayLabel(label: string | null | undefined): string {
     return { ...c, objective, mainResult, resultLabel, cpr, ctr, cpc, cpm, roas, daily };
   }).sort((a, b) => b.spend - a.spend);
 }
+
+export function PerformancePage() {
   const { auth } = useClientAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const dateRange = {
