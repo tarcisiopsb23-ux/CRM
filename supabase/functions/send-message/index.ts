@@ -77,11 +77,13 @@ async function resolveToken(
 ): Promise<string> {
   // Tenta via meta-credential-provider se INTERNAL_SECRET disponível
   const internalSecret = Deno.env.get("INTERNAL_SECRET");
+  console.log("[send-message] INTERNAL_SECRET disponível:", !!internalSecret, "length:", internalSecret?.length ?? 0);
   if (internalSecret) {
     const res = await fetch(`${supabaseUrl}/functions/v1/meta-credential-provider`, {
       method: "POST",
       headers: {
         "Content-Type":      "application/json",
+        "Authorization":     `Bearer ${serviceKey}`,
         "X-Internal-Secret": internalSecret,
       },
       body: JSON.stringify({
@@ -94,6 +96,10 @@ async function resolveToken(
     if (res.ok) {
       const data = await res.json() as { access_token: string };
       if (data.access_token) return data.access_token;
+      console.warn("[send-message] meta-credential-provider retornou sem access_token:", JSON.stringify(data));
+    } else {
+      const errBody = await res.text();
+      console.error("[send-message] meta-credential-provider erro:", res.status, errBody);
     }
   }
 
@@ -117,6 +123,8 @@ async function resolveToken(
       .eq("organization_id", orgId)
       .eq("is_active", true)
       .eq("token_is_set", true)
+      .order("token_last_validated_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
     if (agencyCred?.access_token_encrypted) {
@@ -319,22 +327,63 @@ Deno.serve(async (req) => {
     else if (channel_type === "facebook_dm") {
       if (!conn.facebook_page_id) return json({ error: "page_id não configurado" }, 400);
       graphUrl = `${GRAPH}/${conn.facebook_page_id}/messages`;
-      payload  = {
-        recipient:        { id: recipient_id },
-        message:          { text: content },
-        messaging_type:   "RESPONSE",
+
+      // Monta message block por tipo
+      let messageBlock: Record<string, unknown>;
+      switch (message_type) {
+        case "image":
+        case "audio":
+        case "video":
+        case "document":
+          messageBlock = {
+            attachment: {
+              type:    message_type,
+              payload: content.startsWith("http")
+                ? { url: content, is_reusable: true }
+                : { attachment_id: content },
+            }
+          };
+          break;
+        default: // text
+          messageBlock = { text: content };
+      }
+
+      payload = {
+        recipient:      { id: recipient_id },
+        message:        messageBlock,
+        messaging_type: "RESPONSE",
       };
     }
 
     // ── Instagram DM ─────────────────────────────────────────────────────────
     else if (channel_type === "instagram_dm") {
       if (!conn.instagram_account_id) return json({ error: "instagram_account_id não configurado" }, 400);
-      // graph.instagram.com exige System User Token ou User Token — usa token da agência
-      // O Page Access Token (conexão padrão) não é aceito neste endpoint
-      graphUrl = `${GRAPH_IG}/me/messages`;
-      payload  = {
+      // graph.facebook.com/{ig_account_id}/messages aceita Page Access Token
+      // graph.instagram.com/me/messages requer System User Token — não usar
+      graphUrl = `${GRAPH}/${conn.instagram_account_id}/messages`;
+
+      // Monta message block por tipo
+      let messageBlock: Record<string, unknown>;
+      switch (message_type) {
+        case "image":
+        case "audio":
+        case "video":
+          // Instagram DM suporta image, audio e video via attachment
+          // (document não é suportado nativamente no IG Messaging)
+          messageBlock = {
+            attachment: {
+              type:    message_type,
+              payload: { url: content, is_reusable: true },
+            }
+          };
+          break;
+        default: // text
+          messageBlock = { text: content };
+      }
+
+      payload = {
         recipient: { id: recipient_id },
-        message:   { text: content },
+        message:   messageBlock,
       };
     }
 
@@ -416,6 +465,7 @@ Deno.serve(async (req) => {
     // ── Persiste mensagem enviada no banco ────────────────────────────────────
     if (conversation_id && messageId) {
       const msgTable   = client_id ? "client_channel_messages"  : "omni_messages";
+      const isMedia    = ["image","audio","video","document"].includes(message_type as string);
       const insertData = client_id
         ? {
             client_id,
@@ -426,14 +476,16 @@ Deno.serve(async (req) => {
             sender_type:         "human",
             channel_type,
             message_type,
-            content,
+            content:             isMedia ? null : content,
+            media_url:           isMedia ? content : null,
             delivery_status:     "sent",
           }
         : {
             organization_id,
             conversation_id,
             direction:       "outbound",
-            content,
+            content:         isMedia ? null : content,
+            media_url:       isMedia ? content : null,
             external_id:     messageId,
             sender_type:     "human",
             channel_type,

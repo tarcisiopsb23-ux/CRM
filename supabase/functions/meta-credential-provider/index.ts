@@ -89,19 +89,30 @@ async function resolveToken(
 
   // 1. Token da agência — prioridade máxima
   if (connection.use_agency_token) {
-    const { data: agencyCred } = await adminClient
+    const { data: agencyCred, error: credError } = await adminClient
       .from("organization_meta_credentials")
       .select("access_token_encrypted, token_expires_at")
       .eq("organization_id", connection.organization_id)
       .eq("is_active", true)
       .eq("token_is_set", true)
+      .order("token_last_validated_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
+
+    console.log("[meta-credential-provider] agency query result:", {
+      found: !!agencyCred,
+      has_token: !!agencyCred?.access_token_encrypted,
+      token_len: agencyCred?.access_token_encrypted?.length ?? 0,
+      error: credError?.message ?? null,
+      org_id: connection.organization_id,
+    });
 
     if (!agencyCred?.access_token_encrypted) {
       throw new Error("agency_token_not_configured");
     }
 
     const plainToken = await decrypt(agencyCred.access_token_encrypted, cryptoSecret);
+    console.log("[meta-credential-provider] token decrypted preview:", plainToken.substring(0, 6), "length:", plainToken.length);
     return {
       access_token: plainToken,
       token_type:   "system_user",
@@ -228,6 +239,8 @@ Deno.serve(async (req) => {
         .eq("organization_id", connection.organization_id)
         .eq("is_active", true)
         .eq("token_is_set", true)
+        .order("token_last_validated_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
       if (!agencyCred?.access_token_encrypted) {

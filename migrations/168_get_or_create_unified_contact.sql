@@ -10,6 +10,7 @@
 --   p_display_name     TEXT  — nome para exibição (opcional)
 --   p_username         TEXT  — @username (opcional, útil para instagram)
 --   p_profile_pic_url  TEXT  — URL da foto de perfil (opcional)
+--   p_metadata_extra   JSONB — dados extras ex: { instagram: { follower_count, is_user_follow_business, is_business_follow_user } }
 --
 -- Retorno:
 --   JSONB com contact_id, identity_id, channel_type, display_name, username,
@@ -23,7 +24,8 @@ CREATE OR REPLACE FUNCTION public.get_or_create_unified_contact(
   p_external_user_id TEXT,
   p_display_name     TEXT DEFAULT NULL,
   p_username         TEXT DEFAULT NULL,
-  p_profile_pic_url  TEXT DEFAULT NULL
+  p_profile_pic_url  TEXT DEFAULT NULL,
+  p_metadata_extra   JSONB DEFAULT NULL
 )
 RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -52,7 +54,7 @@ BEGIN
       p_display_name,
       p_username,
       p_profile_pic_url,
-      NULL   -- p_metadata_extra
+      p_metadata_extra
     ) INTO v_result;
 
     RETURN v_result || '{"side":"client"}'::jsonb;
@@ -66,14 +68,14 @@ BEGIN
     p_display_name,
     p_username,
     p_profile_pic_url,
-    NULL   -- p_metadata_extra
+    p_metadata_extra
   ) INTO v_result;
 
   RETURN v_result || '{"side":"agency"}'::jsonb;
 
 END; $$;
 
-GRANT EXECUTE ON FUNCTION public.get_or_create_unified_contact(UUID, TEXT, TEXT, TEXT, TEXT, TEXT)
+GRANT EXECUTE ON FUNCTION public.get_or_create_unified_contact(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB)
   TO authenticated, anon, service_role;
 
 -- ── Version marker ────────────────────────────────────────────────────────────

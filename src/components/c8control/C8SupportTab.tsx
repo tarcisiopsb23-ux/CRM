@@ -674,7 +674,7 @@ function SupportDetailModal({
                 className="inline-flex items-center gap-1.5 text-sm text-violet-600 hover:underline font-medium"
               >
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                {window.location.origin}/public/dashboard/{entry.clients.dashboard_slug}
+                {window.location.origin}/{entry.clients.dashboard_slug}
               </a>
             </div>
           )}

@@ -163,11 +163,18 @@ Deno.serve(async (req) => {
   let resolvedToken: string;
 
   if (use_agency_token) {
-    // Busca token criptografado da agência
+    // Busca token criptografado da agência — usa a organização do usuário autenticado,
+    // não o organization_id do body (que pode ser de um tenant cliente diferente).
+    // Isso garante que o System User Token seja sempre buscado na org da agência.
+    const agencyOrgId = profile?.organization_id as string | undefined;
+    if (!agencyOrgId) {
+      return json({ error: "Não foi possível identificar a organização da agência." }, 400);
+    }
+
     const { data: agencyCred } = await adminClient
       .from("organization_meta_credentials")
       .select("access_token_encrypted")
-      .eq("organization_id", orgId)
+      .eq("organization_id", agencyOrgId)
       .eq("is_active", true)
       .eq("token_is_set", true)
       .maybeSingle();
@@ -203,11 +210,14 @@ Deno.serve(async (req) => {
     if (!connRow) return json({ error: "Conexão não encontrada." }, 404);
 
     if (connRow.use_agency_token) {
-      // Conexão usa token da agência — busca de organization_meta_credentials
+      // Conexão usa token da agência — busca pela org do usuário autenticado
+      const agencyOrgId = profile?.organization_id as string | undefined;
+      const credOrgId   = agencyOrgId ?? orgId;
+
       const { data: agencyCred } = await adminClient
         .from("organization_meta_credentials")
         .select("access_token_encrypted")
-        .eq("organization_id", orgId)
+        .eq("organization_id", credOrgId)
         .eq("is_active", true)
         .eq("token_is_set", true)
         .maybeSingle();

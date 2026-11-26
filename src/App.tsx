@@ -115,6 +115,7 @@ const ContentDeliverablesClientPage = lazy(() => import("@/pages/public-dashboar
 // ── Maestr.IA pages (lazy) ────────────────────────────────────────────────────
 const DashboardGeralPage    = lazy(() => import("@/pages/public-dashboard/DashboardGeralPage").then(m => ({ default: m.DashboardGeralPage })));
 const PerformancePage       = lazy(() => import("@/pages/public-dashboard/PerformancePage").then(m => ({ default: m.PerformancePage })));
+const PerformanceOrganicoPage = lazy(() => import("@/pages/public-dashboard/PerformanceOrganicoPage").then(m => ({ default: m.PerformanceOrganicoPage })));
 const AtendimentoPage       = lazy(() => import("@/pages/public-dashboard/AtendimentoPage").then(m => ({ default: m.AtendimentoPage })));
 const PromocoesPage         = lazy(() => import("@/pages/public-dashboard/PromocoesPage").then(m => ({ default: m.PromocoesPage })));
 const SugestoesPage         = lazy(() => import("@/pages/public-dashboard/SugestoesPage").then(m => ({ default: m.SugestoesPage })));
@@ -288,6 +289,7 @@ export default function App() {
                   <Route path="/:slug" element={<PublicDashboardLayout />}>
                     <Route index element={<Suspense fallback={<PageLoader />}><DashboardGeralPage /></Suspense>} />
                     <Route path="performance"   element={<Suspense fallback={<PageLoader />}><PerformancePage /></Suspense>} />
+                    <Route path="performance-organico" element={<Suspense fallback={<PageLoader />}><PerformanceOrganicoPage /></Suspense>} />
                     <Route path="atendimento"   element={<Suspense fallback={<PageLoader />}><AtendimentoPage /></Suspense>} />
                     <Route path="agenda"        element={<Suspense fallback={<PageLoader />}><AgendaMainPage /></Suspense>} />
                     <Route path="promocoes"     element={<Suspense fallback={<PageLoader />}><PromocoesPage /></Suspense>} />

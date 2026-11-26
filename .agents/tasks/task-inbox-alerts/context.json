@@ -1,0 +1,23 @@
+{
+  "project_type": "Vite + React + TypeScript SPA, single workspace",
+  "language": "TypeScript / TSX",
+  "build_system": "Vite — no build step needed during dev; TypeScript check via npx tsc",
+  "test_framework": "No test framework exercised by these changes (existing tests in __tests__ use vitest but do not cover inbox pages)",
+  "build_command": "npx tsc --noEmit -p tsconfig.app.json",
+  "test_command": "npx tsc --noEmit -p tsconfig.app.json 2>&1",
+  "verification_instructions": "1. Run `cd 'c:\\automacoes\\C8 Control' && npx tsc --noEmit -p tsconfig.app.json` — must have zero errors (pre-existing ClauseEditor.tsx error is acceptable). 2. Verify dev server on http://localhost:8081 shows no console errors for the modified pages.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Repo is at c:\\automacoes\\C8 Control. Dev server runs on localhost:8081. Always use absolute paths. Never push to git.",
+  "contribution_requirements": "No AGENTS.md found. Follow existing code style: functional components, tailwind className strings, supabase from @/lib/supabase, shadcn/ui components.",
+  "key_patterns": "1. Hooks in src/hooks/use*.ts; 2. Page components in src/pages/public-dashboard/*.tsx; 3. Auth via useClientAuth() — auth.id=clientId, auth.user.id=userId, auth.user.full_name, auth.user.email, auth.user.avatar_url; 4. Supabase Realtime channels named descriptively with client/conversation id suffix; 5. folderToInboxFilters() maps InboxFolder→InboxFilters; 6. LeftColumnProps has unassignedCount (to be replaced by folderCounts); 7. All shadcn/ui components in @/components/ui/*",
+  "relevant_files": [
+    "src/pages/public-dashboard/OmnichannelInboxPage.tsx",
+    "src/pages/public-dashboard/PublicDashboardHeader.tsx",
+    "src/pages/public-dashboard/PublicDashboardLayout.tsx",
+    "src/hooks/useOmnichannelInbox.ts",
+    "src/hooks/useDynamicAuth.ts",
+    "src/contexts/ClientAuthContext.tsx",
+    "src/lib/supabase.ts"
+  ],
+  "directory_structure": "src/hooks/ — all hooks; src/pages/public-dashboard/ — all dashboard pages + header + layout + sidebar; src/components/ui/ — shadcn/ui primitives; src/contexts/ — React contexts; src/lib/ — supabase client and utils"
+}

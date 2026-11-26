@@ -53,6 +53,7 @@ async function resolveToken(
     method:  "POST",
     headers: {
       "Content-Type":      "application/json",
+      "Authorization":     `Bearer ${serviceKey}`,
       "X-Internal-Secret": internalSecret,
     },
     body: JSON.stringify({

@@ -1,0 +1,27 @@
+{
+  "project_type": "Supabase-backed SaaS — Banco A (CRM, org database) + Banco B (per-client provisioned DB) + React/Vite CRM frontend + Deno Edge Functions",
+  "language": "TypeScript (Edge Functions: Deno), TypeScript/TSX (React frontend)",
+  "build_system": "Vite (CRM: c:\\automacoes\\CRM), no frontend build in C8 Control source (EFs deployed via supabase CLI)",
+  "test_framework": "Vitest (CRM, run via `npm run test` or `npx vitest`). No test runner for Edge Functions.",
+  "build_command": "cd 'c:\\automacoes\\CRM' && npm run build",
+  "test_command": "cd 'c:\\automacoes\\CRM' && npx vitest run",
+  "verification_instructions": "1. Run `npx vitest run` in c:\\automacoes\\CRM for unit tests. 2. TypeScript compile: `npx tsc --noEmit` from CRM root. 3. Edge functions: deploy to Supabase project owwaulaenabbdalycusx via `supabase functions deploy <name>` — not automated in CI.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Supabase project ID: owwaulaenabbdalycusx. EFs use Deno and import via esm.sh (e.g., https://esm.sh/@supabase/supabase-js@2). NÃO modificar arquivos em c:\\automacoes\\CRM\\supabase\\migrations\\*. NÃO modificar c:\\automacoes\\CRM\\src\\pages\\C8ControlPage.tsx.",
+  "contribution_requirements": "Every DDL change to Banco B tables must also update migrations/bank_b_full_schema.sql AND the inline BANK_B_FULL_SCHEMA variable in supabase/functions/provision-client-db/index.ts. All bank_b_full_schema.sql changes must increment schema_migrations version. Migrations 174 and 175 target Banco A (organization database) and go in c:\\automacoes\\C8 Control\\migrations\\.",
+  "key_patterns": "Migrations in c:\\automacoes\\C8 Control\\migrations\\ use idempotent DDL (DO $$ ... IF NOT EXISTS ... END $$) and register in schema_migrations with ON CONFLICT DO NOTHING. Edge Functions: Deno.serve handler, createClient from esm.sh, corsHeaders boilerplate. triggerSync in useHubPerformance.ts currently calls n8n webhook; the new EF trigger-ads-sync provides a direct Supabase path. The PeriodDropdown component is in PublicDashboardHeader.tsx (not PerformancePage.tsx). campaign_data unique constraint history: multiple revisions — currently uses partial indexes campaign_data_unique_idx and campaign_data_unique_name_idx (see migration 00173 in supabase/migrations). The task requests a named UNIQUE CONSTRAINT (not index) called campaign_data_unique_per_day on (client_id, date, platform, campaign_id) for the upsert ON CONFLICT clause.",
+  "relevant_files": [
+    "c:\\automacoes\\C8 Control\\migrations\\173_fix_handle_new_user_c8_clients.sql",
+    "c:\\automacoes\\C8 Control\\supabase\\functions\\get-ads-metrics\\index.ts",
+    "c:\\automacoes\\C8 Control\\supabase\\functions\\meta-credential-provider\\index.ts",
+    "c:\\automacoes\\C8 Control\\supabase\\migrations\\00050_hub_performance_schema.sql",
+    "c:\\automacoes\\C8 Control\\supabase\\migrations\\00133_client_integrations_sync_status.sql",
+    "c:\\automacoes\\C8 Control\\supabase\\migrations\\00172_add_campaign_objective_metrics.sql",
+    "c:\\automacoes\\C8 Control\\supabase\\migrations\\00188_add_no_data_to_sync_status.sql",
+    "c:\\automacoes\\CRM\\src\\hooks\\useHubPerformance.ts",
+    "c:\\automacoes\\CRM\\src\\components\\c8control\\C8AdIntegrationsTab.tsx",
+    "c:\\automacoes\\CRM\\src\\pages\\public-dashboard\\PublicDashboardHeader.tsx",
+    "c:\\automacoes\\CRM\\src\\pages\\public-dashboard\\PerformancePage.tsx"
+  ],
+  "directory_structure": "c:\\automacoes\\C8 Control\\migrations\\ — Banco A (org DB) sequential migrations 001..173; c:\\automacoes\\C8 Control\\supabase\\migrations\\ — also Banco A migrations with 00050..00223 numbering; c:\\automacoes\\C8 Control\\supabase\\functions\\ — Deno Edge Functions; c:\\automacoes\\CRM\\src\\ — React/Vite CRM frontend (components, hooks, pages); c:\\automacoes\\CRM\\migrations\\ — bank_b_full_schema.sql and bank_b_add_*.sql files"
+}

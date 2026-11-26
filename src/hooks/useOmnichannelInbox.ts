@@ -27,6 +27,10 @@ export interface InboxFilters {
   channel?: "whatsapp" | "instagram_dm" | "facebook_dm" | "instagram_comment" | "facebook_comment" | null;
   status?: "open" | "bot_active" | "waiting_human" | "human_active" | "resolved" | "closed" | null;
   assignedToMe?: boolean;
+  urgentOnly?: boolean;   // filtra comentários negativos (instagram_comment / facebook_comment)
+  finalized?: boolean;    // filtra status IN (resolved, closed)
+  unassigned?: boolean;   // filtra assigned_agent_id IS NULL e status ativo
+  botActive?: boolean;    // filtra bot_active = true e status ativo
   search?: string;
 }
 
@@ -129,6 +133,23 @@ function getSessionToken(slug: string): string {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapConversation(row: any): Conversation {
   const contact = row.contact ?? {};
+  // last_msg vem como array (limitado a 1) da subquery
+  const lastMsgArr = Array.isArray(row.last_msg) ? row.last_msg : [];
+  const lastMsg = lastMsgArr[0] ?? null;
+  let preview: string | null = null;
+  if (lastMsg) {
+    if (lastMsg.content) {
+      preview = lastMsg.content;
+    } else if (lastMsg.message_type === "image") {
+      preview = "🖼 Imagem";
+    } else if (lastMsg.message_type === "audio") {
+      preview = "🎵 Áudio";
+    } else if (lastMsg.message_type === "document") {
+      preview = "📄 Documento";
+    } else {
+      preview = "—";
+    }
+  }
   return {
     id: row.id,
     client_id: row.client_id,
@@ -144,7 +165,7 @@ function mapConversation(row: any): Conversation {
     contact_name: contact.display_name ?? null,
     contact_phone: contact.phone ?? null,
     contact_avatar: contact.metadata?.avatar_url ?? null,
-    last_message_preview: null, // preenchido em busca separada quando necessário
+    last_message_preview: preview,
     unread_count: 0,
   };
 }
@@ -208,10 +229,13 @@ export function useOmnichannelInbox(): UseOmnichannelInboxReturn {
           last_message_at,
           contact:client_channel_contacts!client_channel_conversations_contact_id_fkey(
             display_name, phone, metadata
-          )
+          ),
+          last_msg:client_channel_messages(content, message_type, direction, created_at)
         `)
         .eq("client_id", clientId)
-        .order("last_message_at", { ascending: false, nullsFirst: false });
+        .order("last_message_at", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false, referencedTable: "last_msg" })
+        .limit(1, { referencedTable: "last_msg" });
 
       if (filters.channel) {
         // Normaliza canal canônico para incluir variantes _dm e _comment
@@ -228,6 +252,22 @@ export function useOmnichannelInbox(): UseOmnichannelInboxReturn {
       }
       if (filters.assignedToMe && userId) {
         query = query.eq("assigned_agent_id", userId);
+      }
+      if (filters.unassigned) {
+        query = query.is("assigned_agent_id", null)
+          .not("status", "in", '("resolved","closed")');
+      }
+      if (filters.botActive) {
+        query = query.eq("bot_active", true)
+          .not("status", "in", '("resolved","closed")');
+      }
+      if (filters.urgentOnly) {
+        // Urgentes = comentários (instagram_comment / facebook_comment) — gerados por interação pública
+        query = query.in("channel_type", ["instagram_comment", "facebook_comment"])
+          .not("status", "in", '("resolved","closed")');
+      }
+      if (filters.finalized) {
+        query = query.in("status", ["resolved", "closed"]);
       }
 
       const { data, error } = await query;

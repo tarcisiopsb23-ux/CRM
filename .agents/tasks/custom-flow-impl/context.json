@@ -1,0 +1,22 @@
+{
+  "project_type": "Vite + React + TypeScript SPA (C8 Control) + Supabase backend + n8n workflows (CRM repo)",
+  "language": "TypeScript (frontend, Deno edge functions), SQL (migrations), JSON (n8n)",
+  "build_system": "Vite (vite build). TypeScript check: npx tsc --noEmit -p tsconfig.app.json from C8 Control root.",
+  "test_framework": "No automated test runner discovered. Verification is TypeScript compile-check + manual review.",
+  "build_command": "npx tsc --noEmit -p \"c:\\automacoes\\C8 Control\\tsconfig.app.json\"",
+  "test_command": "npx tsc --noEmit -p \"c:\\automacoes\\C8 Control\\tsconfig.app.json\"",
+  "verification_instructions": "1. Run `npx tsc --noEmit -p tsconfig.app.json` from C8 Control root — ignore pre-existing ClauseEditor.tsx error, fail on any new error. 2. Validate that migration SQL is valid (idempotent, IF NOT EXISTS/OR REPLACE). 3. Validate Instagram Agent.json is valid JSON (ConvertFrom-Json in PowerShell).",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Two separate workspace repos: 'c:\\automacoes\\C8 Control' (Supabase + frontend) and 'c:\\automacoes\\CRM' (n8n workflows + mirror migrations). Always use absolute paths. Migration 172 goes in C8 Control (last numbered migration is 171). Same migration goes in CRM as 174 (CRM already has 172 and 173 for chatbot_flows/rpc/client_post_comments). Never push — commit locally only.",
+  "contribution_requirements": "bank-b-schema-sync rule: agent_channel_configs is Banco A only — NO changes to bank_b_full_schema.sql or provision-client-db/index.ts. All SQL must be idempotent. Mirror numbered migration to both repos with correct sequence numbers.",
+  "key_patterns": "SQL migrations use CREATE OR REPLACE FUNCTION, ALTER TABLE ... ADD COLUMN IF NOT EXISTS, ON CONFLICT DO NOTHING. Frontend uses ShadCN Switch/Card components, TanStack Query mutations, supabase.rpc() calls. n8n nodes are JSON objects in $.nodes array; connections are in $.connections as {[nodeName]: {main: [[{node, type, index}]]}}. Node names with special chars (accents) appear encoded in connections keys. The IGDM path after 'Bot Ativo? IGDM' is: Buscar Perfil Meta IGDM → Parsear Contato IGDM → Criar Contato Unificado IGDM → Criar Conversa Unificada IGDM → Message Type1 → (Texto/Baixar Audio/Baixar Imagem) → ... → junta_msgs3 → Parsear Info IGDM → Agente_IG_DM → Code in JavaScript → Enviar Resposta IGDM. 'Parsear Info IGDM' already reads from 'Buscar Contexto do Bot IGDM'. 'Buscar Configurações Flow IGDM' exists but is disconnected (empty connections). 'Flow Padrão? IGDM' exists but has empty branches.",
+  "relevant_files": [
+    "c:\\automacoes\\C8 Control\\migrations\\154_agent_channel_configs.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\166_agency_channel_configs.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\157_contact_flow_state.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\167_get_bot_channel_context.sql",
+    "c:\\automacoes\\C8 Control\\src\\pages\\public-dashboard\\ChatbotAgentePage.tsx",
+    "c:\\automacoes\\CRM\\docs\\n8n_workflows\\Instagram Agent.json"
+  ],
+  "directory_structure": "C8 Control: migrations/ (SQL files numbered 154-171), supabase/functions/bot-router/ (router.ts, engine.ts, nodes.ts, types.ts), src/pages/public-dashboard/ (ChatbotAgentePage.tsx and others), src/components/ui/ (ShadCN components). CRM: migrations/ (numbered up to 173 + APPLY_NOW_* files), docs/n8n_workflows/ (Instagram Agent.json and others)."
+}

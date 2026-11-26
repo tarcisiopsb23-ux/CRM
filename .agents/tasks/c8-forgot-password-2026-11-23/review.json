@@ -1,0 +1,11 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "F-1",
+      "file": "c:\\automacoes\\C8 Control\\src\\pages\\C8ControlLoginPage.tsx",
+      "description": "The supabase import was removed by commit 5a0720a, but `supabase` is still used at lines 47 (supabase.rpc), 95 (supabase.auth.signInWithPassword), and 106 (supabase.functions.invoke). This is a new TypeScript compile error not present before this commit. The CRM repo's equivalent file correctly retained the import. Consequence: the entire C8 Control login page fails to build, breaking normal sign-in and password recovery. Fix: add `import { supabase } from \"@/lib/supabase\";` back to the file."
+    }
+  ],
+  "reviewDoc": "c:\\automacoes\\C8 Control\\.agents\\tasks\\c8-forgot-password-2026-11-23\\review.md"
+}

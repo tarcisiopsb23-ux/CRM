@@ -1,0 +1,24 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": 1,
+      "label": "Triple 'Flow Builder' in admin sidebar",
+      "description": "AppSidebar.tsx navItems has three identical entries for /flow-builder. Because module is null the permission filter does not deduplicate them, so all three render as separate sidebar rows. Remove the two duplicate entries.",
+      "severity": "blocking"
+    },
+    {
+      "id": 2,
+      "label": "Silent loss of bot mode on main save",
+      "description": "saveBotMode and saveMutation are independent. Clicking 'Salvar configurações' saves channel configs and bot_active but silently discards any pending bot_mode / bot_mode_per_channel changes. Merge bot mode into saveMutation or clearly separate the save actions in the UI.",
+      "severity": "blocking"
+    },
+    {
+      "id": 3,
+      "label": "agentConfigId null flash",
+      "description": "agentConfigId initializes to null, so 'Configure o agente primeiro' renders on every page load for one frame before the fetch resolves. Guard the null branch with !loaded so the message only appears after data arrival confirms there is no row.",
+      "severity": "minor"
+    }
+  ],
+  "reviewDoc": "c:\\automacoes\\C8 Control\\.agents\\tasks\\flow-builder-review.md"
+}

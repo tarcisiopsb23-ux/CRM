@@ -1444,7 +1444,7 @@ export function DashboardPage() {
                         </span>
                         {client.slug && (
                           <Button variant="ghost" size="icon" className="h-5 w-5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" asChild>
-                            <a href={`/public/dashboard/${client.slug}`} target="_blank" rel="noopener noreferrer">
+                            <a href={`/${client.slug}`} target="_blank" rel="noopener noreferrer">
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           </Button>

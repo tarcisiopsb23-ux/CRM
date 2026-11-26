@@ -1,25 +1,13 @@
 /**
  * C8ControlDomainRouter
  *
- * Intercepta acessos vindos de c8control.com.br e redireciona para
- * a rota correta do Public Dashboard dentro do React Router.
+ * Lida com acessos vindos de c8control.com.br.
+ * As rotas do cliente já estão mapeadas diretamente em App.tsx como /:slug/*,
+ * portanto não há necessidade de redirecionar para /public/dashboard/.
  *
- * Mapeamento de URLs:
- *
- *   c8control.com.br/cantinho-do-churrasco
- *     → /public/dashboard/cantinho-do-churrasco
- *
- *   c8control.com.br/cantinho-do-churrasco/login
- *     → /public/dashboard/cantinho-do-churrasco/login
- *
- *   c8control.com.br/cantinho-do-churrasco/crm
- *     → /public/dashboard/cantinho-do-churrasco/crm
- *
- *   c8control.com.br  (raiz sem slug)
- *     → página de apresentação do C8 Control (a definir)
- *
- * Funciona para qualquer domínio configurado em C8_CONTROL_HOSTNAMES.
- * Adicione variantes (www, staging) conforme necessário.
+ * Este componente apenas normaliza casos especiais de domínio custom:
+ *   - Raiz sem slug → /login
+ *   - Qualquer rota /public/dashboard/slug → /:slug (compatibilidade retroativa)
  */
 
 import { useEffect } from "react";
@@ -34,34 +22,25 @@ function isC8ControlDomain(): boolean {
 }
 
 export function C8ControlDomainRouter() {
-  const navigate  = useNavigate();
-  const location  = useLocation();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
-    if (!isC8ControlDomain()) return;
-
     const pathname = location.pathname;
 
-    // Já está numa rota /public/dashboard — não redireciona novamente
-    if (pathname.startsWith("/public/dashboard")) return;
-
-    // /login no domínio C8 Control → tela de login geral (detecta slug pelo e-mail)
-    if (pathname === "/login") return;
-
-    // Extrai o slug do primeiro segmento do path
-    // Ex: /cantinho-do-churrasco/login → slug = "cantinho-do-churrasco", rest = "/login"
-    const parts = pathname.replace(/^\//, "").split("/");
-    const slug  = parts[0];
-    const rest  = parts.slice(1).join("/");
-
-    if (!slug) {
-      // Raiz do domínio sem slug — vai para login geral (detecta slug pelo e-mail)
-      navigate("/login", { replace: true });
+    // Rota legada: /public/dashboard/<slug>[/...] → redireciona para /<slug>[/...]
+    if (pathname.startsWith("/public/dashboard/")) {
+      const withoutPrefix = pathname.replace(/^\/public\/dashboard/, "");
+      navigate(withoutPrefix || "/", { replace: true });
       return;
     }
 
-    const target = `/public/dashboard/${slug}${rest ? `/${rest}` : ""}`;
-    navigate(target, { replace: true });
+    if (!isC8ControlDomain()) return;
+
+    // Raiz do domínio custom sem slug → login geral
+    if (pathname === "/" || pathname === "") {
+      navigate("/login", { replace: true });
+    }
   }, [location.pathname, navigate]);
 
   return <Outlet />;
@@ -70,7 +49,6 @@ export function C8ControlDomainRouter() {
 /**
  * Hook para uso em componentes que precisam saber se estão
  * sendo acessados pelo domínio c8control.com.br.
- * Útil para ajustar branding, título da aba etc.
  */
 export function useIsC8ControlDomain(): boolean {
   return isC8ControlDomain();

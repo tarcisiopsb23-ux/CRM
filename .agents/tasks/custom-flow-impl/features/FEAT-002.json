@@ -1,0 +1,29 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Frontend: add custom_flow_enabled toggle to ChatbotAgentePage.tsx. Add field to ChannelConfig interface, add Switch toggle in ChannelTab component (after the 'canal ativo' card, before Identidade), load from remote data, save via upsert_agent_channel_config. Depends on FEAT-001 (the RPC must accept p_custom_flow_enabled). Independent of FEAT-003.",
+  "status": "completed",
+  "steps": [
+    "Read c:\\automacoes\\C8 Control\\src\\pages\\public-dashboard\\ChatbotAgentePage.tsx in full before editing.",
+    "In the ChannelConfig interface (line ~44), add: custom_flow_enabled: boolean;",
+    "In baseDefault (line ~100), add: custom_flow_enabled: false,",
+    "In the ChannelTab component, after the first Card (canal ativo toggle, around line ~321), add a new Card with the custom_flow_enabled toggle using the same pattern as the 'Usar emojis' or 'canal ativo' cards: a rounded-lg border card with flex items-center justify-between. Label 'Flow Personalizado ativo', description 'Verifica keywords do flow ativo para este canal. Se nenhuma keyword bater, usa IA padrão.'. Switch checked={cfg.custom_flow_enabled ?? false} onCheckedChange={v => set('custom_flow_enabled', v)}. Use GitBranch icon (already imported) or Sparkles.",
+    "In the saveMutation (line ~740 area), inside the CHANNELS.map() supabase.rpc('upsert_agent_channel_config', {...}) call, add: p_custom_flow_enabled: configs[ch].custom_flow_enabled,",
+    "In the load() function (line ~665 area), inside the setConfigs() block where remote[ch] is spread, add: custom_flow_enabled: remote[ch].custom_flow_enabled ?? false,",
+    "Run: npx tsc --noEmit -p \"c:\\automacoes\\C8 Control\\tsconfig.app.json\" and fix any new TypeScript errors (ignore pre-existing ClauseEditor.tsx error).",
+    "Commit in C8 Control repo: 'feat: custom_flow_enabled toggle per channel in ChatbotAgentePage'"
+  ],
+  "acceptance_criteria": [
+    "ChannelConfig interface has custom_flow_enabled: boolean",
+    "baseDefault includes custom_flow_enabled: false",
+    "ChannelTab renders a Switch for custom_flow_enabled with label 'Flow Personalizado ativo' and description about keywords",
+    "saveMutation passes p_custom_flow_enabled to upsert_agent_channel_config",
+    "load() reads custom_flow_enabled from remote data with ?? false fallback",
+    "npx tsc --noEmit -p tsconfig.app.json reports zero NEW errors (ClauseEditor.tsx error is pre-existing and can be ignored)"
+  ],
+  "verification": [
+    "Run: npx tsc --noEmit -p \"c:\\automacoes\\C8 Control\\tsconfig.app.json\" — no new errors (pre-existing ClauseEditor.tsx error is acceptable)"
+  ],
+  "blocked_reason": null,
+  "findings": "All 5 changes applied cleanly. TypeScript check passes with only the pre-existing ClauseEditor.tsx error. Committed as 166f57e."
+}

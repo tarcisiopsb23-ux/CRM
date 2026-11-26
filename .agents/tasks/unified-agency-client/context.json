@@ -1,0 +1,29 @@
+{
+  "project_type": "Multi-repo: Supabase Banco A (C8 Control) + CRM frontend (Maestr.IA React/Vite)",
+  "language": "TypeScript (frontend + Edge Functions Deno), SQL (migrations PostgreSQL)",
+  "build_system": "Vite (CRM); Deno (Edge Functions); SQL migrations aplicadas manualmente via Supabase Studio ou CLI",
+  "test_framework": "Nenhum test runner configurado identificado. Verificação via tsc --noEmit para TypeScript e query manual no Supabase Studio para SQL.",
+  "build_command": "cd 'c:\\automacoes\\CRM' && npx tsc --noEmit",
+  "test_command": "cd 'c:\\automacoes\\CRM' && npx tsc --noEmit",
+  "verification_instructions": "1) Para migrations SQL: aplicar no Supabase Studio do Banco A e confirmar via SELECT. 2) Para TypeScript: rodar npx tsc --noEmit no diretório c:\\automacoes\\CRM. 3) Para Edge Functions: deploy via supabase functions deploy e testar via POST.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Windows PowerShell. Dois repositórios: 'c:\\automacoes\\C8 Control' (Supabase Banco A) e 'c:\\automacoes\\CRM' (frontend). NUNCA usar caminhos relativos — sempre absolutos. Banco B (provision-client-db inline schema) NÃO é afetado por nenhuma migration desta tarefa.",
+  "contribution_requirements": "Regra bank-b-schema-sync: toda DDL do Banco B deve refletir em bank_b_full_schema.sql E no schema inline de provision-client-db/index.ts. CONFIRMADO: nenhuma tabela desta tarefa é do Banco B, portanto a regra NÃO se aplica aqui.",
+  "key_patterns": "1) Migrations são numeradas sequencialmente (próxima é 166). 2) Todas as migrations são idempotentes (IF NOT EXISTS, OR REPLACE, ON CONFLICT DO NOTHING). 3) Frontend CRM usa React Query (@tanstack/react-query) + Supabase JS. 4) Hooks do CRM em src/hooks/, páginas em src/pages/maestria/. 5) update_updated_at_column() existe no Banco A (usada por várias migrations). 6) Distinção cliente/agência: client_id IS NOT NULL = cliente C8; client_id IS NULL em meta_connections = conta da agência. 7) agency_channel_configs é tabela do Banco A nova (não existe ainda). 8) RPCs existentes (get_agent_full_context, get_or_create_omni_conversation, etc.) NÃO devem ser removidas — apenas novas adicionadas. 9) omni_channel_type e omni_conv_status são ENUMs (migration 104).",
+  "relevant_files": [
+    "c:\\automacoes\\C8 Control\\migrations\\153_get_agent_full_context.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\159_upsert_client_contact_identity.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\164_upsert_with_profile_pic.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\150_get_or_create_omni_conversation.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\151_get_or_create_agency_conversation.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\141_omni_contacts_unified.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\104_omnichannel_agency.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\117_meta_connections_add_client_id.sql",
+    "c:\\automacoes\\C8 Control\\supabase\\functions\\omni-conversation\\index.ts",
+    "c:\\automacoes\\C8 Control\\supabase\\functions\\send-message\\index.ts",
+    "c:\\automacoes\\CRM\\src\\pages\\maestria\\BotConfigPage.tsx",
+    "c:\\automacoes\\CRM\\src\\hooks\\useMaestriaAgentConfig.ts",
+    "c:\\automacoes\\CRM\\src\\hooks\\useMetaConnections.ts"
+  ],
+  "directory_structure": "c:\\automacoes\\C8 Control\\migrations\\ — todas as migrations SQL (próxima: 166). c:\\automacoes\\C8 Control\\supabase\\functions\\ — Edge Functions Deno. c:\\automacoes\\CRM\\src\\hooks\\ — React hooks. c:\\automacoes\\CRM\\src\\pages\\maestria\\ — páginas do Maestr.IA. c:\\automacoes\\C8 Control\\.agents\\tasks\\ — artefatos de planejamento."
+}

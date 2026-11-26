@@ -209,13 +209,19 @@ async function handleRequest(req: Request): Promise<Response> {
   }
 
   // ── Fase 3: verificar metadados do usuário (force_password_change / expiração) ─
-  const { data: authUserData } = await admin.auth.admin.getUserById(signInRes.userId!);
+  const { data: authUserData, error: authUserErr } = await admin.auth.admin.getUserById(signInRes.userId!);
+  if (authUserErr) {
+    console.warn("[auth] getUserById error:", authUserErr.message);
+  }
   const meta = (authUserData?.user?.user_metadata ?? {}) as Record<string, unknown>;
 
   if (meta.force_password_change && meta.temp_password_expires_at) {
     const expiresAt = new Date(meta.temp_password_expires_at as string).getTime();
-    if (expiresAt < Date.now()) {
-      await recordFailure();
+    if (Number.isNaN(expiresAt)) {
+      console.warn("[auth] temp_password_expires_at inválido:", meta.temp_password_expires_at);
+    } else if (expiresAt < Date.now()) {
+      // Senha expirada — credenciais eram válidas, não é tentativa inválida;
+      // não incrementar rate-limit para não bloquear usuário legítimo.
       return json({
         error: "A senha temporária expirou (validade: 72 horas). Solicite uma nova senha ao administrador.",
         code:  "expired_temp_password",

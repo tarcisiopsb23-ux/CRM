@@ -1,0 +1,21 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Migrations SQL: (1) UNIQUE constraint idempotente em campaign_data (174_campaign_data_unique.sql) e (2) RPC upsert_campaign_data_batch que faz INSERT...ON CONFLICT DO UPDATE e retorna contadores (175_upsert_campaign_data_batch.sql). Ambas vão em c:\\automacoes\\C8 Control\\migrations\\ e registram em schema_migrations.",
+  "status": "pending",
+  "steps": [
+    "Criar c:\\automacoes\\C8 Control\\migrations\\174_campaign_data_unique.sql. O arquivo deve: (a) em bloco DO $$ ... END $$ idempotente, remover duplicatas mantendo a linha com maior created_at para cada (client_id, date, platform, campaign_id) usando DELETE FROM campaign_data WHERE id NOT IN (SELECT DISTINCT ON (...) id ...); (b) ainda no bloco DO $$, criar a constraint UNIQUE 'campaign_data_unique_per_day' ON campaign_data(client_id, date, platform, campaign_id) somente se não existir — usar IF NOT EXISTS via pg_constraint check; (c) fora do bloco, registrar INSERT INTO public.schema_migrations (version) VALUES ('174_campaign_data_unique') ON CONFLICT (version) DO NOTHING.",
+    "Criar c:\\automacoes\\C8 Control\\migrations\\175_upsert_campaign_data_batch.sql. O arquivo deve: (a) CREATE OR REPLACE FUNCTION public.upsert_campaign_data_batch(p_records JSONB) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public; (b) iterar jsonb_array_elements(p_records) e para cada elemento fazer INSERT INTO campaign_data (id, client_id, organization_id, date, platform, campaign_id, campaign_name, spend, impressions, reach, clicks, leads, sales, revenue, objective, objective_metric_label, objective_metric_value, updated_at) VALUES (...) ON CONFLICT (client_id, date, platform, campaign_id) DO UPDATE SET spend=EXCLUDED.spend, impressions=EXCLUDED.impressions, reach=EXCLUDED.reach, clicks=EXCLUDED.clicks, leads=EXCLUDED.leads, sales=EXCLUDED.sales, revenue=EXCLUDED.revenue, objective=COALESCE(EXCLUDED.objective, campaign_data.objective), objective_metric_label=COALESCE(EXCLUDED.objective_metric_label, campaign_data.objective_metric_label), objective_metric_value=EXCLUDED.objective_metric_value, updated_at=now(); (c) contar inserted (xmax='0') e updated (xmax<>'0') via GET DIAGNOSTICS; retornar jsonb_build_object('inserted', v_inserted, 'updated', v_updated, 'total', v_total); (d) GRANT EXECUTE ON FUNCTION public.upsert_campaign_data_batch(JSONB) TO service_role; (e) registrar version '175_upsert_campaign_data_batch'."
+  ],
+  "acceptance_criteria": [
+    "migration 174 é idempotente: pode ser executada duas vezes sem erro (a constraint não é recriada se já existir)",
+    "migration 175 cria a função upsert_campaign_data_batch disponível para service_role",
+    "ambos os arquivos existem em c:\\automacoes\\C8 Control\\migrations\\"
+  ],
+  "verification": [
+    "Verificar existência dos arquivos: `Test-Path 'c:\\automacoes\\C8 Control\\migrations\\174_campaign_data_unique.sql'` e `Test-Path 'c:\\automacoes\\C8 Control\\migrations\\175_upsert_campaign_data_batch.sql'`",
+    "Revisão manual do SQL para confirmar idempotência (blocos DO $$, IF NOT EXISTS, ON CONFLICT DO NOTHING)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

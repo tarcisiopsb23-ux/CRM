@@ -6,7 +6,9 @@
 -- Parâmetros:
 --   p_connection_id  UUID     — ID da meta_connections
 --   p_channel_type   TEXT     — 'whatsapp' | 'instagram' | 'facebook'
---   p_contact_id     UUID     — ID do contato (retornado por get_or_create_unified_contact)
+--   p_contact_id     UUID     — ID do contato retornado por get_or_create_unified_contact
+--                               Lado cliente: contact_id de client_channel_contacts
+--                               Lado agência: contact_id de omni_contacts
 --   p_bot_active     BOOLEAN  — define bot_active na criação (padrão true)
 --
 -- Retorno:
@@ -57,16 +59,37 @@ BEGIN
       ELSE p_channel_type  -- 'whatsapp' já é igual
     END;
 
-    -- Busca conversa ativa existente
+    -- Busca conversa ativa existente por contact_id (FK para client_channel_contacts)
+    -- O hook useOmnichannelInbox usa este campo para o join e exibição na lista
     SELECT id, status, assigned_agent_id
       INTO v_conv_id, v_status, v_assigned
     FROM public.client_channel_conversations
-    WHERE omni_contact_id = p_contact_id
-      AND channel_type    = v_channel_stored
-      AND client_id       = v_client_id
+    WHERE contact_id   = p_contact_id
+      AND channel_type = v_channel_stored
+      AND client_id    = v_client_id
       AND status NOT IN ('resolved', 'closed')
     ORDER BY last_message_at DESC NULLS LAST
     LIMIT 1;
+
+    -- Fallback: busca por omni_contact_id para conversas criadas por fluxos antigos
+    IF v_conv_id IS NULL THEN
+      SELECT id, status, assigned_agent_id
+        INTO v_conv_id, v_status, v_assigned
+      FROM public.client_channel_conversations
+      WHERE omni_contact_id = p_contact_id
+        AND channel_type    = v_channel_stored
+        AND client_id       = v_client_id
+        AND status NOT IN ('resolved', 'closed')
+      ORDER BY last_message_at DESC NULLS LAST
+      LIMIT 1;
+
+      -- Se encontrou pela rota legada, backfill do contact_id
+      IF v_conv_id IS NOT NULL THEN
+        UPDATE public.client_channel_conversations
+        SET contact_id = p_contact_id
+        WHERE id = v_conv_id AND contact_id IS NULL;
+      END IF;
+    END IF;
 
     -- Se não encontrou, cria nova conversa
     IF v_conv_id IS NULL THEN
@@ -75,7 +98,7 @@ BEGIN
         organization_id,
         channel_type,
         meta_connection_id,
-        omni_contact_id,
+        contact_id,       -- FK para client_channel_contacts — usado pelo hook no join
         status,
         bot_active
       ) VALUES (

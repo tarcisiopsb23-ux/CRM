@@ -1,0 +1,54 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "n8n: modify Instagram Agent.json to implement the custom flow per channel path in the IGDM branch. The changes are: (1) add custom_flow_enabled to Parsear Info IGDM output, (2) insert new IF node 'IF: Custom Flow Ativo? IGDM' between Parsear Info IGDM and Agente_IG_DM, (3) fix the Buscar Configurações Flow IGDM channel bug, (4) insert new IF node 'IF: Flow Personalizado? IGDM' after Buscar Configurações Flow IGDM, (5) add 'Executar Ações Flow IGDM' Code node and 'Enviar Ação Flow IGDM' HTTP node to handle flow actions, (6) connect everything. Independent of FEAT-002, depends on FEAT-001 (get_bot_channel_context must return custom_flow_enabled in meta).",
+  "status": "completed",
+  "steps": [
+    "Read c:\\automacoes\\CRM\\docs\\n8n_workflows\\Instagram Agent.json in full (use PowerShell ConvertFrom-Json) before editing.",
+    
+    "STEP 1 — Parsear Info IGDM Code node (id: b75f3d9b-bfb4-4f9d-a244-d81a6e7412f4): In the jsCode, add custom_flow_enabled to the returned JSON object, after handoff_keywords line: custom_flow_enabled: meta.custom_flow_enabled ?? false,",
+    
+    "STEP 2 — Fix 'Buscar Configurações Flow IGDM' node (id: fab35629-54a1-4a1c-a730-a5cab5e9eb91): The jsonBody has a bug: `'channel_type}_comment'` — replace the entire jsonBody string with a corrected version using 'instagram_dm' as the channel value and reading client_id/organization_id from $('Parsear Info IGDM').first().json. Correct jsonBody: { \"channel\": \"instagram_dm\", \"client_id\": \"{{ $('Parsear Info IGDM').first().json.client_id }}\", \"organization_id\": \"{{ $('Parsear Info IGDM').first().json.organization_id }}\", \"contact\": { \"external_id\": \"{{ $('Parsear Info IGDM').first().json.recipient_id }}\", \"name\": \"\" }, \"message\": { \"text\": \"{{ $('Parsear Info IGDM').first().json.chatInput }}\", \"type\": \"text\" }, \"timestamp\": \"{{ new Date().toISOString() }}\" }",
+    
+    "STEP 3 — Add new IF node 'IF: Custom Flow Ativo? IGDM' with a new UUID. Position: [4480, 160] (between Parsear Info IGDM at [4352,0] and Agente_IG_DM at [4592,0], offset vertically). Parameters: type 'n8n-nodes-base.if', typeVersion 2.3. Condition: rule-based string equals check: left value = ={{ $json.custom_flow_enabled }}, operation = equals, right value = true (boolean). Use the conditions.options format matching existing IF nodes in the file.",
+    
+    "STEP 4 — Add new IF node 'IF: Flow Personalizado? IGDM' with a new UUID. Position: [1808, 592] (after Buscar Configurações Flow IGDM at [1584,592]). Condition: left value = ={{ $json.mode }}, operation = equals, right value = flow.",
+    
+    "STEP 5 — Add new Code node 'Executar Ações Flow IGDM' with a new UUID. Position: [2080, 496]. Type: n8n-nodes-base.code, typeVersion 2. jsCode: maps $json.actions array and extracts text from send_message actions. Code: const actions = $json.actions ?? []; return actions.filter(a => a.type === 'send_message').map(a => ({ json: { content: a.text ?? a.message ?? '', connection_id: $('Parsear Info IGDM').first().json.connection_id, organization_id: $('Parsear Info IGDM').first().json.organization_id, recipient_id: $('Parsear Info IGDM').first().json.recipient_id, channel_type: 'instagram_dm', conversation_id: $('Parsear Info IGDM').first().json.conversation_id } }));",
+    
+    "STEP 6 — Add new HTTP Request node 'Enviar Ação Flow IGDM' with a new UUID. Position: [2320, 496]. Type: n8n-nodes-base.httpRequest, typeVersion 4.5. POST to {{ $env.SUPABASE_URL }}/functions/v1/send-message with Bearer auth, Content-Type application/json. jsonBody: { \"connection_id\": \"{{ $json.connection_id }}\", \"organization_id\": \"{{ $json.organization_id }}\", \"channel_type\": \"{{ $json.channel_type }}\", \"recipient_id\": \"{{ $json.recipient_id }}\", \"conversation_id\": \"{{ $json.conversation_id }}\", \"message_type\": \"text\", \"content\": \"{{ $json.content }}\" }",
+    
+    "STEP 7 — Update connections object in the JSON:",
+    "  a) Change 'Parsear Info IGDM' connection: main[0][0] was {node: 'Agente_IG_DM'} → change to {node: 'IF: Custom Flow Ativo? IGDM', type: 'main', index: 0}",
+    "  b) Add 'IF: Custom Flow Ativo? IGDM' connection: main[0] = [{node: 'Buscar Configurações Flow IGDM', type: 'main', index: 0}] (true branch → custom flow), main[1] = [{node: 'Agente_IG_DM', type: 'main', index: 0}] (false branch → standard IA). Note: use the encoded key 'Buscar Configurações Flow IGDM' as it appears in the existing connections keys.",
+    "  c) Add 'Buscar Configurações Flow IGDM' (encoded key) connection: main[0] = [{node: 'IF: Flow Personalizado? IGDM', type: 'main', index: 0}]",
+    "  d) Add 'IF: Flow Personalizado? IGDM' connection: main[0] = [{node: 'Executar Ações Flow IGDM', type: 'main', index: 0}] (true branch → mode=flow), main[1] = [{node: 'Agente_IG_DM', type: 'main', index: 0}] (false branch → keyword did not match, fallback to IA)",
+    "  e) Add 'Executar Ações Flow IGDM' connection: main[0] = [{node: 'Enviar Ação Flow IGDM', type: 'main', index: 0}]",
+    "  f) 'Enviar Ação Flow IGDM' connection: main[0] = [] (terminal — no further connection needed, flow ends after sending)",
+    
+    "STEP 8 — Write the modified JSON back to c:\\automacoes\\CRM\\docs\\n8n_workflows\\Instagram Agent.json. Validate it parses correctly with PowerShell ConvertFrom-Json.",
+    
+    "Commit in CRM repo: 'feat: custom flow per channel — IGDM branch in Instagram Agent workflow'"
+  ],
+  "acceptance_criteria": [
+    "Instagram Agent.json is valid JSON (ConvertFrom-Json succeeds)",
+    "Parsear Info IGDM jsCode includes 'custom_flow_enabled: meta.custom_flow_enabled ?? false'",
+    "Buscar Configurações Flow IGDM jsonBody uses 'instagram_dm' as channel (not the bugged 'channel_type}_comment')",
+    "New node 'IF: Custom Flow Ativo? IGDM' exists in $.nodes array",
+    "New node 'IF: Flow Personalizado? IGDM' exists in $.nodes array",
+    "New node 'Executar Ações Flow IGDM' exists in $.nodes array",
+    "New node 'Enviar Ação Flow IGDM' exists in $.nodes array",
+    "connections['Parsear Info IGDM'].main[0][0].node === 'IF: Custom Flow Ativo? IGDM'",
+    "connections['IF: Custom Flow Ativo? IGDM'].main[1][0].node === 'Agente_IG_DM' (false branch preserves existing IA flow)",
+    "connections['IF: Flow Personalizado? IGDM'].main[1][0].node === 'Agente_IG_DM' (keyword miss fallback to IA)"
+  ],
+  "verification": [
+    "PowerShell: Get-Content 'c:\\automacoes\\CRM\\docs\\n8n_workflows\\Instagram Agent.json' -Raw | ConvertFrom-Json should succeed without error",
+    "PowerShell: $j = Get-Content 'c:\\automacoes\\CRM\\docs\\n8n_workflows\\Instagram Agent.json' -Raw | ConvertFrom-Json; $j.nodes | Where-Object { $_.name -eq 'IF: Custom Flow Ativo? IGDM' } | Measure-Object | Select-Object Count — should be 1",
+    "PowerShell: $j.nodes | Where-Object { $_.name -eq 'IF: Flow Personalizado? IGDM' } | Measure-Object | Select-Object Count — should be 1",
+    "PowerShell: $j.nodes | Where-Object { $_.name -eq 'Executar Ações Flow IGDM' } | Measure-Object | Select-Object Count — should be 1",
+    "PowerShell: $j.nodes | Where-Object { $_.name -eq 'Enviar Ação Flow IGDM' } | Measure-Object | Select-Object Count — should be 1"
+  ],
+  "blocked_reason": null,
+  "findings": "Implemented successfully. All 9 acceptance criteria verified: (1) custom_flow_enabled added to Parsear Info IGDM jsCode; (2) Buscar Configurações Flow IGDM jsonBody fixed to use 'instagram_dm' channel; (3) 4 new nodes added — IF: Custom Flow Ativo? IGDM (uuid: 90b30e58), IF: Flow Personalizado? IGDM (uuid: 7fd93ada), Executar Ações Flow IGDM (uuid: fe3c719e), Enviar Ação Flow IGDM (uuid: e88fa0e4); (4) connections wired: Parsear Info IGDM → IF: Custom Flow Ativo? IGDM (true→Buscar Configurações Flow IGDM, false→Agente_IG_DM) → IF: Flow Personalizado? IGDM (true→Executar Ações Flow IGDM, false→Agente_IG_DM) → Enviar Ação Flow IGDM. File written as UTF-8, ConvertFrom-Json validates OK. Committed in CRM repo as 96548e0."
+}

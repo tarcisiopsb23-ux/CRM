@@ -120,7 +120,7 @@ export function PublicDashboardLoginPage() {
         }),
       });
 
-      const data = await resp.json();
+      const data = await resp.json().catch(() => ({}) as Record<string, unknown>);
 
       if (resp.status === 429) {
         setError(data.error ?? "Muitas tentativas. Aguarde antes de tentar novamente.");

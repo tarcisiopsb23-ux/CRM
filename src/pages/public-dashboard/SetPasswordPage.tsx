@@ -13,7 +13,6 @@ import { KeyRound, Eye, EyeOff, CheckCircle2, XCircle, Loader2, ShieldCheck } fr
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createClientSupabase } from "@/lib/createClientSupabase";
 import { supabase } from "@/lib/supabase";
 
 // Regras de validação da senha
@@ -78,25 +77,20 @@ export function SetPasswordPage() {
       const parsed = raw ? JSON.parse(raw) : null;
       if (!parsed?.session?.access_token) throw new Error("Sessão não encontrada.");
 
-      // Busca credenciais do Banco B
-      const { data: clients } = await supabase.rpc("get_client_by_slug", { p_slug: slug });
-      const client = clients?.[0];
-      if (!client?.client_supabase_url || !client?.client_supabase_anon_key) {
-        throw new Error("Configurações do dashboard não encontradas.");
-      }
-
-      const bankB = createClientSupabase(client.client_supabase_url, client.client_supabase_anon_key);
-
-      // Restaura sessão no cliente do Banco B
-      await bankB.auth.setSession({
+      // Restaura sessão do Banco A (login unificado via client-dashboard-auth)
+      const { error: sessionErr } = await supabase.auth.setSession({
         access_token:  parsed.session.access_token,
         refresh_token: parsed.session.refresh_token,
       });
+      if (sessionErr) throw new Error(sessionErr.message);
 
-      // Atualiza senha e remove force_password_change
-      const { error: updateErr } = await bankB.auth.updateUser({
+      // Atualiza senha e remove force_password_change (e expiração da temp)
+      const { error: updateErr } = await supabase.auth.updateUser({
         password,
-        data: { force_password_change: false },
+        data: {
+          force_password_change:    false,
+          temp_password_expires_at: null,
+        },
       });
 
       if (updateErr) throw new Error(updateErr.message);

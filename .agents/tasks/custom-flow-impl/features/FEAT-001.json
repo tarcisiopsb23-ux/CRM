@@ -1,0 +1,41 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Migration 172 (C8 Control) + 174 (CRM): add custom_flow_enabled column to agent_channel_configs and agency_channel_configs, update all related RPCs (upsert_agent_channel_config, upsert_agency_channel_config, get_agent_channel_configs, get_agency_channel_configs, resolve_bot_strategy, get_bot_channel_context). Banco A only — no bank_b_full_schema.sql changes.",
+  "status": "completed",
+  "steps": [
+    "Create c:\\automacoes\\C8 Control\\migrations\\172_custom_flow_per_channel.sql with ALL of the following (idempotent, using CREATE OR REPLACE / ADD COLUMN IF NOT EXISTS / ON CONFLICT DO NOTHING):",
+    "  1. ALTER TABLE public.agent_channel_configs ADD COLUMN IF NOT EXISTS custom_flow_enabled BOOLEAN NOT NULL DEFAULT false;",
+    "  2. ALTER TABLE public.agency_channel_configs ADD COLUMN IF NOT EXISTS custom_flow_enabled BOOLEAN NOT NULL DEFAULT false;",
+    "  3. CREATE OR REPLACE FUNCTION public.upsert_agent_channel_config(..., p_custom_flow_enabled BOOLEAN DEFAULT false): copy full function from migration 154, add p_custom_flow_enabled param, include custom_flow_enabled in INSERT column list and ON CONFLICT DO UPDATE SET. GRANT block must list the new signature (22 params: UUID,UUID,TEXT,BOOLEAN,TEXT,TEXT,TEXT,TEXT,INTEGER,BOOLEAN,TEXT,TEXT,TEXT,BOOLEAN,BOOLEAN,BOOLEAN,BOOLEAN,TEXT[],INTEGER,BOOLEAN,TEXT,BOOLEAN).",
+    "  4. CREATE OR REPLACE FUNCTION public.get_agent_channel_configs(p_client_id UUID): copy full function from migration 154, add 'custom_flow_enabled', custom_flow_enabled to the jsonb_build_object.",
+    "  5. CREATE OR REPLACE FUNCTION public.upsert_agency_channel_config(..., p_custom_flow_enabled BOOLEAN DEFAULT false): copy full function from migration 166, add p_custom_flow_enabled param and include in INSERT/UPDATE. GRANT must list new signature (22 params).",
+    "  6. CREATE OR REPLACE FUNCTION public.get_agency_channel_configs(p_meta_connection_id UUID): copy full function from migration 166, add 'custom_flow_enabled', custom_flow_enabled to jsonb_build_object.",
+    "  7. CREATE OR REPLACE FUNCTION public.resolve_bot_strategy(p_client_id UUID, p_channel TEXT) RETURNS JSONB: copy full body from migration 157, then ADD a new block AT THE TOP (before reading agent_configs): DECLARE v_custom_flow_enabled BOOLEAN := false; then SELECT custom_flow_enabled INTO v_custom_flow_enabled FROM public.agent_channel_configs WHERE client_id = p_client_id AND channel_type = p_channel; IF v_custom_flow_enabled = true THEN [try channel-specific flow first, then general flow; if found return {mode:'flow', flow_id, definition}; if not found RETURN {mode:'padrao'}]; END IF; then continue with existing bot_mode logic unchanged.",
+    "  8. CREATE OR REPLACE FUNCTION public.get_bot_channel_context(p_connection_id UUID, p_channel TEXT DEFAULT 'whatsapp') RETURNS JSONB: copy full body from migration 167, then in the CLIENTE path add 'custom_flow_enabled', v_client_chan.custom_flow_enabled to the 'meta' jsonb_build_object; and in the AGÊNCIA path add 'custom_flow_enabled', v_agency_chan.custom_flow_enabled to its 'meta' jsonb_build_object. For the bot_active=false early-return in both paths, add 'custom_flow_enabled', false.",
+    "  9. INSERT INTO public.schema_migrations (version) VALUES ('172_custom_flow_per_channel') ON CONFLICT (version) DO NOTHING;",
+    "Copy the same file to c:\\automacoes\\CRM\\migrations\\174_custom_flow_per_channel.sql (identical content EXCEPT the schema_migrations version string, which should be '174_custom_flow_per_channel').",
+    "Commit in both repos: 'feat: migration 172/174 — custom_flow_enabled per channel'"
+  ],
+  "acceptance_criteria": [
+    "c:\\automacoes\\C8 Control\\migrations\\172_custom_flow_per_channel.sql exists and is valid SQL",
+    "c:\\automacoes\\CRM\\migrations\\174_custom_flow_per_channel.sql exists and is valid SQL",
+    "upsert_agent_channel_config has p_custom_flow_enabled parameter with DEFAULT false",
+    "upsert_agency_channel_config has p_custom_flow_enabled parameter with DEFAULT false",
+    "get_agent_channel_configs returns custom_flow_enabled in jsonb_build_object",
+    "get_agency_channel_configs returns custom_flow_enabled in jsonb_build_object",
+    "resolve_bot_strategy checks agent_channel_configs.custom_flow_enabled BEFORE reading agent_configs.bot_mode — returning {mode:'flow',...} when true and flow found, {mode:'padrao'} when true and no flow found, then falls through to existing logic when false",
+    "get_bot_channel_context includes custom_flow_enabled in the meta block for both client and agency sides",
+    "No changes to bank_b_full_schema.sql or provision-client-db/index.ts",
+    "schema_migrations inserts are idempotent (ON CONFLICT DO NOTHING)"
+  ],
+  "verification": [
+    "PowerShell: (Get-Content 'c:\\automacoes\\C8 Control\\migrations\\172_custom_flow_per_channel.sql') -match 'custom_flow_enabled' | Should have multiple matches",
+    "PowerShell: Test-Path 'c:\\automacoes\\CRM\\migrations\\174_custom_flow_per_channel.sql' should return True",
+    "PowerShell: (Get-Content 'c:\\automacoes\\CRM\\migrations\\174_custom_flow_per_channel.sql') -match '174_custom_flow_per_channel' should return True",
+    "Visual review: resolve_bot_strategy new block queries agent_channel_configs before agent_configs",
+    "Visual review: get_bot_channel_context meta blocks include custom_flow_enabled"
+  ],
+  "blocked_reason": null,
+  "findings": "Migration 172 (C8 Control) and 174 (CRM) created and committed. All 29 occurrences of custom_flow_enabled verified. resolve_bot_strategy custom_flow block confirmed at position 13196, before agent_configs SELECT at 14314. get_bot_channel_context meta blocks include custom_flow_enabled for both client and agency sides, plus false in early-return bot_active=false paths. TypeScript compile check: only pre-existing ClauseEditor.tsx error, no new errors introduced. No changes to bank_b_full_schema.sql or provision-client-db/index.ts."
+}

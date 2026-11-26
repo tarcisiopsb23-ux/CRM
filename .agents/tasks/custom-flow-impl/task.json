@@ -1,0 +1,7 @@
+{
+  "task_id": "task-custom-flow-per-channel",
+  "task_description": "Add custom_flow_enabled per-channel toggle so the bot always runs the IA flow by default, but intercepts with a custom flow when custom_flow_enabled=true for that channel AND the message matches a keyword trigger in the active flow.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

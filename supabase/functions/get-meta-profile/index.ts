@@ -44,34 +44,100 @@ function json(body: unknown, status = 200): Response {
 
 // ── Resolve token via meta-credential-provider ────────────────────────────────
 
-async function resolveToken(
+async function callProvider(
   connectionId: string,
   orgId: string,
   supabaseUrl: string,
-): Promise<string> {
+  action: string,
+): Promise<Record<string, unknown>> {
   const internalSecret = Deno.env.get("INTERNAL_SECRET");
   if (!internalSecret) throw new Error("INTERNAL_SECRET not configured");
+
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
   const res = await fetch(`${supabaseUrl}/functions/v1/meta-credential-provider`, {
     method: "POST",
     headers: {
       "Content-Type":      "application/json",
+      "Authorization":     `Bearer ${serviceKey}`,
       "X-Internal-Secret": internalSecret,
     },
     body: JSON.stringify({
       connection_id:   connectionId,
       organization_id: orgId,
-      action:          "get_token",
+      action,
     }),
   });
 
   if (!res.ok) {
-    const err = await res.json() as Record<string, unknown>;
-    throw new Error((err.error as string) ?? "credential_provider_error");
+    let errMsg = "credential_provider_error";
+    try {
+      const errBody = await res.text();
+      console.error("[get-meta-profile] credential-provider non-ok:", res.status, errBody);
+      const parsed = JSON.parse(errBody) as Record<string, unknown>;
+      errMsg = (parsed.error as string) ?? errBody ?? errMsg;
+    } catch {
+      console.error("[get-meta-profile] credential-provider non-ok (unparseable):", res.status);
+    }
+    throw new Error(errMsg);
   }
 
-  const data = await res.json() as { access_token: string };
-  return data.access_token;
+  const rawBody = await res.text();
+  try {
+    return JSON.parse(rawBody) as Record<string, unknown>;
+  } catch {
+    console.error("[get-meta-profile] credential-provider ok but invalid JSON:", rawBody);
+    throw new Error("credential_provider_invalid_response");
+  }
+}
+
+async function resolveToken(
+  connectionId: string,
+  orgId: string,
+  supabaseUrl: string,
+): Promise<string> {
+  const data = await callProvider(connectionId, orgId, supabaseUrl, "get_token");
+  return data.access_token as string;
+}
+
+// ── Exchange System User Token → Page Access Token ────────────────────────────
+// A API de perfil do Instagram (IGSID) exige Page Access Token, não System User Token.
+// Buscamos o facebook_page_id via get_assets e trocamos via GET /{page_id}?fields=access_token.
+
+async function resolvePageToken(
+  connectionId: string,
+  orgId: string,
+  supabaseUrl: string,
+): Promise<string> {
+  // Busca o token base e os assets em paralelo
+  const [tokenData, assetsData] = await Promise.all([
+    callProvider(connectionId, orgId, supabaseUrl, "get_token"),
+    callProvider(connectionId, orgId, supabaseUrl, "get_assets"),
+  ]);
+
+  const systemToken  = tokenData.access_token as string;
+  const pageId       = assetsData.facebook_page_id as string | null;
+
+  if (!pageId) {
+    // Sem página vinculada — usa o token base e deixa o Meta retornar o erro
+    console.warn("[get-meta-profile] no facebook_page_id in assets, using system token");
+    return systemToken;
+  }
+
+  // Troca pelo Page Access Token
+  const pageTokenUrl = new URL(`${GRAPH}/${pageId}`);
+  pageTokenUrl.searchParams.set("fields", "access_token");
+  pageTokenUrl.searchParams.set("access_token", systemToken);
+
+  const res = await fetch(pageTokenUrl.toString());
+  const body = await res.json() as Record<string, unknown>;
+
+  if (!res.ok || !body.access_token) {
+    console.warn("[get-meta-profile] page token exchange failed, using system token:", JSON.stringify(body));
+    return systemToken; // fallback: tenta com o system token
+  }
+
+  return body.access_token as string;
 }
 
 // ── Handler ───────────────────────────────────────────────────────────────────
@@ -135,9 +201,14 @@ Deno.serve(async (req) => {
   }
 
   // Resolve access token
+  // Instagram requer Page Access Token; Facebook pode usar o token base
   let accessToken: string;
   try {
-    accessToken = await resolveToken(connection_id, organization_id, supabaseUrl);
+    if (channel === "instagram") {
+      accessToken = await resolvePageToken(connection_id, organization_id, supabaseUrl);
+    } else {
+      accessToken = await resolveToken(connection_id, organization_id, supabaseUrl);
+    }
   } catch (e: unknown) {
     const message = (e as Error).message;
     console.warn("[get-meta-profile] token_resolution_failed:", message);

@@ -1,0 +1,7 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "Realtime INSERT race — contact name flash: setConversations([newConv, ...prev]) fires before the async client_channel_contacts point query resolves, so the new conversation row renders briefly with 'Desconhecido' as the contact name. Fix: move setConversations into the .then() callback so the enriched version is set atomically, or accept the brief flash as a known cosmetic limitation."
+  ],
+  "reviewDoc": "c:\\automacoes\\C8 Control\\.agents\\tasks\\omni-improvements\\review.md"
+}

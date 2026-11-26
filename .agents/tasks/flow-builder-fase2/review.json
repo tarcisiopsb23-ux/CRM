@@ -1,0 +1,13 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": "go-to-flow-node-uuid-preview",
+      "severity": "advisory",
+      "confidence": "confirmed",
+      "summary": "GoToFlowNode canvas chip shows raw UUID instead of flow name",
+      "detail": "After the user picks a flow via the Select in FlowPropertiesPanel, the node chip on the canvas displays the stored UUID (e.g. '→ 3fa85f64-...') because node components don't receive the flows list. Data integrity and runtime behaviour are unaffected. Fix in a future polish pass by passing a flowNameMap into node data at creation time or via a React context."
+    }
+  ],
+  "reviewDoc": "c:/automacoes/C8 Control/.agents/tasks/flow-builder-fase2/review.md"
+}

@@ -1,0 +1,85 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "id": 1,
+      "title": "Resolução do e-mail interno usa 2 de 4 formatos e erra o formato atual (v4)",
+      "location": "c8-forgot-password, passo 5",
+      "problem": "O design adivinha o e-mail interno como 'email::slug@c8.internal' ou 'emaillocal_slug@c8.internal', mas o formato atual de criação (crm-manage-user / client-dashboard-auth v4) é 'slug.<fnv8>@c8.internal' (FNV-1a de 'email::slug'). Usuários criados pelo fluxo atual não são encontrados e não recebem o e-mail.",
+      "fix": "Usar dashboard_users.auth_user_id (migration 074) + admin.auth.getUserById(auth_user_id) para obter o e-mail interno real, e generateLink sobre esse e-mail. Elimina o mapa listUsers para o perfil 1."
+    },
+    {
+      "severity": "MEDIUM",
+      "id": 2,
+      "title": "listUsers({perPage: 1000}) lê apenas a primeira página",
+      "location": "c8-forgot-password, passo 3",
+      "problem": "Com >1000 usuários no auth do Banco A, um perfil-2 além da página 1 não é encontrado e a resposta é sucesso genérico sem envio.",
+      "fix": "Para perfil 2, chamar generateLink({email}) diretamente e usar o erro 'user not found' internamente (sem vazar); ou paginar listUsers até users.length < perPage."
+    },
+    {
+      "severity": "MEDIUM",
+      "id": 3,
+      "title": "Warning do Resend nunca chega à UI",
+      "location": "EF passo 8 × F1/F2",
+      "problem": "A EF devolve 200 com 'warning' quando RESEND_API_KEY falta ou Resend falha, mas F1/F2 tratam qualquer 2xx como recovery_sent e ignoram o corpo — AC7/AC8 não se cumprem.",
+      "fix": "Em 2xx, ler o JSON e exibir data.warning (toast/inline) mantendo a confirmação genérica."
+    },
+    {
+      "severity": "MEDIUM",
+      "id": 4,
+      "title": "Usuário perfil 2 termina sem tela de login válida",
+      "location": "D3/F3 (redirectTo e CTA)",
+      "problem": "Perfil 2 (CRM) recebe link para o app C8 Control e o CTA manda para /login do dashboard do cliente, onde não tem registro em dashboard_users e não loga; seu login real está em outro domínio (/public/dashboard/:slug/crm/login no CRM).",
+      "fix": "Incluir '?profile=crm&slug=' no redirect do perfil 2 e o CTA apontar para a URL de login do CRM (env a definir), ou aceitar return_url do formulário com allow-list."
+    },
+    {
+      "severity": "MEDIUM",
+      "id": 5,
+      "title": "Premissa 'arquivos idênticos entre os repos' é falsa",
+      "location": "Overview, F1/F2",
+      "problem": "PublicDashboardLoginPage, useEmailTemplates e EmailTemplatesTab divergem entre C8 Control e CRM (slug obrigatório, partner_invite ausente, seed on-mount só semeia tabela vazia na cópia do C8 Control — o novo template não será semeado lá).",
+      "fix": "Descrever a mudança por repo (não 'conteúdo idêntico') e alinhar o useEffect de seed da cópia do C8 Control ao missingSlugs da do CRM."
+    },
+    {
+      "severity": "MEDIUM",
+      "id": 6,
+      "title": "Terceira chamada a resetPasswordForEmail (C8ControlTab admin) fica quebrada",
+      "location": "C8ControlTab.tsx:387, ambos os repos — fora do checklist",
+      "problem": "O botão admin usa o envio nativo com SMTP não configurado e continua não funcionando; o design é omisso (nem trata nem declara fora de escopo).",
+      "fix": "Roteá-la pela nova EF ou declarar explicitamente fora de escopo no design com o motivo."
+    },
+    {
+      "severity": "MEDIUM",
+      "id": 7,
+      "title": "Mecanismo de captura da sessão pelo link não especificado",
+      "location": "D3",
+      "problem": "detectSessionInUrl existe, mas o formato final da URL do verify (tokens implícitos vs ?code PKCE) e o flowType do cliente não foram verificados; AC3 pode falhar no deploy.",
+      "fix": "Definir flowType: 'pkce' no client do C8 Control e/ou tratar '?code' com exchangeCodeForSession na montagem; validar em ambiente de deploy."
+    },
+    {
+      "severity": "NIT",
+      "id": 8,
+      "title": "Rate limit só por IP",
+      "location": "EF passo 2",
+      "problem": "NFR pede rate-limit por e-mail/IP; só há chave por IP.",
+      "fix": "Adicionar chave 'forgot_email:${emailNorm}' ou composta."
+    },
+    {
+      "severity": "NIT",
+      "id": 9,
+      "title": "Organização do template no perfil 2 sem fallback",
+      "location": "EF passo 4",
+      "problem": "Sem linha em profiles, a busca de template é pulada e vai ao inline mesmo existindo template da organização.",
+      "fix": "Definir fallback de organization_id ou documentar o inline como comportamento."
+    },
+    {
+      "severity": "NIT",
+      "id": 10,
+      "title": "Cap de 5 e-mails sem critério de ordenação",
+      "location": "D4/passo 5",
+      "problem": "'Só os 5 primeiros' é arbitrário sem order by.",
+      "fix": "order by created_at (ou client_slug) na query."
+    }
+  ]
+}

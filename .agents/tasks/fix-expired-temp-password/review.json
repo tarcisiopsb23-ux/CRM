@@ -1,0 +1,56 @@
+{
+  "task": "fix-expired-temp-password",
+  "commit_reviewed": "16580c9",
+  "date": "2026-11-26",
+  "reviewer": "subagent (code review workflow)",
+  "verdict": "PENDING",
+  "findings": [
+    {
+      "id": "R1",
+      "severity": "critical",
+      "status": "fixed",
+      "title": "SetPasswordPage usava credenciais do Banco B, sempre nulas no fluxo Banco A",
+      "detail": "Após login com senha temporária válida, o usuário era redirecionado a /set-password, que chamava get_client_by_slug buscando client_supabase_url/client_supabase_anon_key (Banco B). No fluxo unificado Banco A esses campos são null, então a página sempre falhava com 'Configurações do dashboard não encontradas' e o usuário ficava preso: não conseguia definir senha permanente nem acessar o dashboard (guard bloqueia enquanto force_password_change=true).",
+      "fix": "SetPasswordPage agora usa o cliente supabase do Banco A (src/lib/supabase.ts) com setSession do token da sessão e auth.updateUser para definir a senha, limpar force_password_change e remover temp_password_expires_at."
+    },
+    {
+      "id": "R2",
+      "severity": "medium",
+      "status": "fixed",
+      "title": "recordFailure() incrementava rate-limit em senha temporária expirada com credenciais corretas",
+      "detail": "Quando o usuário acertava a senha mas ela estava expirada, recordFailure() era chamado, contando como tentativa inválida. Após 5 tentativas o usuário legítimo era bloqueado por 15 minutos mesmo tendo a senha correta — e continuaria bloqueado ao receber nova senha temporária dentro da janela.",
+      "fix": "Removido recordFailure() do branch de expiração. Expiração de senha temporária não é tentativa de força bruta; o rate-limit de tentativas inválidas (senha errada) permanece intacto."
+    },
+    {
+      "id": "R3",
+      "severity": "low",
+      "status": "fixed",
+      "title": "temp_password_expires_at inválido/ilegível causava bypass silencioso",
+      "detail": "new Date(valor_inválido).getTime() retorna NaN; NaN < Date.now() é false, então um valor corrompido deixava o login prosseguir sem qualquer verificação, silenciosamente.",
+      "fix": "Guarda Number.isNaN(expiresAt) com warn no log; nesse caso a verificação de expiração não bloqueia (metadado corrompido), mas o fato fica registrado. Escrita é sempre ISO string (crm-manage-user e c8-reset-password), então NaN não ocorre no fluxo normal."
+    },
+    {
+      "id": "R4",
+      "severity": "low",
+      "status": "fixed",
+      "title": "Erro de getUserById ignorado",
+      "detail": "A chamada admin.auth.admin.getUserById destrutura apenas data; erro era descartado.",
+      "fix": "Erro capturado e registrado via console.warn; em caso de falha a autenticação prossegue (fail-open controlado, consistente com metadados ausentes para logins normais)."
+    },
+    {
+      "id": "R5",
+      "severity": "low",
+      "status": "fixed",
+      "title": "resp.json() sem tratamento no login page",
+      "detail": "Se a Edge Function retornasse corpo não-JSON (ex.: 502 do gateway), resp.json() lançava e o catch genérico mostrava 'Erro ao conectar', escondendo o status real e o code de expiração quando aplicável.",
+      "fix": "resp.json().catch(() => ({})) — corpo não-parseável cai no fluxo de erro genérico com mensagem do servidor quando existir."
+    }
+  ],
+  "verification": {
+    "command": "npx tsc --noEmit",
+    "result": "exit 0, sem erros",
+    "notes": "Projeto não possui testes automatizados nem script de build configurado além do tsc; verificação executada no commit."
+  },
+  "unresolved": [],
+  "next_action": "aguardar re-review para verdict APPROVED"
+}

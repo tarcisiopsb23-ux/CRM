@@ -56,10 +56,13 @@ async function resolveToken(
   const internalSecret = Deno.env.get("INTERNAL_SECRET");
   if (!internalSecret) throw new Error("INTERNAL_SECRET not configured");
 
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
   const res = await fetch(`${supabaseUrl}/functions/v1/meta-credential-provider`, {
     method: "POST",
     headers: {
       "Content-Type":      "application/json",
+      "Authorization":     `Bearer ${serviceKey}`,
       "X-Internal-Secret": internalSecret,
     },
     body: JSON.stringify({

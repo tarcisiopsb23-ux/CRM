@@ -1,0 +1,7 @@
+{
+  "task_id": "task-unified-agency-client",
+  "task_description": "Adicionar agency_channel_configs vinculada a meta_connection_id, RPCs unificadas get_bot_channel_context / get_or_create_unified_contact / get_or_create_unified_conversation com campo 'side', frontend BotConfigPage por conta Meta, e campo 'side' em send-message.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

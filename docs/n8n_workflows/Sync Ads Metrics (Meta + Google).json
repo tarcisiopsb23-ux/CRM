@@ -1,0 +1,609 @@
+{
+  "name": "Sync Ads Metrics (Meta + Google)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "2b9ad0a3-8787-4c26-b99f-c8ccb73f639c",
+      "name": "Schedule (A cada 6h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        -3008,
+        4144
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sync-ads-metrics",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "0fb7b393-a773-41f9-a94a-1c3c34bcd7b1",
+      "name": "Webhook (Sync Manual)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -3008,
+        4336
+      ],
+      "webhookId": "sync-ads-metrics"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"success\": true, \"message\": \"Sync iniciado\", \"timestamp\": \"{{ $now.toISO() }}\" }",
+        "options": {}
+      },
+      "id": "1c33abfe-de69-4f77-8f68-37c72a2217c7",
+      "name": "Resposta Imediata",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -2784,
+        4336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// ==========================================\n// NORMALIZAR PAYLOAD — CRON OU WEBHOOK\n// ==========================================\n\n// Webhook manual:\n// { body: { organization_id, client_id,\n//   integration_id, campaign_ids, platform } }\n//\n// Preparar Integrações (Cron):\n// Múltiplos itens contendo:\n// { organization_id, client_id,\n//   integration_id, platform }\n\n// ==========================================\n// 1. CAPTURAR TODOS OS INPUTS\n// ==========================================\n\nconst items = $input.all();\n\n// ==========================================\n// 2. NORMALIZAR CADA REGISTRO\n// ==========================================\n\nreturn items.map((item, index) => {\n\n  const first = item.json ?? {};\n\n  // Preserva a identificação original\n  const isWebhook = first.body !== undefined;\n\n  const body = isWebhook\n    ? (first.body ?? {})\n    : {};\n\n  // ========================================\n  // 3. IDENTIFICAÇÃO\n  // ========================================\n\n  const orgId =\n    body.organization_id ??\n    first.organization_id ??\n    '';\n\n  const clientId =\n    body.client_id ??\n    first.client_id ??\n    null;\n\n  const integrationId =\n    body.integration_id ??\n    first.integration_id ??\n    null;\n\n  const platform =\n    body.platform ??\n    first.platform ??\n    'geral';\n\n  // ========================================\n  // 4. CAMPANHAS / BACKFILL\n  // ========================================\n\n  const campaignIds =\n    Array.isArray(body.campaign_ids) &&\n    body.campaign_ids.length > 0\n      ? body.campaign_ids\n      : null;\n\n  // ========================================\n  // 5. VALIDAÇÃO\n  // ========================================\n\n  if (!orgId) {\n    throw new Error(\n      `organization_id ausente no item ${index + 1}`\n    );\n  }\n\n  // ========================================\n  // 6. RETORNAR PAYLOAD ORIGINAL\n  // ========================================\n\n  return {\n    json: {\n      organization_id: orgId,\n      client_id: clientId,\n      integration_id: integrationId,\n      campaign_ids: campaignIds,\n      mode: campaignIds ? 'backfill' : 'sync',\n      source: isWebhook ? 'webhook' : 'cron',\n      platform\n    },\n    pairedItem: {\n      item: index\n    }\n  };\n\n});\n"
+      },
+      "id": "07583bf0-b585-43c7-9316-cdeb794ded9f",
+      "name": "Resolver Organização",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2256,
+        4336
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "=meta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "122afd4b-1502-44c2-a227-66a755fa0220"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Meta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3db3f100-4141-4dd3-856a-16e4f75182c8",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "geral",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ambas"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "google",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "60d9b526-79fd-4eda-a878-43e837e5c144"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Google"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "id": "def0b59e-9f10-4e3f-8d2f-50bbd8634676",
+      "name": "Roteador por Plataforma1",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1488,
+        4336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "client_integrations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "organization_id",
+              "condition": "eq",
+              "keyValue": "5fb8e8ee-81a6-402b-ab7b-315d1cca6407"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -2784,
+        4144
+      ],
+      "id": "7a37e7cb-4104-44fa-b43a-df6f3d6f37a4",
+      "name": "Buscar Integrações",
+      "credentials": {
+        "supabaseApi": {
+          "id": "yDtu96eQqnPXpyAM",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Recebe o array de integrações e extrai apenas os campos necessários\nconst integrations = $input.all().map(item => item.json);\n\nreturn integrations.map(integration => ({\n  json: {\n    integration_id:              integration.id,\n    organization_id: integration.organization_id,\n    client_id:       integration.client_id,\n    platform:        integration.platform,\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2576,
+        4144
+      ],
+      "id": "2e1d32e6-e614-4c04-9419-fa214780033a",
+      "name": "Preparar Integrações"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-backfill",
+              "leftValue": "={{ $json.mode }}",
+              "rightValue": "backfill",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7d59ea5f-7317-49c5-8249-2a406507066b",
+      "name": "IF Backfill?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2048,
+        4336
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/functions/v1/get-ads-metrics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({\n  organization_id: $json.organization_id,\n  client_id:       $json.client_id      || undefined,\n  integration_id:  $json.integration_id || undefined,\n  campaign_ids:    $json.campaign_ids,\n  persist:         true,\n  mode:            'backfill'\n}) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "1f1e9cce-8826-4557-b12a-1a9abf5d6893",
+      "name": "get-ads-metrics (Backfill)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1760,
+        4128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nconst summary = {\n  timestamp:               new Date().toISOString(),\n  mode:                    'backfill',\n  total_accounts:          result.total_accounts ?? 0,\n  successful:              result.successful     ?? 0,\n  failed:                  result.failed         ?? 0,\n  total_records_persisted: (result.results ?? []).reduce((s, r) => s + (r.persisted?.total ?? 0), 0),\n  errors: (result.results ?? [])\n    .filter(r => r.error)\n    .map(r => ({ account_id: r.account_id, client_id: r.client_id, error: r.error })),\n};\n\nconsole.log('[backfill] Resumo:', JSON.stringify(summary));\nreturn [{ json: summary }];"
+      },
+      "id": "21d36446-917e-402d-905a-11d1b38713c4",
+      "name": "Resumo Backfill",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1504,
+        4128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/functions/v1/get-google-ads-metrics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ organization_id: $json.organization_id, client_id: $json.client_id || undefined, integration_id: $json.integration_id || undefined, persist: true, mode: 'sync' }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "6efafdd8-efa4-4f96-b6c9-712a403ee02c",
+      "name": "Google Ads (Sync)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -896,
+        4528
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/functions/v1/get-ads-demographics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ organization_id: $json.organization_id, client_id: $json.client_id || undefined, persist: true, mode: 'sync' }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "2fc9d01e-1fc5-4a69-a59b-eda11ef7dcd5",
+      "name": "Demographics (Sync)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -896,
+        4160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/functions/v1/get-ads-metrics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({\n  organization_id: $json.organization_id,\n  client_id:       $json.client_id      || undefined,\n  integration_id:  $json.integration_id || undefined,\n  persist:true,\n  mode: $json.mode\n}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "0a509801-9654-421b-b6d9-71b079aeb6ef",
+      "name": "Meta Ads (Sync)1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -896,
+        4336
+      ]
+    }
+  ],
+  "pinData": {
+    "Webhook (Sync Manual)": [
+      {
+        "json": {
+          "headers": {
+            "host": "ia-n8n.whlwlh.easypanel.host",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0",
+            "content-length": "278",
+            "accept": "*/*",
+            "accept-encoding": "gzip, deflate, br, zstd",
+            "accept-language": "pt-BR,pt;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6,pt-PT;q=0.5",
+            "content-type": "application/json",
+            "origin": "http://localhost:8080",
+            "priority": "u=1, i",
+            "referer": "http://localhost:8080/",
+            "sec-ch-ua": "\"Not-A.Brand\";v=\"99\", \"Microsoft Edge\";v=\"157\", \"Chromium\";v=\"157\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "cross-site",
+            "x-forwarded-for": "168.196.4.76",
+            "x-forwarded-host": "ia-n8n.whlwlh.easypanel.host",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "a4d358b9c8a0",
+            "x-real-ip": "168.196.4.76"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "action": "backfill",
+            "organization_id": "5fb8e8ee-81a6-402b-ab7b-315d1cca6407",
+            "client_id": "a2bfcc2c-c1f0-464e-9452-9ede815083b0",
+            "integration_id": "94943d1a-bbbf-4250-bdd4-07d9a279bd04",
+            "account_id": "act_25563408669989738",
+            "platform": "meta",
+            "campaign_ids": [
+              "120252836242130612"
+            ]
+          },
+          "webhookUrl": "https://ia-n8n.whlwlh.easypanel.host/webhook/sync-ads-metrics",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Schedule (A cada 6h)": {
+      "main": [
+        [
+          {
+            "node": "Buscar Integrações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook (Sync Manual)": {
+      "main": [
+        [
+          {
+            "node": "Resposta Imediata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolver Organização": {
+      "main": [
+        [
+          {
+            "node": "IF Backfill?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roteador por Plataforma1": {
+      "main": [
+        [
+          {
+            "node": "Meta Ads (Sync)1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Demographics (Sync)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Meta Ads (Sync)1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Ads (Sync)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Demographics (Sync)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Ads (Sync)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Integrações": {
+      "main": [
+        [
+          {
+            "node": "Preparar Integrações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Integrações": {
+      "main": [
+        [
+          {
+            "node": "Resolver Organização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Backfill?": {
+      "main": [
+        [
+          {
+            "node": "get-ads-metrics (Backfill)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Roteador por Plataforma1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-ads-metrics (Backfill)": {
+      "main": [
+        [
+          {
+            "node": "Resumo Backfill",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resposta Imediata": {
+      "main": [
+        [
+          {
+            "node": "Resolver Organização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Ads (Sync)": {
+      "main": [
+        []
+      ]
+    },
+    "Meta Ads (Sync)1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "43d9edb4-175e-479d-af8f-fbd20cfaee98",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2578bc35b6bdc499db10723a4b7f8f3a18d5bc2bb18bff2484fc584b5c1bf2ee"
+  },
+  "nodeGroups": [],
+  "id": "Rg5RJNswf4qUVa0DwhF0y",
+  "tags": [
+    {
+      "updatedAt": "2026-11-12T20:02:45.681Z",
+      "createdAt": "2026-11-12T20:02:45.681Z",
+      "id": "5Ecw3Vv69cYUlWHt",
+      "name": "ads"
+    },
+    {
+      "updatedAt": "2026-11-12T20:02:45.700Z",
+      "createdAt": "2026-11-12T20:02:45.700Z",
+      "id": "wb05Nl32EJvc6wRh",
+      "name": "sync"
+    }
+  ]
+}

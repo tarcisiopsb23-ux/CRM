@@ -13,7 +13,7 @@ import {
   Settings, Users, GitMerge, Package,
   Bot, ChevronDown, ChevronRight, Link2, CreditCard,
   ShieldCheck, CalendarCheck, ListChecks, Link as LinkIcon,
-  Inbox, BookOpen, Instagram, Wifi, WifiOff, ImagePlay, FileText, GitBranch,
+  Inbox, BookOpen, Instagram, Wifi, WifiOff, ImagePlay, FileText, GitBranch, Globe,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup,
@@ -31,9 +31,10 @@ import { supabase } from "@/lib/supabase";
 // ─── Nav definitions ──────────────────────────────────────────────────────────
 
 const RESULTADOS_NAV = [
-  { title: "Dashboard Geral",      url: "",            icon: LayoutDashboard },
-  { title: "Performance",          url: "performance", icon: BarChart3 },
-  { title: "Conversas",            url: "atendimento", icon: MessageCircle },
+  { title: "Dashboard",              url: "",                    icon: LayoutDashboard },
+  { title: "Performance Anúncios",   url: "performance",         icon: BarChart3 },
+  { title: "Performance Orgânico",   url: "performance-organico", icon: Globe },
+  { title: "Atendimento",            url: "atendimento",         icon: MessageCircle },
 ];
 
 const CRM_NAV = [
@@ -54,6 +55,7 @@ const MENSAGENS_NAV = [
   { title: "Caixa de Entrada",      url: "mensagens",           icon: Inbox },
   { title: "Histórico",             url: "mensagens/historico", icon: MessageSquare },
   { title: "Templates WhatsApp",    url: "mensagens/templates", icon: MessageCircle },
+  { title: "Contatos",              url: "mensagens/contatos",  icon: Users },
 ];
 
 const CHATBOT_NAV = [
@@ -216,7 +218,6 @@ export function PublicDashboardSidebar() {
   const modules       = auth?.modules_config;
   const crmEnabled       = modules?.crm_enabled    === true;
   const agendaEnabled    = modules?.agenda_enabled  === true;
-  const demographicsEnabled = modules?.demographics_enabled === true;
   const messagingEnabled = modules?.messaging_enabled === true;
   const chatbotEnabled   = modules?.automation_enabled === true;
   // Legado: mostrar Conteúdo IA apenas se show_ia_content=true E chatbot não estiver ativo
@@ -282,16 +283,7 @@ export function PublicDashboardSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
-            {demographicsEnabled && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("performance/audiencia")} tooltip="Audiência Demográfica">
-                  <Link to={`/${slug}/performance?tab=audiencia`} className="flex items-center gap-3">
-                    <BarChart3 className="h-4 w-4" />
-                    <span>Audiência Demográfica</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
+
           </SidebarMenu>
         </AccordionGroup>
 

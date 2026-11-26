@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Reescrever get-ads-metrics/index.ts adicionando: (1) novos campos no body (persist, update_sync_status, integration_id); (2) 4º endpoint Meta Graph API breakdown campanha×dia (time_increment=1 por campaign_id); (3) lógica de persistência que chama upsert_campaign_data_batch e atualiza client_integrations. Deve preservar todo o comportamento existente — totals, by_campaign, by_day — sem quebrar chamadas existentes.",
+  "status": "pending",
+  "steps": [
+    "Ler o arquivo atual c:\\automacoes\\C8 Control\\supabase\\functions\\get-ads-metrics\\index.ts antes de editar.",
+    "Atualizar a interface do body para incluir persist?: boolean, update_sync_status?: boolean, integration_id?: string.",
+    "Adicionar 4º fetch dentro de fetchInsights: GET /{accountId}/insights com fields=campaign_id,campaign_name,spend,impressions,clicks,actions,action_values, level=campaign, time_increment=1, o mesmo periodParam já usado pelas outras requisições, e limit=500. Armazenar resultado como by_campaign_day no InsightsResult. Cada item do array é um registro diário por campanha com date_start, campaign_id, campaign_name, spend, impressions, clicks, actions, action_values.",
+    "Na função handler (Deno.serve), após coletar todos os results, se persist===true: (a) Para cada result sem erro, mapear result.by_campaign_day para registros campaign_data: campos client_id=result.client_id, organization_id=organization_id (do body), platform='meta', date=item.date_start, campaign_id=item.campaign_id, campaign_name=item.campaign_name, spend=parseFloat(item.spend||'0'), impressions=parseInt(item.impressions||'0'), clicks=parseInt(item.clicks||'0'), leads=getAction(item.actions,'lead')+getAction(item.actions,'onsite_conversion.lead_grouped'), revenue=getActionValue(item.action_values,'purchase'). Ignorar registros onde client_id é null. (b) Chamar admin.rpc('upsert_campaign_data_batch', { p_records: JSON.stringify(allRecords) }) e coletar {inserted, updated, total} do resultado. (c) Se update_sync_status===true e integration_id fornecido e sem erro: UPDATE client_integrations SET sync_status='success', last_sync_at=now(), last_sync_records=N WHERE id=integration_id via admin.from('client_integrations').update(...).eq('id', integration_id). (d) Se erro na busca dos insights para uma conta e update_sync_status===true e integration_id fornecido: UPDATE client_integrations SET sync_status='error', sync_error=message WHERE id=integration_id. (e) Incluir persist_result: {inserted, updated, total} na resposta JSON.",
+    "Garantir que a função actId (já existente) continua sendo usada — se ad_account_id já tem prefixo act_, não adiciona novamente. Isso já está implementado; apenas não duplicar."
+  ],
+  "acceptance_criteria": [
+    "Chamadas existentes sem persist=true continuam retornando o mesmo formato de resposta",
+    "Com persist=true, a resposta inclui persist_result.{inserted, updated, total}",
+    "by_campaign_day aparece no resultado de cada conta bem-sucedida",
+    "O arquivo compila sem erros TypeScript (npx tsc --noEmit no CRM não é relevante aqui — o arquivo é Deno; verificar ausência de erros de sintaxe)"
+  ],
+  "verification": [
+    "Verificar que o arquivo existe e tem tamanho > 0: `Test-Path 'c:\\automacoes\\C8 Control\\supabase\\functions\\get-ads-metrics\\index.ts'`",
+    "Revisão do código para confirmar: (1) by_campaign_day no fetchInsights, (2) bloco persist no handler, (3) actId não duplicando prefixo act_"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

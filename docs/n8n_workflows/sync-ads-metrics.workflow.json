@@ -1,0 +1,222 @@
+{
+  "name": "Sync Ads Metrics (Meta + Google)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "hours", "hoursInterval": 6 }] }
+      },
+      "id": "node-cron",
+      "name": "Cron (A cada 6h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-400, 240]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sync-ads-metrics",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-400, 440],
+      "webhookId": "sync-ads-metrics"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"received\":true,\"timestamp\":\"{{ $now.toISO() }}\"}",
+        "options": {}
+      },
+      "id": "node-resposta",
+      "name": "Resposta Imediata",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [-160, 440]
+    },
+    {
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\nconst first = allItems[0]?.json ?? {};\nconst body = (first.body && typeof first.body === 'object') ? first.body : first;\n\nconst orgId         = body.organization_id ?? $env.ORGANIZATION_ID ?? '';\nconst clientId      = body.client_id       ?? null;\nconst integrationId = body.integration_id  ?? null;\nconst campaignIds   = body.campaign_ids    ?? null;\n\nif (!orgId) throw new Error('organization_id não encontrado');\n\nreturn [{ json: { organization_id: orgId, client_id: clientId, integration_id: integrationId, campaign_ids: campaignIds } }];"
+      },
+      "id": "node-resolver",
+      "name": "Resolver Organização",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [280, 340]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "cond-backfill",
+              "leftValue": "={{ $json.mode }}",
+              "rightValue": "backfill",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-backfill",
+      "name": "IF Backfill?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [500, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/functions/v1/get-ads-metrics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}" },
+            { "name": "Content-Type",  "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ organization_id: $json.organization_id, client_id: $json.client_id || undefined, integration_id: $json.integration_id || undefined, persist: true, mode: 'sync' }) }}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "node-meta-sync",
+      "name": "Meta Ads (Sync)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 160]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/functions/v1/get-google-ads-metrics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}" },
+            { "name": "Content-Type",  "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ organization_id: $json.organization_id, client_id: $json.client_id || undefined, integration_id: $json.integration_id || undefined, persist: true, mode: 'sync' }) }}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "node-google-sync",
+      "name": "Google Ads (Sync)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/functions/v1/get-ads-demographics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}" },
+            { "name": "Content-Type",  "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ organization_id: $json.organization_id, client_id: $json.client_id || undefined, persist: true, mode: 'sync' }) }}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "node-demo-sync",
+      "name": "Demographics (Sync)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/functions/v1/get-ads-metrics",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}" },
+            { "name": "Content-Type",  "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ organization_id: $json.organization_id, client_id: $json.client_id || undefined, integration_id: $json.integration_id || undefined, campaign_ids: $json.campaign_ids, persist: true, mode: 'backfill' }) }}",
+        "options": { "timeout": 300000 }
+      },
+      "id": "node-meta-backfill",
+      "name": "Meta Ads (Backfill)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 640]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "node-merge-sync",
+      "name": "Merge Resultados Sync",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1000, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst meta   = items[0]?.json ?? {};\nconst google = items[1]?.json ?? {};\nconst demo   = items[2]?.json ?? {};\n\nconst allResults = [\n  ...(meta.results   ?? []).map(r => ({ ...r, platform: 'meta' })),\n  ...(google.results ?? []).map(r => ({ ...r, platform: 'google' })),\n];\n\nconst totalRecords = allResults.reduce((s, r) => s + (r.persisted?.total ?? 0), 0);\nconst demoTotal    = (demo.results ?? []).reduce((s, r) => {\n  const p = r.persisted; return s + (p?.total ?? 0);\n}, 0);\nconst errors = allResults.filter(r => r.error)\n  .map(r => ({ platform: r.platform, account: r.account_id ?? r.customer_id, error: r.error }));\n\nconst summary = {\n  timestamp:                 new Date().toISOString(),\n  mode:                      'sync',\n  meta_accounts:             meta.total_accounts   ?? 0,\n  google_accounts:           google.total_accounts ?? 0,\n  total_records_persisted:   totalRecords,\n  demographics_persisted:    demoTotal,\n  failed:                    errors.length,\n  errors,\n};\n\nif (errors.length > 0) console.warn('[sync-ads] Erros:', JSON.stringify(errors));\nconsole.log('[sync-ads] Resumo:', JSON.stringify(summary));\nreturn [{ json: summary }];"
+      },
+      "id": "node-resumo-sync",
+      "name": "Resumo Sync",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1240, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\nconst summary = {\n  timestamp:               new Date().toISOString(),\n  mode:                    'backfill',\n  total_accounts:          result.total_accounts ?? 0,\n  successful:              result.successful     ?? 0,\n  failed:                  result.failed         ?? 0,\n  total_records_persisted: (result.results ?? []).reduce((s, r) => s + (r.persisted?.total ?? 0), 0),\n  errors: (result.results ?? []).filter(r => r.error)\n    .map(r => ({ account_id: r.account_id, error: r.error })),\n};\nconsole.log('[backfill] Resumo:', JSON.stringify(summary));\nreturn [{ json: summary }];"
+      },
+      "id": "node-resumo-backfill",
+      "name": "Resumo Backfill",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 640]
+    }
+  ],
+  "connections": {
+    "Cron (A cada 6h)":     { "main": [[{ "node": "Resolver Organização", "type": "main", "index": 0 }]] },
+    "Webhook":              { "main": [[{ "node": "Resposta Imediata",    "type": "main", "index": 0 }]] },
+    "Resposta Imediata":    { "main": [[{ "node": "Resolver Organização", "type": "main", "index": 0 }]] },
+    "Resolver Organização": { "main": [[{ "node": "IF Backfill?",         "type": "main", "index": 0 }]] },
+    "IF Backfill?": {
+      "main": [
+        [{ "node": "Meta Ads (Backfill)", "type": "main", "index": 0 }],
+        [
+          { "node": "Meta Ads (Sync)",     "type": "main", "index": 0 },
+          { "node": "Google Ads (Sync)",   "type": "main", "index": 0 },
+          { "node": "Demographics (Sync)", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Meta Ads (Sync)":     { "main": [[{ "node": "Merge Resultados Sync", "type": "main", "index": 0 }]] },
+    "Google Ads (Sync)":   { "main": [[{ "node": "Merge Resultados Sync", "type": "main", "index": 1 }]] },
+    "Demographics (Sync)": { "main": [[{ "node": "Merge Resultados Sync", "type": "main", "index": 2 }]] },
+    "Merge Resultados Sync": { "main": [[{ "node": "Resumo Sync", "type": "main", "index": 0 }]] },
+    "Meta Ads (Backfill)": { "main": [[{ "node": "Resumo Backfill", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "saveManualExecutions": true },
+  "staticData": null,
+  "tags": [{ "name": "ads" }, { "name": "sync" }],
+  "pinData": {}
+}

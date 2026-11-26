@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Criar nova Edge Function trigger-ads-sync (c:\\automacoes\\C8 Control\\supabase\\functions\\trigger-ads-sync\\index.ts) e modificar C8AdIntegrationsTab.tsx para (1) botão 'Sincronizar Tudo' que chama trigger-ads-sync sem client_id, (2) tabela/lista de status por cliente. FEAT-002 deve estar concluída antes desta (a EF depende de get-ads-metrics com persist=true). Independente de FEAT-004.",
+  "status": "pending",
+  "steps": [
+    "Criar o arquivo c:\\automacoes\\C8 Control\\supabase\\functions\\trigger-ads-sync\\index.ts com a seguinte estrutura: (a) Deno.serve handler com corsHeaders para OPTIONS; (b) Aceita POST com body { integration_id?: string, organization_id: string, client_id?: string, date_from?: string, date_to?: string, date_preset?: string }; (c) Autentica: extrai Authorization header, cria supabaseClient com o JWT do usuário para verificar sessão; se não autenticado retorna 401; (d) Busca client_integrations: se integration_id fornecido, busca WHERE id=integration_id; se client_id fornecido, busca WHERE client_id=client_id AND organization_id=organization_id AND status not in ('deleted'); se nem um nem outro, busca TODAS as integrações da organização WHERE organization_id=organization_id; (e) Para CADA integração, determina o período: se last_sync_at é null (primeira sync), busca contracts WHERE client_id=X ORDER BY start_date ASC LIMIT 1 e usa MAX(start_date, today-90d) como date_from, hoje como date_to; se last_sync_at não é null (sync subsequente), usa date_preset='last_3d'; aceita date_from/date_to/date_preset do body para sobrescrever; (f) Para cada integração, antes de chamar get-ads-metrics, faz UPDATE client_integrations SET sync_status='syncing' WHERE id=integration_id via admin client (service_role); (g) Chama get-ads-metrics via fetch(`${SUPABASE_URL}/functions/v1/get-ads-metrics`, { method:'POST', headers:{ Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type':'application/json' }, body: JSON.stringify({ organization_id, client_id: integração.client_id, date_from, date_to, date_preset, persist: true, update_sync_status: true, integration_id: integração.id }) }); (h) Coleta results e erros de cada chamada; (i) Retorna { success: true/false, records_upserted: N, errors: string[] }.",
+    "Modificar c:\\automacoes\\CRM\\src\\components\\c8control\\C8AdIntegrationsTab.tsx: (a) Adicionar botão 'Sincronizar Tudo' no topo da aba (antes do seletor de cliente), visível apenas quando há integrações. O botão chama trigger-ads-sync via fetch direto: `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/trigger-ads-sync` com Authorization Bearer do usuário atual (obtido via `supabase.auth.getSession()`) e body { organization_id: organizationId }; usar useState para isSyncingAll e mostrar Loader2 enquanto carrega; ao concluir, invalidar react-query cache de client_integrations; (b) Adicionar tabela de status de sync abaixo do seletor de cliente (quando não há initialClientId) chamando useAllClientIntegrations(organizationId) — esse hook já existe em useHubPerformance.ts e retorna array de {client_id, platform, is_connected, sync_status, last_sync_at, account_id}; exibir por linha: nome do cliente (lookup nos clients carregados), plataforma, badge de status (reutilizar SyncStatusBadge existente), última sync; (c) Adaptar triggerSync existente: adicionar um caminho alternativo — se n8n URL não estiver configurado (getAdsWebhookUrl retorna null), usar trigger-ads-sync EF diretamente (fetch com session token) em vez de lançar erro.",
+    "Adaptar useClientIntegrations.triggerSync em c:\\automacoes\\CRM\\src\\hooks\\useHubPerformance.ts: a lógica atual lança erro quando n8nWebhookUrl é null. Modificar para: se n8nWebhookUrl é null, fazer fetch para `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/trigger-ads-sync` com Authorization Bearer do usuário (obtido via supabase.auth.getSession()) e body { organization_id, client_id, integration_id: integrationId }; manter o polling de status existente após a chamada."
+  ],
+  "acceptance_criteria": [
+    "Arquivo trigger-ads-sync/index.ts criado em c:\\automacoes\\C8 Control\\supabase\\functions\\trigger-ads-sync\\",
+    "Botão 'Sincronizar Tudo' aparece no topo de C8AdIntegrationsTab quando organizationId está disponível",
+    "Tabela de status por cliente exibida abaixo do seletor quando não há initialClientId",
+    "triggerSync em useHubPerformance.ts funciona sem n8n configurado (usa trigger-ads-sync como fallback)",
+    "npx tsc --noEmit no CRM passa sem novos erros de TypeScript"
+  ],
+  "verification": [
+    "Verificar criação: `Test-Path 'c:\\automacoes\\C8 Control\\supabase\\functions\\trigger-ads-sync\\index.ts'`",
+    "Compilação TypeScript do CRM: `cd 'c:\\automacoes\\CRM' && npx tsc --noEmit 2>&1 | Select-Object -First 30`",
+    "Testes unitários: `cd 'c:\\automacoes\\CRM' && npx vitest run 2>&1 | tail -20`"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

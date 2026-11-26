@@ -81,10 +81,30 @@ export function useC8TenantActions(organizationId: string | undefined) {
         );
       if (planError) throw planError;
 
-      // 2. UPDATE clients.c8_control_enabled = true
+      // 2. UPDATE clients.c8_control_enabled = true + dashboard_slug automático
+      const { data: clientForSlug } = await supabase
+        .from("clients")
+        .select("company, name, dashboard_slug")
+        .eq("id", input.client_id)
+        .single();
+
+      // Gera slug a partir do nome fantasia (company) ou nome, se ainda não tiver slug
+      const slugBase = clientForSlug?.company || clientForSlug?.name || input.plan_name;
+      const autoSlug = clientForSlug?.dashboard_slug ||
+        slugBase
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")   // remove acentos
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, "-")        // caracteres não-alfanuméricos → hífen
+          .replace(/^-+|-+$/g, "");           // remove hífens nas bordas
+
       const { error: clientError } = await supabase
         .from("clients")
-        .update({ c8_control_enabled: true })
+        .update({
+          c8_control_enabled: true,
+          ...(clientForSlug?.dashboard_slug ? {} : { dashboard_slug: autoSlug }),
+        })
         .eq("id", input.client_id);
       if (clientError) throw clientError;
 

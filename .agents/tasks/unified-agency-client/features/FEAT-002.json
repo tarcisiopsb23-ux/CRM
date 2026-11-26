@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Atualizar frontend CRM: useMaestriaAgentConfig.ts para filtrar por meta_connection_id e BotConfigPage.tsx para listar contas Meta da agência e configurar o bot por conta+canal. Depende de FEAT-001 (a tabela agency_channel_configs deve existir). Os dois arquivos são do repositório c:\\automacoes\\CRM.",
+  "status": "completed",
+  "steps": [
+    "Ler c:\\automacoes\\CRM\\src\\hooks\\useMaestriaAgentConfig.ts (já lido pelo planner). Alterar assinatura da função: export function useMaestriaAgentConfig(metaConnectionId?: string | null). Adicionar meta_connection_id: string ao tipo AgencyChannelConfig. Adicionar meta_connection_id: string ao tipo AgencyChannelConfigInput (obrigatório ao salvar). Alterar queryKey para ['agency_channel_configs', organizationId, metaConnectionId]. Alterar queryFn para retornar [] se !metaConnectionId; adicionar .eq('meta_connection_id', metaConnectionId) ao query. Alterar enabled para !!organizationId && !!metaConnectionId. Na mutation saveChannel, adicionar meta_connection_id: metaConnectionId no payload e mudar onConflict para 'meta_connection_id,channel_type'. O hook deve exportar { channelConfigs, saveChannel, loading, error } igual ao antes.",
+    "Ler c:\\automacoes\\CRM\\src\\pages\\maestria\\BotConfigPage.tsx (já lido pelo planner). Importar useMetaConnections de '@/hooks/useMetaConnections'. Adicionar estado: const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null). Filtrar conexões da agência: const agencyConnections = connections.filter(c => !c.client_id && c.status === 'active'). Passar metaConnectionId={selectedConnectionId} para useMaestriaAgentConfig. Resetar loaded ao trocar conta: adicionar useEffect([selectedConnectionId]) que chama setLoaded(false). Adicionar UI de seleção de conta ACIMA das Tabs: Card com Select listando agencyConnections (value=id, label=display_name || `${provider} — ${instagram_username || facebook_page_name || whatsapp_display_phone_number || id}`). Quando selectedConnectionId === null: mostrar placeholder 'Selecione uma conta Meta para configurar o bot'. Quando agencyConnections.length === 0 && !query.isLoading: mostrar mensagem 'Nenhuma conexão ativa. Configure suas contas Meta em Configurações > Integrações'. Ajustar handleSave para passar meta_connection_id: selectedConnectionId! no payload de cada saveChannel.mutateAsync. Garantir que o botão Salvar fica disabled quando !selectedConnectionId."
+  ],
+  "acceptance_criteria": [
+    "useMaestriaAgentConfig aceita parâmetro metaConnectionId e filtra .eq('meta_connection_id', metaConnectionId)",
+    "useMaestriaAgentConfig com metaConnectionId=null retorna channelConfigs=[] sem fazer query ao banco",
+    "BotConfigPage mostra Select de conexões Meta da agência (client_id IS NULL)",
+    "Ao selecionar conexão, as tabs de canal carregam configs específicas daquela conexão",
+    "Salvar com conexão selecionada grava meta_connection_id correto no registro",
+    "npx tsc --noEmit em c:\\automacoes\\CRM sem novos erros TypeScript"
+  ],
+  "verification": [
+    "cd 'c:\\automacoes\\CRM' && npx tsc --noEmit — zero novos erros",
+    "Inspecionar visualmente BotConfigPage: deve mostrar Select de conta antes das tabs de canal",
+    "Verificar no banco: SELECT * FROM agency_channel_configs — deve ter meta_connection_id preenchido após salvar via UI"
+  ],
+  "blocked_reason": null,
+  "findings": "Implementado em 2025-07-19. useMaestriaAgentConfig agora aceita metaConnectionId?: string | null; queryKey inclui metaConnectionId; query habilitada apenas quando ambos organizationId e metaConnectionId estão presentes; onConflict alterado para 'meta_connection_id,channel_type'. BotConfigPage agora: (1) importa useMetaConnections e filtra agencyConnections (client_id IS NULL e status active); (2) Select de conta Meta acima das tabs; (3) ao trocar conta, reseta loaded e configs para defaults; (4) tabs e botão Salvar só visíveis/habilitados com conta selecionada; (5) handleSave passa meta_connection_id: selectedConnectionId em cada mutateAsync. tsc --noEmit: 0 erros."
+}

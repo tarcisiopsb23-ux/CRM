@@ -1,0 +1,7 @@
+{
+  "task_id": "task-ads-metrics-impl",
+  "task_description": "Implementar pipeline de sincronização de dados de anúncios: (1) migrations SQL para constraint UNIQUE e RPC upsert em campaign_data, (2) reescrever get-ads-metrics EF com persistência e breakdown campanha×dia, (3) nova EF trigger-ads-sync, (4) modificar C8AdIntegrationsTab com botão Sincronizar Tudo e tabela de status, (5) adicionar preset Máximo no seletor de período do PublicDashboardHeader.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004"],
+  "blocked_reason": null
+}

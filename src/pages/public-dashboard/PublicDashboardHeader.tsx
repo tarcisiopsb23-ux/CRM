@@ -27,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Calendar, Lock, LogOut, User, Loader2, Bell, BellDot } from "lucide-react";
+import { Calendar, Lock, LogOut, User, Loader2, Bell, MessageSquare } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, parseISO } from "date-fns";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
@@ -588,7 +588,7 @@ export function PublicDashboardHeader() {
               title="Alertas de mensagens"
               aria-label="Alertas de mensagens"
             >
-              <Bell className="h-4 w-4" />
+              <MessageSquare className="h-4 w-4" />
               {unreadAlerts > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-destructive-foreground">
                   {unreadAlerts > 99 ? "99+" : unreadAlerts}
@@ -657,7 +657,7 @@ export function PublicDashboardHeader() {
           title="Alertas da aplicação"
           aria-label="Alertas da aplicação"
         >
-          <BellDot className="h-4 w-4" />
+          <Bell className="h-4 w-4" />
         </button>
 
         {/* ── Menu de perfil ── */}

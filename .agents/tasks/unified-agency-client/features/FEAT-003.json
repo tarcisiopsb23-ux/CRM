@@ -1,0 +1,23 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Atualizar Edge Functions: send-message/index.ts para adicionar campo 'side' no retorno de sucesso, e omni-conversation/index.ts para atualizar documentação JSDoc e opcionalmente refatorar handleClient para usar get_or_create_omni_conversation RPC (migration 150) em vez de SQL inline, reduzindo duplicação. Ambas as Edge Functions ficam em c:\\automacoes\\C8 Control\\supabase\\functions\\. FEAT-003 é independente de FEAT-001 e FEAT-002.",
+  "status": "completed",
+  "steps": [
+    "Ler c:\\automacoes\\C8 Control\\supabase\\functions\\send-message\\index.ts (já lido pelo planner). Localizar a linha 'return json({ success: true, message_id: messageId })' (última linha do try block). Alterar para: return json({ success: true, message_id: messageId, side: client_id ? 'client' : 'agency' }). O campo client_id já está no destructuring do body. Nenhuma outra mudança de lógica.",
+    "Ler c:\\automacoes\\C8 Control\\supabase\\functions\\omni-conversation\\index.ts (já lido pelo planner). Atualizar o bloco JSDoc no topo do arquivo: adicionar documentação das novas RPCs disponíveis (get_or_create_unified_contact migration 168, get_or_create_unified_conversation migration 169, get_bot_channel_context migration 167). Na função handleClient, substituir a lógica inline de busca/criação de conversa pela chamada à RPC get_or_create_omni_conversation (migration 150): em vez de fazer .from('client_channel_conversations').select(...) e .from('client_channel_conversations').insert(...) separadamente, chamar admin.rpc('get_or_create_omni_conversation', {...}) que já encapsula essa lógica. IMPORTANTE: manter o contrato de resposta idêntico ao atual (contact_id, conversation_id, status, assigned_agent_id, handoff_active, created, side). Se a refatoração do handleClient introduzir qualquer risco de regressão, mantê-la como está e apenas adicionar o campo side na resposta de send-message e atualizar o JSDoc."
+  ],
+  "acceptance_criteria": [
+    "send-message retorna { success: true, message_id: '...', side: 'client' } quando client_id está no body",
+    "send-message retorna { success: true, message_id: '...', side: 'agency' } quando client_id está ausente",
+    "omni-conversation continua retornando { contact_id, conversation_id, status, created, side } sem regressão",
+    "npx tsc --noEmit em c:\\automacoes\\CRM sem novos erros (as Edge Functions usam Deno, não tsc do CRM)"
+  ],
+  "verification": [
+    "Inspecionar manualmente os arquivos send-message/index.ts e omni-conversation/index.ts para confirmar as mudanças",
+    "POST para send-message com um body válido de teste e confirmar que campo 'side' aparece na resposta JSON",
+    "POST para omni-conversation com um body válido e confirmar que o retorno continua correto"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

@@ -1,0 +1,22 @@
+{
+  "project_type": "Vite + React + TypeScript SPA (C8 Control) with Supabase backend; companion CRM repo shares migrations",
+  "language": "TypeScript (frontend), SQL (migrations)",
+  "build_system": "Vite — build command is `npm run build`; TypeScript check via `npx tsc --noEmit`",
+  "test_framework": "vitest (configured in tsconfig.app.json types), but no existing tests for OmnichannelInboxPage",
+  "build_command": "cd \"c:\\automacoes\\C8 Control\" && npx tsc --noEmit",
+  "test_command": "cd \"c:\\automacoes\\C8 Control\" && npx tsc --noEmit",
+  "verification_instructions": "Run `cd \"c:\\automacoes\\C8 Control\" && npx tsc --noEmit` and confirm zero errors. SQL files have no automated test runner — verify by reading and checking idempotency patterns.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Windows/PowerShell workspace. tsconfig.app.json has strict:false, noImplicitAny:false — permissive. Paths alias: @/* -> ./src/*. supabase.rpc typed calls use `(supabase.rpc as any)(...)` pattern for custom RPCs (no codegen). Migration SQL files are manually applied to Supabase — no migration runner in CI.",
+  "contribution_requirements": "Banco B steering rule: client_post_comments is Banco A ONLY (references client_channel_contacts and meta_connections which are Banco A tables). Do NOT update bank_b_full_schema.sql or provision-client-db/index.ts. CRM migration must be numbered 173 (not 171) because CRM already has 171_chatbot_flows.sql and 172_chatbot_flows_rpc.sql.",
+  "key_patterns": "Migrations follow style in 169_get_or_create_unified_conversation.sql and 170_resolve_meta_webhook_payload.sql: header comment block, DDL with IF NOT EXISTS, RPC with CREATE OR REPLACE, GRANT EXECUTE to authenticated/anon/service_role, version marker INSERT INTO schema_migrations ON CONFLICT DO NOTHING. ContactSheet in OmnichannelInboxPage.tsx uses useState/useCallback hooks, supabase direct queries and (supabase.rpc as any) for custom RPCs (see merge_omni_contacts call), sections styled with <section className='space-y-2'> and <p className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>. Collapsible component available at @/components/ui/collapsible exports: Collapsible, CollapsibleTrigger, CollapsibleContent.",
+  "relevant_files": [
+    "c:\\automacoes\\C8 Control\\src\\pages\\public-dashboard\\OmnichannelInboxPage.tsx",
+    "c:\\automacoes\\C8 Control\\src\\components\\ui\\collapsible.tsx",
+    "c:\\automacoes\\C8 Control\\migrations\\170_resolve_meta_webhook_payload.sql",
+    "c:\\automacoes\\C8 Control\\migrations\\169_get_or_create_unified_conversation.sql",
+    "c:\\automacoes\\C8 Control\\tsconfig.app.json",
+    "c:\\automacoes\\CRM\\migrations\\172_chatbot_flows_rpc.sql"
+  ],
+  "directory_structure": "c:\\automacoes\\C8 Control\\migrations\\ — numbered SQL migration files (001..170 currently). c:\\automacoes\\C8 Control\\src\\pages\\public-dashboard\\OmnichannelInboxPage.tsx — single large file (~1900 lines) containing ContactSheet component (lines ~365-910), LeftColumn, CenterColumn, RightColumn, and OmnichannelInboxPage. c:\\automacoes\\C8 Control\\src\\components\\ui\\ — shadcn/ui components. c:\\automacoes\\CRM\\migrations\\ — parallel migration files, highest numbered is 172."
+}

@@ -1,0 +1,9 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "contactName always 'Nova mensagem' — every NotificationAlert is built with contactName hardcoded to 'Nova mensagem' instead of the actual contact name. The payload from client_channel_messages contains no contact name; a secondary query on client_channel_conversations+contacts is needed to fix this. Non-blocking but should be tracked.",
+    "ProfileDialog sound toggle not wired to the running hook — ProfileDialog.handleSave writes notification_sound_enabled to localStorage but does not call setSoundEnabled from useNotificationAlerts. The hook's soundEnabledRef is not updated until page reload. The popover's inline Switch is correctly wired. Fix: pass setSoundEnabled as a prop to ProfileDialog and call it on save.",
+    "AudioContext may be silently blocked — playAlertTone creates AudioContext inside a Realtime callback, not a user gesture. Chromium starts AudioContext in suspended state without prior user audio interaction; no sound will play. Mitigation: call ctx.resume() before oscillator.start()."
+  ],
+  "reviewDoc": ".agents/tasks/task-inbox-alerts/2025-01-10-120000-review.md"
+}

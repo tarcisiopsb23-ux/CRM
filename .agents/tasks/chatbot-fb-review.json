@@ -1,0 +1,40 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": 1,
+      "label": "expires_at nullable vs NOT NULL",
+      "description": "A coluna expires_at em contact_flow_state é declarada sem NOT NULL (migration 157), divergindo do design. O motor grava null para estados terminais via isTerminal check em engine.ts — o comportamento é consistente internamente, mas não documentado. Uma migration futura que corrija para NOT NULL quebraria o motor. Alinhar: ou documentar explicitamente que null é o valor canônico para estados terminais, ou adicionar coluna completed_at separada e manter expires_at NOT NULL apenas para waiting.",
+      "severity": "blocking",
+      "confidence": "confirmed",
+      "file": "migrations/157_contact_flow_state.sql",
+      "line": 31
+    },
+    {
+      "id": 2,
+      "label": "resolve_bot_strategy retorna definition completo",
+      "description": "A RPC retorna o JSON completo do fluxo (definition) no payload junto com flow_id, divergindo do design que especificava apenas {mode, flow_id}. No caminho de retomada (5a), o router busca definition separadamente de qualquer forma — o campo fica carregado sem uso. Para fluxos grandes aumenta o payload de toda chamada. Separar a busca da definition para um SELECT dedicado no router, ou documentar o desvio e manter apenas para o caminho 5b.",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "file": "migrations/157_contact_flow_state.sql"
+    },
+    {
+      "id": 3,
+      "label": "Hops off-by-one no engine",
+      "description": "Em engine.ts, hops++ ocorre após state.current_node_id = result.nextNodeId. O guard while (hops < MAX_HOPS) com MAX_HOPS=50 permite que o 51º nó seja executado antes do guard disparar. Mover hops++ para o início do loop ou corrigir para hops < MAX_HOPS - 1.",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "file": "supabase/functions/bot-router/engine.ts",
+      "line": 113
+    },
+    {
+      "id": 4,
+      "label": "go_to_flow — state.id pode ser undefined em profundidade > 0",
+      "description": "Em nodes.ts, go_to_flow chama upsert_flow_state com p_id: state.id ?? null para marcar o estado corrente como completed. Se state.id for undefined no newState do sub-fluxo (retorno silencioso nulo do RPC), a coerção `as string` produz a string 'undefined', causando UPDATE sem match e v_id=null não detectado. Adicionar verificação explícita de newStateId antes de construir newState.",
+      "severity": "blocking",
+      "confidence": "likely",
+      "file": "supabase/functions/bot-router/nodes.ts"
+    }
+  ],
+  "reviewDoc": "c:\\automacoes\\C8 Control\\.agents\\tasks\\chatbot-fb-review.md"
+}
