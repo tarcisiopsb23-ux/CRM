@@ -31,10 +31,9 @@ import { supabase } from "@/lib/supabase";
 // ─── Nav definitions ──────────────────────────────────────────────────────────
 
 const RESULTADOS_NAV = [
-  { title: "Dashboard",              url: "",                    icon: LayoutDashboard },
-  { title: "Performance Anúncios",   url: "performance",         icon: BarChart3 },
+  { title: "Performance Anúncios",   url: "performance",          icon: BarChart3 },
   { title: "Performance Orgânico",   url: "performance-organico", icon: Globe },
-  { title: "Atendimento",            url: "atendimento",         icon: MessageCircle },
+  { title: "Atendimento",            url: "atendimento",          icon: MessageCircle },
 ];
 
 const CRM_NAV = [
@@ -55,7 +54,6 @@ const MENSAGENS_NAV = [
   { title: "Caixa de Entrada",      url: "mensagens",           icon: Inbox },
   { title: "Histórico",             url: "mensagens/historico", icon: MessageSquare },
   { title: "Templates WhatsApp",    url: "mensagens/templates", icon: MessageCircle },
-  { title: "Contatos",              url: "mensagens/contatos",  icon: Users },
 ];
 
 const CHATBOT_NAV = [
@@ -269,6 +267,22 @@ export function PublicDashboardSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
+
+        {/* ── Dashboard (item avulso, fora de qualquer grupo) ── */}
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("")} tooltip="Dashboard">
+                  <Link to={`/${slug}`} className="flex items-center gap-3">
+                    <LayoutDashboard className="h-4 w-4" />
+                    <span>Dashboard</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
         {/* ── Resultados ── */}
         <AccordionGroup label="Resultados" collapsed={collapsed} defaultOpen={true}>

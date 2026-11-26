@@ -1,79 +1,109 @@
-import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { format, startOfMonth, endOfMonth } from "date-fns";
 import {
-  Users, Target, CheckCircle2, TrendingUp, PieChart,
-  DollarSign, Globe, Info, Eye, MousePointerClick,
-  MessageCircle, Share2, Heart, BarChart3,
+  AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer,
+} from "recharts";
+import {
+  Users, Target, CheckCircle2, TrendingUp, Info, Eye,
+  MousePointerClick, MessageCircle, Heart, BarChart3, Video,
+  UserPlus, Phone, Link2, Percent,
 } from "lucide-react";
 import {
   Tooltip as ShadcnTooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useClientAuth } from "@/hooks/useClientAuth";
+import { useOrganicInsights } from "@/hooks/useOrganicInsights";
+import { DemographicsSection } from "@/components/performance/DemographicsSection";
 import { cn } from "@/lib/utils";
 
 /**
  * PerformanceOrganicoPage
  *
- * Placeholder para insights orgânicos do Facebook e Instagram.
- * Segue o padrão visual da PerformancePage (anúncios), com métricas
- * zeradas/«Em breve» até que as tabelas alimentem a página.
- * Ao final, seção de Audiência Demográfica (estrutura visual, sem dados).
+ * Insights orgânicos de Facebook e Instagram, alimentados pela tabela
+ * organic_insights (Banco A) via hook useOrganicInsights. Layout no
+ * padrão da página de Performance Anúncios. Ao final, seção de
+ * Audiência Demográfica (componente compartilhado).
  */
+
+const fmtInt = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 
 export function PerformanceOrganicoPage() {
   const { auth } = useClientAuth();
   const [searchParams] = useSearchParams();
-  const dateRange = useMemo(() => ({
-    from: searchParams.get("from") ?? "",
-    to:   searchParams.get("to")   ?? "",
-  }), [searchParams.get("from"), searchParams.get("to")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dateRange = {
+    from: searchParams.get("from") ?? format(startOfMonth(new Date()), "yyyy-MM-dd"),
+    to:   searchParams.get("to")   ?? format(endOfMonth(new Date()), "yyyy-MM-dd"),
+  };
+
+  const { daily, totals, isLoading, hasData } = useOrganicInsights(
+    auth?.organization_id,
+    auth?.id,
+    dateRange
+  );
 
   const demographicsEnabled = auth?.modules_config?.demographics_enabled === true;
 
-  // ── Cards placeholder — mesmos nomes/estrutura da página de anúncios ──────
   const placeholderMetrics = [
-    { label: "Alcance",          icon: <Eye               className="h-5 w-5 text-[#2D8CC7]" /> },
-    { label: "Impressões",       icon: <BarChart3         className="h-5 w-5 text-blue-400" /> },
-    { label: "Cliques no Perfil", icon: <MousePointerClick className="h-5 w-5 text-emerald-400" /> },
-    { label: "Interações",       icon: <Heart             className="h-5 w-5 text-rose-400" /> },
-    { label: "Mensagens",        icon: <MessageCircle     className="h-5 w-5 text-white" /> },
-    { label: "Seguidores",       icon: <Users             className="h-5 w-5 text-violet-400" /> },
-    { label: "Compartilhamentos", icon: <Share2           className="h-5 w-5 text-orange-400" /> },
-    { label: "Engajamento",      icon: <TrendingUp        className="h-5 w-5 text-emerald-400" /> },
+    { label: "Alcance",           icon: <Eye                className="h-5 w-5 text-[#2D8CC7]" />, value: hasData ? fmtInt(totals.alcance) : null },
+    { label: "Impressões",        icon: <BarChart3          className="h-5 w-5 text-blue-400" />, value: hasData ? fmtInt(totals.impressoes) : null },
+    { label: "Cliques no Perfil", icon: <MousePointerClick  className="h-5 w-5 text-emerald-400" />, value: hasData ? fmtInt(totals.cliques_perfil) : null },
+    { label: "Interações",        icon: <Heart              className="h-5 w-5 text-rose-400" />, value: hasData ? fmtInt(totals.interacoes) : null },
+    { label: "Mensagens",         icon: <MessageCircle      className="h-5 w-5 text-white" />, value: hasData ? fmtInt(totals.mensagens) : null },
+    { label: "Seguidores",        icon: <Users              className="h-5 w-5 text-violet-400" />, value: hasData ? fmtInt(totals.seguidores) : null },
+    { label: "Engajamento",       icon: <TrendingUp         className="h-5 w-5 text-emerald-400" />, value: hasData ? fmtInt(totals.engajamento) : null },
+    { label: "Taxa de Engajamento", icon: <Percent           className="h-5 w-5 text-[#2D8CC7]" />, value: hasData ? `${totals.taxa_engajamento.toFixed(2)}%` : null },
+  ];
+
+  const businessMetrics = [
+    { label: "Cliques no Site",      icon: <Link2    className="h-4 w-4 text-[#2D8CC7]" />, value: hasData ? fmtInt(totals.website_clicks) : null, info: "Cliques no site a partir do perfil (website_clicks)." },
+    { label: "Contatos Recebidos",   icon: <Phone    className="h-4 w-4 text-emerald-400" />, value: hasData ? fmtInt(totals.contatos) : null, info: "E-mails, ligações e mensagens iniciadas a partir do perfil." },
+    { label: "Visualizações de Vídeo", icon: <Video  className="h-4 w-4 text-violet-400" />, value: hasData ? fmtInt(totals.video_views) : null, info: "Visualizações de vídeo na página do Facebook." },
+    { label: "Novos Seguidores",     icon: <UserPlus className="h-4 w-4 text-orange-400" />, value: hasData ? fmtInt(totals.seguidores) : null, info: "Novos seguidores no período (page_fan_adds)." },
+    { label: "Taxa de Engajamento",  icon: <Percent  className="h-4 w-4 text-[#2D8CC7]" />, value: hasData ? `${totals.taxa_engajamento.toFixed(2)}%` : null, info: "Interações ÷ impressões no período." },
   ];
 
   return (
     <TooltipProvider>
       <div className="space-y-8 max-w-[1600px] mx-auto">
 
-        {/* ── Banner: página em construção ── */}
-        <div className="flex items-start gap-3 rounded-xl border border-[#2D8CC7]/30 bg-[#2D8CC7]/10 px-4 py-3">
-          <Info className="h-4 w-4 text-[#2D8CC7] shrink-0 mt-0.5" />
-          <p className="text-sm text-slate-200">
-            Os insights orgânicos de Facebook e Instagram serão exibidos aqui. Os blocos abaixo serão alimentados pelas tabelas do banco de dados.
-          </p>
-        </div>
+        {/* ── Banner: ainda sem dados orgânicos no período ── */}
+        {!hasData && !isLoading && (
+          <div className="flex items-start gap-3 rounded-xl border border-[#2D8CC7]/30 bg-[#2D8CC7]/10 px-4 py-3">
+            <Info className="h-4 w-4 text-[#2D8CC7] shrink-0 mt-0.5" />
+            <p className="text-sm text-slate-200">
+              Nenhum insight orgânico encontrado para o período selecionado. Os dados são sincronizados via Meta Graph API e serão exibidos aqui assim que disponíveis.
+            </p>
+          </div>
+        )}
 
-        {/* ── 1. MÉTRICAS ORGÂNICAS (placeholder) ── */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {placeholderMetrics.map(m => (
-            <Card key={m.label} className="bg-[#1E293B] border-slate-800 shadow-lg relative group overflow-hidden">
-              <div className="p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="p-2 rounded-lg bg-slate-800">{m.icon}</div>
-                  <InfoTooltip text={`${m.label} — Em breve, alimentado pelos dados orgânicos de Facebook e Instagram.`} />
+        {/* ── 1. MÉTRICAS ORGÂNICAS ── */}
+        {isLoading ? (
+          <div className="flex justify-center py-12">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#2D8CC7] border-t-transparent" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {placeholderMetrics.map(m => (
+              <Card key={m.label} className="bg-[#1E293B] border-slate-800 shadow-lg relative group overflow-hidden">
+                <div className="p-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="p-2 rounded-lg bg-slate-800">{m.icon}</div>
+                    <InfoTooltip text={`${m.label} — total do período, somando Facebook e Instagram.`} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase font-black tracking-widest text-slate-500">{m.label}</p>
+                    <p className={cn("text-2xl font-black mt-1 leading-none", m.value === null ? "text-slate-600" : "text-slate-100")}>
+                      {m.value ?? "—"}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[10px] uppercase font-black tracking-widest text-slate-500">{m.label}</p>
-                  <p className="text-2xl font-black mt-1 leading-none text-slate-600">Em breve</p>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+              </Card>
+            ))}
+          </div>
+        )}
 
-        {/* ── 2. EVOLUÇÃO DIÁRIA (placeholder) ── */}
+        {/* ── 2. EVOLUÇÃO DIÁRIA + TOP PUBLICAÇÕES ── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
           <Card className="lg:col-span-2 bg-[#1E293B] border-slate-800 shadow-2xl h-full flex flex-col">
             <CardHeader className="flex flex-row items-center justify-between shrink-0">
@@ -83,11 +113,43 @@ export function PerformanceOrganicoPage() {
               </div>
               <InfoTooltip text="Acompanhe dia a dia a evolução do alcance, interações e novos seguidores." />
             </CardHeader>
-            <CardContent className="flex-1 min-h-[450px] pt-4 flex flex-col items-center justify-center gap-3 text-slate-500">
-              <TrendingUp className="h-10 w-10 opacity-20" />
-              <p className="text-sm text-center">Em breve — gráfico diário de métricas orgânicas.</p>
+            <CardContent className="flex-1 pt-4">
+              {daily.length > 0 ? (
+                <ResponsiveContainer width="100%" height={450}>
+                  <AreaChart data={daily}>
+                    <defs>
+                      <linearGradient id="gAlcance" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#2D8CC7" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#2D8CC7" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gInteracoes" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gSeguidores" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#a855f7" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                    <XAxis dataKey="date" tick={{ fill: "#94a3b8", fontSize: 11 }} />
+                    <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 8 }} labelStyle={{ color: "#f1f5f9" }} formatter={(v: number) => v.toLocaleString("pt-BR")} />
+                    <Legend verticalAlign="top" align="right" height={36} iconType="circle" />
+                    <Area type="monotone" dataKey="alcance" name="Alcance" stroke="#2D8CC7" fill="url(#gAlcance)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="interacoes" name="Interações" stroke="#10b981" fill="url(#gInteracoes)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="seguidores" name="Seguidores" stroke="#a855f7" fill="url(#gSeguidores)" strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-[450px] flex flex-col items-center justify-center gap-3 text-slate-500">
+                  <TrendingUp className="h-10 w-10 opacity-20" />
+                  <p className="text-sm text-center">Sem dados diários para o período selecionado.</p>
+                </div>
+              )}
             </CardContent>
           </Card>
+
           <Card className="bg-[#1E293B] border-slate-800 shadow-2xl overflow-hidden h-full flex flex-col">
             <CardHeader className="flex flex-row items-center justify-between shrink-0">
               <CardTitle className="text-xl font-bold text-white">Top Publicações</CardTitle>
@@ -95,12 +157,12 @@ export function PerformanceOrganicoPage() {
             </CardHeader>
             <CardContent className="flex-1 flex flex-col items-center justify-center pt-6 gap-3 text-slate-500">
               <Target className="h-10 w-10 opacity-20" />
-              <p className="text-sm text-center">Em breve — ranking das publicações orgânicas.</p>
+              <p className="text-sm text-center">Em breve — métricas por publicação ainda não disponíveis no banco de dados.</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* ── 3. INDICADORES DE NEGÓCIO (placeholder) ── */}
+        {/* ── 3. INDICADORES DE NEGÓCIO ── */}
         <Card className="bg-[#1E293B] border-slate-800 shadow-2xl">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-xl font-bold text-white flex items-center gap-2">
@@ -110,129 +172,32 @@ export function PerformanceOrganicoPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              {["Leads Orgânicos", "Conversão", "Faturamento Org.", "ROAS Org.", "Ticket Médio"].map(label => (
-                <Card key={label} className="bg-slate-900/30 border-slate-800 p-5">
+              {businessMetrics.map(m => (
+                <Card key={m.label} className="bg-slate-900/30 border-slate-800 p-5">
                   <div className="flex items-start justify-between">
                     <div className="h-8 w-8 rounded-lg flex items-center justify-center bg-slate-800">
-                      <BarChart3 className="h-4 w-4 text-slate-500" />
+                      {m.icon}
                     </div>
-                    <InfoTooltip text={`${label} — Em breve.`} />
+                    <InfoTooltip text={m.info} />
                   </div>
-                  <p className="text-[10px] uppercase font-black tracking-widest text-slate-500 mt-3">{label}</p>
-                  <p className="text-2xl font-black text-slate-600 mt-1">—</p>
-                  <p className="text-[9px] text-slate-600 mt-2">Em breve</p>
+                  <p className="text-[10px] uppercase font-black tracking-widest text-slate-500 mt-3">{m.label}</p>
+                  <p className={cn("text-2xl font-black mt-1", m.value === null ? "text-slate-600" : "text-slate-100")}>{m.value ?? "—"}</p>
                 </Card>
               ))}
             </div>
           </CardContent>
         </Card>
 
-        {/* ── AUDIÊNCIA DEMOGRÁFICA (estrutura visual, sem dados) ── */}
+        {/* ── AUDIÊNCIA DEMOGRÁFICA (componente compartilhado) ── */}
         {demographicsEnabled && (
-          <div className="space-y-6">
-            <div className="flex items-center gap-2 border-b border-border/40 pb-3">
-              <Globe className="h-5 w-5 text-[#2D8CC7]" />
-              <h2 className="text-lg font-bold text-foreground">Audiência Demográfica</h2>
-              <span className="text-xs text-muted-foreground ml-1">Dados demográficos do público orgânico</span>
-            </div>
-
-            {/* Linha 1: Gênero + Dispositivo (placeholders visuais) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="bg-[#1E293B] border-slate-800">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-bold text-slate-100">Distribuição por Gênero</CardTitle>
-                </CardHeader>
-                <CardContent className="flex items-center justify-center h-[200px] text-slate-600">
-                  <div className="flex flex-col items-center gap-2">
-                    <PieChart className="h-8 w-8 opacity-20" />
-                    <p className="text-sm text-center">Em breve</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-[#1E293B] border-slate-800">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-bold text-slate-100">Distribuição por Dispositivo</CardTitle>
-                </CardHeader>
-                <CardContent className="flex items-center justify-center h-[200px] text-slate-600">
-                  <div className="flex flex-col items-center gap-2">
-                    <PieChart className="h-8 w-8 opacity-20" />
-                    <p className="text-sm text-center">Em breve</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Linha 2: Faixa etária (placeholder visual) */}
-            <Card className="bg-[#1E293B] border-slate-800">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-bold text-slate-100">Distribuição por Faixa Etária</CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center justify-center h-[220px] text-slate-600">
-                <div className="flex flex-col items-center gap-2">
-                  <BarChart3 className="h-8 w-8 opacity-20" />
-                  <p className="text-sm text-center">Em breve</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Linha 3: Plataforma (placeholder visual) */}
-            <Card className="bg-[#1E293B] border-slate-800">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-bold text-slate-100">Performance por Plataforma</CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center justify-center h-[200px] text-slate-600">
-                <div className="flex flex-col items-center gap-2">
-                  <Globe className="h-8 w-8 opacity-20" />
-                  <p className="text-sm text-center">Em breve</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Linha 4: Top cidades (placeholder visual) */}
-            <Card className="bg-[#1E293B] border-slate-800">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-bold text-slate-100">Top Localidades</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="overflow-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-[10px] uppercase tracking-widest text-slate-500 border-b border-slate-700">
-                        <th className="pb-2 text-left">Cidade</th>
-                        <th className="pb-2 text-left">Estado</th>
-                        <th className="pb-2 text-right">Cliques</th>
-                        <th className="pb-2 text-right">Conversões</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800">
-                      {[0, 1, 2, 3, 4].map(i => (
-                        <tr key={i} className="hover:bg-slate-800/40 transition-colors">
-                          <td className="py-2 font-medium text-slate-600">—</td>
-                          <td className="py-2 text-slate-600">—</td>
-                          <td className="py-2 text-right text-slate-600">—</td>
-                          <td className="py-2 text-right font-bold text-slate-600">—</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Linha 5: Heatmap Eficiência Hora × Dia (placeholder visual) */}
-            <Card className="bg-[#1E293B] border-slate-800">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-bold text-slate-100">Eficiência por Hora × Dia da Semana</CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center justify-center h-[180px] text-slate-600">
-                <div className="flex flex-col items-center gap-2">
-                  <BarChart3 className="h-8 w-8 opacity-20" />
-                  <p className="text-sm text-center">Em breve</p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <DemographicsSection
+            organizationId={auth?.organization_id}
+            clientId={auth?.id}
+            range={dateRange}
+            title="Audiência Demográfica"
+            subtitle="Dados demográficos do público orgânico"
+            emptyHint="Os dados demográficos são sincronizados via Meta Ads e Google Ads."
+          />
         )}
       </div>
     </TooltipProvider>
