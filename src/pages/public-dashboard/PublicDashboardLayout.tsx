@@ -8,7 +8,7 @@
  * - Mantém tema dark forçado e auto-logout por inatividade
  */
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { ClientAuthProvider } from "@/contexts/ClientAuthContext";
@@ -18,6 +18,11 @@ import { supabase } from "@/lib/supabase";
 import { PublicDashboardSidebar } from "./PublicDashboardSidebar";
 import { PublicDashboardHeader } from "./PublicDashboardHeader";
 import type { ClientAuth, ModulesConfig } from "@/contexts/ClientAuthContext";
+
+// Importação lazy da página de redefinição de senha (evita conflito com /:slug)
+const RecoverySetPasswordPage = lazy(() =>
+  import("./RecoverySetPasswordPage").then(m => ({ default: m.RecoverySetPasswordPage }))
+);
 
 
 type Role = "owner" | "admin" | "manager" | "member" | "viewer";
@@ -62,6 +67,16 @@ function PublicDashboardLayoutInner({ slug }: { slug: string }) {
     root.classList.add("dark");
     root.removeAttribute("data-sidebar-color");
   }, []);
+
+  // Injeta o JWT do cliente no supabase global para que hooks como
+  // useOmnichannelInbox (que usam `supabase` de @/lib/supabase) passem pela RLS
+  useEffect(() => {
+    if (!auth?.session?.access_token) return;
+    supabase.auth.setSession({
+      access_token:  auth.session.access_token,
+      refresh_token: auth.session.refresh_token ?? "",
+    });
+  }, [auth?.session?.access_token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Re-fetch de dados frescos ao montar (atualiza modules_config e flags)
   useEffect(() => {
@@ -169,6 +184,16 @@ function PublicDashboardLayoutInner({ slug }: { slug: string }) {
 
 export function PublicDashboardLayout() {
   const { slug } = useParams<{ slug: string }>();
+  const location = useLocation();
+
+  // Se /:slug capturou "/redefine-senha", renderizar diretamente sem auth guard
+  if (slug === "redefine-senha") {
+    return (
+      <Suspense fallback={null}>
+        <RecoverySetPasswordPage />
+      </Suspense>
+    );
+  }
 
   // Auth guard: verifica sessionStorage no formato v2 (JWT)
   const isAuthenticated = useMemo(() => {
