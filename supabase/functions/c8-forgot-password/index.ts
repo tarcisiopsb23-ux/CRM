@@ -10,7 +10,7 @@
  * 4. Quando slug está presente: busca apenas em dashboard_users (Profile 1) —
  *    evita duplicação de e-mail para quem é usuário em ambos os perfis.
  * 5. Quando slug está ausente: busca em auth.users direto (Profile 2 — Maestria)
- * 6. Envia e-mail via Resend com template personalizado ou HTML inline
+ * 6. Envia e-mail via Resend com HTML inline (link de recuperação)
  *
  * Segurança:
  * - Resposta anônima sempre genérica (não revela existência do e-mail)
@@ -24,7 +24,6 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { getEmailTemplate } from "../_shared/emailTemplate.ts";
 
 // ── CORS ──────────────────────────────────────────────────────────────────────
 const CORS_HEADERS = {
@@ -222,7 +221,9 @@ serve(async (req) => {
     }
 
     // ── Profile 1: dashboard_users ────────────────────────────────────────────
-    try {
+    // Fix 1: skip entirely when Profile 2 already found the user — same auth
+    // account, sending twice would deliver two identical recovery emails.
+    if (targets.length === 0) try {
       let query = admin
         .from("dashboard_users")
         .select("auth_user_id, client_slug, organization_id, full_name, clients!inner(name, company, c8_control_enabled)")
@@ -291,28 +292,16 @@ serve(async (req) => {
     }
 
     // 8. Send emails
+    // Fix 2: always use inline HTML — no getEmailTemplate call.
+    // The password_reset template slug contains a temp-password template ({{temp_password}})
+    // and there is no password_recovery slug. The inline HTML correctly shows the recovery
+    // link button with ES6 template literals, so variable substitution is inherent (Fix 3).
     let sent = 0;
     let warning: string | undefined;
 
     for (const target of targets) {
-      // Build HTML
-      let html = "";
-      let subject = "Redefinição de senha — C8 Control";
-
-      const tmpl = target.orgId
-        ? await getEmailTemplate(admin, target.orgId, "password_recovery", {
-            client_name:   target.clientName,
-            user_email:    target.realEmail,
-            recovery_link: target.link,
-            dashboard_url: target.dashboardUrl,
-          })
-        : null;
-
-      if (tmpl) {
-        html    = tmpl.html;
-        subject = tmpl.subject;
-      } else {
-        html = `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px">
+      // Build HTML — inline only, recovery link button
+      const html = `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px">
   <h2 style="color:#2D8CC7">Redefinição de senha — C8 Control</h2>
   <p>Olá, <strong>${target.clientName}</strong>!</p>
   <p>Clique no botão abaixo para redefinir sua senha (válido por 1 hora):</p>
@@ -321,7 +310,7 @@ serve(async (req) => {
   </div>
   <p style="color:#64748b;font-size:13px">Se você não solicitou a redefinição, ignore este e-mail.</p>
 </div>`;
-      }
+      const subject = 'Redefinição de senha — C8 Control';
 
       if (!RESEND_API_KEY) {
         console.warn("[c8-forgot-password] LINK MANUAL para", target.realEmail, ":", target.link);
