@@ -47,43 +47,56 @@ export function useContentClients(organizationId: string | undefined) {
     queryFn:  async (): Promise<ContentClient[]> => {
       if (!organizationId) return [];
 
-      const { data, error } = await supabase
+      // Query simplificada — sem joins aninhados para evitar ambiguidade de FK no PostgREST
+      const { data: ccData, error } = await supabase
         .from("content_clients")
-        .select(`
-          id,
-          client_id,
-          responsible_id,
-          linked_at,
-          active,
-          notes,
-          clients:client_id (
-            name,
-            company,
-            dashboard_slug,
-            favicon_url
-          ),
-          responsible:responsible_id (
-            full_name
-          )
-        `)
+        .select("id, client_id, responsible_id, linked_at, active, notes")
         .eq("organization_id", organizationId)
         .order("linked_at", { ascending: false });
 
-      if (error) throw error;
+      // Tabela ainda não existe (migration pendente) — retorna vazio silenciosamente
+      if (error) {
+        if (error.code === "42P01" || (error as any).status === 400) return [];
+        throw error;
+      }
 
-      return (data ?? []).map((row: any) => ({
-        content_client_id: row.id,
-        client_id:         row.client_id,
-        client_name:       row.clients?.name       ?? "",
-        client_company:    row.clients?.company    ?? null,
-        client_slug:       row.clients?.dashboard_slug ?? null,
-        favicon_url:       row.clients?.favicon_url   ?? null,
-        responsible_id:    row.responsible_id          ?? null,
-        responsible_name:  row.responsible?.full_name  ?? null,
-        linked_at:         row.linked_at,
-        active:            row.active,
-        notes:             row.notes ?? null,
-      }));
+      if (!ccData || ccData.length === 0) return [];
+
+      // Busca dados dos clientes e responsáveis em queries separadas (evita ambiguidade de FK)
+      const clientIds      = [...new Set(ccData.map((r: any) => r.client_id))];
+      const responsibleIds = [...new Set(ccData.map((r: any) => r.responsible_id).filter(Boolean))];
+
+      const [clientsRes, profilesRes] = await Promise.all([
+        supabase
+          .from("clients")
+          .select("id, name, company, address_city, address_state")
+          .in("id", clientIds)
+          .eq("organization_id", organizationId),   // garante RLS explícita
+        responsibleIds.length > 0
+          ? supabase.from("profiles").select("id, full_name").in("id", responsibleIds)
+          : Promise.resolve({ data: [] as any[], error: null }),
+      ]);
+
+      const clientMap  = new Map((clientsRes.data  ?? []).map((c: any) => [c.id, c]));
+      const profileMap = new Map((profilesRes.data  ?? []).map((p: any) => [p.id, p]));
+
+      return ccData.map((row: any) => {
+        const client  = clientMap.get(row.client_id)       ?? {};
+        const profile = profileMap.get(row.responsible_id) ?? {};
+        return {
+          content_client_id: row.id,
+          client_id:         row.client_id,
+          client_name:       client.name          ?? "",
+          client_company:    client.company       ?? null,
+          client_slug:       null,                  // não existe na tabela clients do CRM
+          favicon_url:       null,                  // não existe na tabela clients do CRM
+          responsible_id:    row.responsible_id    ?? null,
+          responsible_name:  profile.full_name     ?? null,
+          linked_at:         row.linked_at,
+          active:            row.active,
+          notes:             row.notes             ?? null,
+        };
+      });
     },
   });
 
@@ -96,12 +109,19 @@ export function useContentClients(organizationId: string | undefined) {
       if (!organizationId) throw new Error("organization_id ausente");
 
       // Verifica se já existe (mesmo inativo) — upsert reativa
-      const { data: existing } = await supabase
+      const { data: existing, error: checkErr } = await supabase
         .from("content_clients")
         .select("id, active")
         .eq("organization_id", organizationId)
         .eq("client_id", input.client_id)
         .maybeSingle();
+
+      if (checkErr) {
+        if (checkErr.code === "42P01" || (checkErr as any).status === 400) {
+          throw new Error("A tabela content_clients ainda não existe. Execute a migration 127 no Supabase SQL Editor.");
+        }
+        throw checkErr;
+      }
 
       if (existing) {
         // Reativa se estava inativo
