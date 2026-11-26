@@ -202,6 +202,7 @@ export default function App() {
                   <Route path="/admin/login" element={<LoginPage />} />
                   <Route path="/complete-registration" element={<CompleteRegistrationPage />} />
                   <Route path="/set-password" element={<SetPasswordPage />} />
+                  <Route path="/redefine-senha" element={<Suspense fallback={<PageLoader />}><RecoverySetPasswordPage /></Suspense>} />
                   <Route path="/profile-setup" element={<ProtectedRoute><ProfileSetupPage /></ProtectedRoute>} />
 
                   {/* ── Timeclock ── */}
