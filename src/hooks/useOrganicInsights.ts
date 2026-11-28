@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { useDynamicClient } from "@/hooks/useDynamicClient";
 
 /**
  * useOrganicInsights
@@ -8,6 +9,9 @@ import { supabase } from "@/lib/supabase";
  * Lê a tabela organic_insights (Banco A, modelo longo metric_name/value)
  * e agrega as métricas orgânicas de Facebook Page e Instagram Business
  * para o período informado, no padrão de useCampaignDemographics.
+ *
+ * Também lê a tabela organic_posts (Banco A via useDynamicClient) com
+ * métricas por publicação para o componente Top Publicações.
  */
 
 export interface OrganicRow {
@@ -34,18 +38,39 @@ export interface OrganicTotals extends Omit<OrganicDailyPoint, "date"> {
   website_clicks: number;
   contatos: number;
   taxa_engajamento: number;
+  novos_seguidores: number;
+}
+
+export interface OrganicPost {
+  id: string;
+  platform: string;
+  post_id: string;
+  post_type: string | null;
+  message: string | null;
+  permalink: string | null;
+  thumbnail_url: string | null;
+  published_at: string | null;
+  period_date: string;
+  reach: number;
+  impressions: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+  video_views: number;
+  engagement_rate: number;
 }
 
 // Métricas da Graph API → campos agregados
-const REACH = ["page_reach", "reach"];
-const IMPRESSIONS = ["page_impressions", "impressions"];
+const REACH         = ["page_reach", "reach"];
+const IMPRESSIONS   = ["page_impressions", "impressions"];
 const PROFILE_VIEWS = ["page_views_total", "profile_views"];
-const ENGAGED = ["page_post_engagements", "accounts_engaged", "page_engaged_users"];
-const FOLLOWERS = ["page_fan_adds"];
-const MESSAGES = ["text_message_clicks"];
-const VIDEO = ["page_video_views"];
-const WEBSITE = ["website_clicks"];
-const CONTACTS = ["email_contacts", "phone_call_clicks"];
+const ENGAGED       = ["page_post_engagements", "accounts_engaged", "page_engaged_users"];
+const FOLLOWERS     = ["page_fan_adds", "follower_count"];
+const MESSAGES      = ["text_message_clicks"];
+const VIDEO         = ["page_video_views"];
+const WEBSITE       = ["website_clicks"];
+const CONTACTS      = ["email_contacts", "phone_call_clicks"];
 
 function sumMetric(rows: OrganicRow[], names: string[]): number {
   return rows
@@ -58,6 +83,8 @@ export function useOrganicInsights(
   clientId: string | undefined,
   range?: { from: string; to: string }
 ) {
+  const dc = useDynamicClient();
+
   const { data: rows = [], isLoading } = useQuery<OrganicRow[]>({
     queryKey: ["organic_insights", organizationId, clientId, range?.from, range?.to],
     queryFn: async () => {
@@ -76,6 +103,28 @@ export function useOrganicInsights(
       return (data ?? []) as unknown as OrganicRow[];
     },
     enabled: !!organizationId && !!clientId,
+    staleTime: 5 * 60_000,
+  });
+
+  const { data: posts = [], isLoading: isLoadingPosts } = useQuery<OrganicPost[]>({
+    queryKey: ["organic_posts", clientId, range?.from, range?.to],
+    queryFn: async () => {
+      if (!dc || !clientId) return [];
+      let q = dc
+        .from("organic_posts")
+        .select("id,platform,post_id,post_type,message,permalink,thumbnail_url,published_at,period_date,reach,impressions,likes,comments,shares,saves,video_views,engagement_rate")
+        .eq("client_id", clientId);
+      if (range?.from) q = q.gte("period_date", range.from);
+      if (range?.to)   q = q.lte("period_date", range.to);
+      const { data, error } = await q;
+      if (error) {
+        // Tabela pode não existir ainda em bancos não provisionados
+        console.warn("[useOrganicInsights] organic_posts:", error.message);
+        return [];
+      }
+      return (data ?? []) as OrganicPost[];
+    },
+    enabled: !!dc && !!clientId,
     staleTime: 5 * 60_000,
   });
 
@@ -107,6 +156,7 @@ export function useOrganicInsights(
       video_views:    sumMetric(rows, VIDEO),
       website_clicks: sumMetric(rows, WEBSITE),
       contatos:       sumMetric(rows, CONTACTS),
+      novos_seguidores: sumMetric(rows, FOLLOWERS),
     };
     return {
       ...base,
@@ -117,5 +167,5 @@ export function useOrganicInsights(
     };
   }, [rows]);
 
-  return { rows, daily, totals, isLoading, hasData: rows.length > 0 };
+  return { rows, daily, totals, posts, isLoading, isLoadingPosts, hasData: rows.length > 0 };
 }

@@ -4,16 +4,17 @@ import {
   AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
 import {
-  Users, Target, CheckCircle2, TrendingUp, Info, Eye,
+  Users, Target, TrendingUp, Info, Eye,
   MousePointerClick, MessageCircle, Heart, BarChart3, Video,
-  UserPlus, Phone, Link2, Percent,
+  UserPlus, Phone, Link2, Percent, ExternalLink,
 } from "lucide-react";
 import {
   Tooltip as ShadcnTooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { useClientAuth } from "@/hooks/useClientAuth";
-import { useOrganicInsights } from "@/hooks/useOrganicInsights";
+import { useOrganicInsights, type OrganicPost } from "@/hooks/useOrganicInsights";
 import { DemographicsSection } from "@/components/performance/DemographicsSection";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +29,11 @@ import { cn } from "@/lib/utils";
 
 const fmtInt = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 
+function truncate(str: string | null | undefined, len: number): string {
+  if (!str) return "Publicação sem legenda";
+  return str.length > len ? str.slice(0, len) + "…" : str;
+}
+
 export function PerformanceOrganicoPage() {
   const { auth } = useClientAuth();
   const [searchParams] = useSearchParams();
@@ -36,13 +42,18 @@ export function PerformanceOrganicoPage() {
     to:   searchParams.get("to")   ?? format(endOfMonth(new Date()), "yyyy-MM-dd"),
   };
 
-  const { daily, totals, isLoading, hasData } = useOrganicInsights(
+  const { daily, totals, posts, isLoading, isLoadingPosts, hasData } = useOrganicInsights(
     auth?.organization_id,
     auth?.id,
     dateRange
   );
 
   const demographicsEnabled = auth?.modules_config?.demographics_enabled === true;
+
+  // Top 5 publicações por alcance
+  const topPosts: OrganicPost[] = [...posts]
+    .sort((a, b) => b.reach - a.reach)
+    .slice(0, 5);
 
   const placeholderMetrics = [
     { label: "Alcance",           icon: <Eye                className="h-5 w-5 text-[#2D8CC7]" />, value: hasData ? fmtInt(totals.alcance) : null },
@@ -56,11 +67,11 @@ export function PerformanceOrganicoPage() {
   ];
 
   const businessMetrics = [
-    { label: "Cliques no Site",      icon: <Link2    className="h-4 w-4 text-[#2D8CC7]" />, value: hasData ? fmtInt(totals.website_clicks) : null, info: "Cliques no site a partir do perfil (website_clicks)." },
-    { label: "Contatos Recebidos",   icon: <Phone    className="h-4 w-4 text-emerald-400" />, value: hasData ? fmtInt(totals.contatos) : null, info: "E-mails, ligações e mensagens iniciadas a partir do perfil." },
-    { label: "Visualizações de Vídeo", icon: <Video  className="h-4 w-4 text-violet-400" />, value: hasData ? fmtInt(totals.video_views) : null, info: "Visualizações de vídeo na página do Facebook." },
-    { label: "Novos Seguidores",     icon: <UserPlus className="h-4 w-4 text-orange-400" />, value: hasData ? fmtInt(totals.seguidores) : null, info: "Novos seguidores no período (page_fan_adds)." },
-    { label: "Taxa de Engajamento",  icon: <Percent  className="h-4 w-4 text-[#2D8CC7]" />, value: hasData ? `${totals.taxa_engajamento.toFixed(2)}%` : null, info: "Interações ÷ impressões no período." },
+    { label: "Cliques no Site",        icon: <Link2    className="h-4 w-4 text-[#2D8CC7]" />, value: hasData ? fmtInt(totals.website_clicks) : null, info: "Cliques no site a partir do perfil (website_clicks)." },
+    { label: "Contatos Recebidos",     icon: <Phone    className="h-4 w-4 text-emerald-400" />, value: hasData ? fmtInt(totals.contatos) : null, info: "E-mails, ligações e mensagens iniciadas a partir do perfil." },
+    { label: "Visualizações de Vídeo", icon: <Video    className="h-4 w-4 text-violet-400" />, value: hasData ? fmtInt(totals.video_views) : null, info: "Visualizações de vídeo na página do Facebook." },
+    { label: "Novos Seguidores",       icon: <UserPlus className="h-4 w-4 text-orange-400" />, value: hasData ? fmtInt(totals.novos_seguidores) : null, info: "Novos seguidores no período (page_fan_adds + follower_count)." },
+    { label: "Taxa de Engajamento",    icon: <Percent  className="h-4 w-4 text-[#2D8CC7]" />, value: hasData ? `${totals.taxa_engajamento.toFixed(2)}%` : null, info: "Interações ÷ impressões no período." },
   ];
 
   return (
@@ -150,14 +161,29 @@ export function PerformanceOrganicoPage() {
             </CardContent>
           </Card>
 
+          {/* ── Top Publicações ── */}
           <Card className="bg-[#1E293B] border-slate-800 shadow-2xl overflow-hidden h-full flex flex-col">
             <CardHeader className="flex flex-row items-center justify-between shrink-0">
               <CardTitle className="text-xl font-bold text-white">Top Publicações</CardTitle>
-              <InfoTooltip text="Ranking das publicações orgânicas com maior engajamento no período." />
+              <InfoTooltip text="Ranking das publicações orgânicas com maior alcance no período." />
             </CardHeader>
-            <CardContent className="flex-1 flex flex-col items-center justify-center pt-6 gap-3 text-slate-500">
-              <Target className="h-10 w-10 opacity-20" />
-              <p className="text-sm text-center">Em breve — métricas por publicação ainda não disponíveis no banco de dados.</p>
+            <CardContent className="flex-1 pt-2">
+              {isLoadingPosts ? (
+                <div className="h-full flex items-center justify-center">
+                  <div className="h-6 w-6 animate-spin rounded-full border-4 border-[#2D8CC7] border-t-transparent" />
+                </div>
+              ) : topPosts.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center gap-3 text-slate-500 py-8">
+                  <Target className="h-10 w-10 opacity-20" />
+                  <p className="text-sm text-center">Nenhuma publicação encontrada no período selecionado.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {topPosts.map((post, idx) => (
+                    <TopPostCard key={post.id} post={post} rank={idx + 1} />
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -166,7 +192,7 @@ export function PerformanceOrganicoPage() {
         <Card className="bg-[#1E293B] border-slate-800 shadow-2xl">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-xl font-bold text-white flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-[#2D8CC7]" />Indicadores de Negócio
+              <TrendingUp className="h-5 w-5 text-[#2D8CC7]" />Indicadores de Negócio
             </CardTitle>
             <InfoTooltip text="Indicadores-chave de negócio provenientes das métricas orgânicas." />
           </CardHeader>
@@ -206,11 +232,67 @@ export function PerformanceOrganicoPage() {
 
 // ── Sub-componentes ──────────────────────────────────────────────────────────
 
-function InfoTooltip({ text, light = false }: any) {
+function TopPostCard({ post, rank }: { post: OrganicPost; rank: number }) {
+  const isFacebook = post.platform === "facebook";
+  const preview = truncate(post.message, 60);
+
+  return (
+    <div className="rounded-lg border border-slate-700/50 bg-slate-900/40 p-3 space-y-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xs font-bold text-slate-500 w-4 shrink-0">#{rank}</span>
+          <Badge
+            variant="outline"
+            className={cn(
+              "text-[10px] font-semibold shrink-0",
+              isFacebook
+                ? "border-blue-500/40 text-blue-400 bg-blue-500/10"
+                : "border-pink-500/40 text-pink-400 bg-pink-500/10"
+            )}
+          >
+            {isFacebook ? "Facebook" : "Instagram"}
+          </Badge>
+        </div>
+        {post.permalink && (
+          <a
+            href={post.permalink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 text-slate-500 hover:text-slate-300 transition-colors"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )}
+      </div>
+      <p className="text-xs text-slate-400 leading-snug">{preview}</p>
+      <div className="grid grid-cols-5 gap-1 pt-1">
+        <PostStat label="Alcance"   value={post.reach} />
+        <PostStat label="Curtidas"  value={post.likes} />
+        <PostStat label="Coment."   value={post.comments} />
+        <PostStat label="Compart."  value={post.shares} />
+        <PostStat label="Eng. %"    value={`${(post.engagement_rate * 100).toFixed(2)}%`} />
+      </div>
+    </div>
+  );
+}
+
+function PostStat({ label, value }: { label: string; value: number | string }) {
+  const display = typeof value === "number"
+    ? value.toLocaleString("pt-BR", { maximumFractionDigits: 0 })
+    : value;
+  return (
+    <div className="text-center">
+      <p className="text-[10px] text-slate-500 leading-none">{label}</p>
+      <p className="text-xs font-bold text-slate-200 mt-0.5">{display}</p>
+    </div>
+  );
+}
+
+function InfoTooltip({ text }: { text: string }) {
   return (
     <ShadcnTooltip>
       <TooltipTrigger asChild>
-        <button className={cn("rounded-full p-1 transition-colors", light ? "hover:bg-white/20 text-purple-300/60" : "hover:bg-purple-500/10 text-purple-400/60 hover:text-purple-400")}>
+        <button className="rounded-full p-1 transition-colors hover:bg-purple-500/10 text-purple-400/60 hover:text-purple-400">
           <Info className="h-3.5 w-3.5" />
         </button>
       </TooltipTrigger>
