@@ -49,6 +49,8 @@ export interface ModulesConfig {
   automation_enabled?: boolean;
   /** Módulo Gestão de Conteúdo — aprovações, calendário, briefings, entregáveis */
   content_ops_enabled?: boolean;
+  /** Módulo Performance Orgânico — insights orgânicos do Facebook e Instagram */
+  performance_organico_enabled?: boolean;
   free_access_reason?: string | null;
 }
 

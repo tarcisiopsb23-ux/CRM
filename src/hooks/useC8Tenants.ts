@@ -44,6 +44,7 @@ export interface C8Tenant {
     dashboard_geral_enabled?: boolean;
     dashboard_performance_enabled?: boolean;
     dashboard_atendimento_enabled?: boolean;
+    performance_organico_enabled?: boolean;
     max_contacts?: number;
     max_users?: number;
     // Legado

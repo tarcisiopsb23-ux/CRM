@@ -223,6 +223,7 @@ export function C8TenantDetail({
     dashboard_geral_enabled:        mc?.dashboard_geral_enabled        ?? true,
     dashboard_performance_enabled:  mc?.dashboard_performance_enabled  ?? true,
     dashboard_atendimento_enabled:  mc?.dashboard_atendimento_enabled  ?? false,
+    performance_organico_enabled:   mc?.performance_organico_enabled   ?? false,
     // Módulos operacionais
     crm_enabled:           mc?.crm_enabled           ?? false,
     agenda_enabled:        mc?.agenda_enabled        ?? false,
@@ -370,6 +371,7 @@ export function C8TenantDetail({
           dashboard_geral_enabled:       modules.dashboard_geral_enabled,
           dashboard_performance_enabled: modules.dashboard_performance_enabled,
           dashboard_atendimento_enabled: modules.dashboard_atendimento_enabled,
+          performance_organico_enabled:  modules.performance_organico_enabled,
           // Módulos operacionais
           crm_enabled:          modules.crm_enabled,
           agenda_enabled:       modules.agenda_enabled,
@@ -858,6 +860,7 @@ export function C8TenantDetail({
                         { key: "dashboard_geral_enabled"        as const, label: "Dashboard Geral",        desc: "Página inicial" },
                         { key: "dashboard_performance_enabled"  as const, label: "Performance",            desc: "Métricas de campanhas" },
                         { key: "dashboard_atendimento_enabled"  as const, label: "Atendimento",            desc: "KPIs de conversas" },
+                        { key: "performance_organico_enabled"   as const, label: "Performance Orgânico",   desc: "Página de insights orgânicos do Facebook e Instagram" },
                         { key: "demographics_enabled"           as const, label: "Audiência Demográfica",  desc: "Aba de dados demográficos no Performance" },
                       ]).map(({ key, label, desc }) => (
                         <div key={key} className="flex items-center justify-between rounded-lg border border-border bg-secondary/20 px-3 py-2.5">

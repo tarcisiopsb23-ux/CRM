@@ -221,6 +221,7 @@ export function PublicDashboardSidebar() {
   // Legado: mostrar Conteúdo IA apenas se show_ia_content=true E chatbot não estiver ativo
   const contentOpsEnabled  = modules?.content_ops_enabled  === true;
   const iaLegacyEnabled  = auth?.show_ia_content === true && !chatbotEnabled;
+  const performanceOrganicoEnabled = modules?.performance_organico_enabled === true;
 
   const userRole      = auth?.user?.role ?? "viewer";
 
@@ -287,16 +288,34 @@ export function PublicDashboardSidebar() {
         {/* ── Resultados ── */}
         <AccordionGroup label="Resultados" collapsed={collapsed} defaultOpen={true}>
           <SidebarMenu>
-            {RESULTADOS_NAV.map(item => (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}>
-                  <Link to={`/${slug}${item.url ? `/${item.url}` : ""}`} className="flex items-center gap-3">
-                    <item.icon className="h-4 w-4" />
-                    <span>{item.title}</span>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActive("performance")} tooltip="Performance Anúncios">
+                <Link to={`/${slug}/performance`} className="flex items-center gap-3">
+                  <BarChart3 className="h-4 w-4" />
+                  <span>Performance Anúncios</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            {performanceOrganicoEnabled && (
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("performance-organico")} tooltip="Performance Orgânico">
+                  <Link to={`/${slug}/performance-organico`} className="flex items-center gap-3">
+                    <Globe className="h-4 w-4" />
+                    <span>Performance Orgânico</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-            ))}
+            )}
+
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActive("atendimento")} tooltip="Atendimento">
+                <Link to={`/${slug}/atendimento`} className="flex items-center gap-3">
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Atendimento</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
 
           </SidebarMenu>
         </AccordionGroup>

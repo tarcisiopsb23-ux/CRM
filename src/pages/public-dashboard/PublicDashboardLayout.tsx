@@ -157,6 +157,11 @@ function PublicDashboardLayoutInner({ slug }: { slug: string }) {
     return <Navigate to={`/${slug}`} replace />;
   }
 
+  const isPerformanceOrganicoRoute = routeSuffix === "/performance-organico";
+  if (isPerformanceOrganicoRoute && !auth?.modules_config?.performance_organico_enabled) {
+    return <Navigate to={`/${slug}`} replace />;
+  }
+
   const requiredRole = Object.entries(ROUTE_ROLE_MAP).find(([route]) =>
     routeSuffix === route || routeSuffix.startsWith(route + "/")
   )?.[1] as Role | undefined;
