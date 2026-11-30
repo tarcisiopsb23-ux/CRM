@@ -28,6 +28,7 @@ import { useDynamicClient } from "@/hooks/useDynamicClient";
 import { useGoogleCalendar } from "@/hooks/useGoogleCalendar";
 import { useMetaConnections, type MetaConnectionSafe } from "@/hooks/useMetaConnections";
 import { supabase } from "@/lib/supabase";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { PageHeader } from "./components/PageHeader";
 import { CredentialsErrorState } from "./components/CredentialsErrorState";
 
@@ -35,6 +36,10 @@ import { CredentialsErrorState } from "./components/CredentialsErrorState";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 
+/**
+ * Chama uma Edge Function acessível ao frontend via JWT do usuário.
+ * meta-capi-update é a única edge function CAPI chamada aqui.
+ */
 async function callEdgeFunction<T>(
   fnName: string,
   body: Record<string, unknown>
@@ -53,12 +58,30 @@ async function callEdgeFunction<T>(
     body: JSON.stringify(body),
   });
 
-  const json = await res.json() as Record<string, unknown>;
+  const responseJson = await res.json() as Record<string, unknown>;
   if (!res.ok) {
-    const msg = (json.message ?? json.error ?? "Erro desconhecido") as string;
+    const msg = (responseJson.message ?? responseJson.error ?? "Erro desconhecido") as string;
     throw new Error(msg);
   }
-  return json as T;
+  return responseJson as T;
+}
+
+/**
+ * Atualiza apenas o pixel_id de uma conexão Meta via RPC autenticado.
+ * upsert_meta_connection_capi é SECURITY DEFINER com GRANT EXECUTE TO authenticated.
+ * Passar p_capi_token_enc: null preserva o token CAPI existente.
+ */
+async function updatePixelId(
+  dc: SupabaseClient,
+  connectionId: string,
+  pixelId: string | null
+): Promise<void> {
+  const { error } = await dc.rpc("upsert_meta_connection_capi", {
+    p_connection_id:   connectionId,
+    p_pixel_id:        pixelId,
+    p_capi_token_enc:  null,
+  });
+  if (error) throw new Error(error.message);
 }
 
 // ── Meta Connection Row ───────────────────────────────────────────────────────
@@ -66,10 +89,12 @@ async function callEdgeFunction<T>(
 function MetaConnectionRow({
   connection,
   organizationId,
+  dc,
   onRefresh,
 }: {
   connection: MetaConnectionSafe;
   organizationId: string;
+  dc: SupabaseClient;
   onRefresh: () => void;
 }) {
   const [pixelId, setPixelId]       = useState(connection.pixel_id ?? "");
@@ -81,12 +106,9 @@ function MetaConnectionRow({
   const handleSavePixelId = async () => {
     setSavingPixel(true);
     try {
-      await callEdgeFunction("meta-credential-provider", {
-        connection_id: connection.id,
-        organization_id: organizationId,
-        action: "update_pixel_id",
-        pixel_id: pixelId.trim() || null,
-      });
+      // Chama RPC diretamente via useDynamicClient — GRANT EXECUTE TO authenticated.
+      // p_capi_token_enc: null preserva o token CAPI existente.
+      await updatePixelId(dc, connection.id, pixelId.trim() || null);
       toast.success("Pixel ID salvo.");
       onRefresh();
     } catch (e: unknown) {
@@ -101,12 +123,19 @@ function MetaConnectionRow({
       toast.error("Informe o token CAPI.");
       return;
     }
+    if (!(pixelId.trim())) {
+      toast.error("Informe o Pixel ID antes de configurar o token CAPI.");
+      return;
+    }
     setSavingCapi(true);
     try {
-      await callEdgeFunction("meta-credential-provider", {
+      // meta-capi-update é frontend-acessível via JWT e faz proxy para
+      // meta-credential-provider com X-Internal-Secret (criptografia AES-GCM).
+      await callEdgeFunction("meta-capi-update", {
         connection_id: connection.id,
         organization_id: organizationId,
         action: "store_capi_token",
+        pixel_id: pixelId.trim(),
         capi_token: capiToken,
       });
       toast.success("Token CAPI salvo com segurança.");
@@ -320,6 +349,7 @@ export function ConfigIntegracoesPage() {
                   key={conn.id}
                   connection={conn}
                   organizationId={organizationId}
+                  dc={dc}
                   onRefresh={metaRefetch}
                 />
               ))
