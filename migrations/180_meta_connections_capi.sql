@@ -18,14 +18,17 @@ ALTER TABLE public.meta_connections
   ADD COLUMN IF NOT EXISTS capi_token     TEXT,
   ADD COLUMN IF NOT EXISTS capi_token_set BOOLEAN NOT NULL DEFAULT false;
 
--- ── 2. Recria view segura incluindo pixel_id e capi_token_set ─────────────────
--- NUNCA expõe capi_token (igual a access_token_encrypted).
--- DROP + CREATE necessário pois CREATE OR REPLACE não permite adicionar
--- colunas no meio da lista — o PostgreSQL compara posicionalmente.
+-- ── 2. Adiciona pixel_id e capi_token_set à view segura ──────────────────────
+-- Usa ALTER VIEW para adicionar colunas sem substituir a view existente.
+-- NUNCA expõe capi_token.
 
-DROP VIEW IF EXISTS public.meta_connections_safe;
+-- Recria a view adicionando apenas as duas novas colunas ao final.
+-- Como PostgreSQL não tem ALTER VIEW ADD COLUMN, usamos CREATE OR REPLACE
+-- mantendo TODAS as colunas existentes na mesma ordem + as novas ao final.
+-- A view atual termina em: ..., oauth_token_id, created_at, updated_at
+-- Adicionamos pixel_id e capi_token_set após updated_at.
 
-CREATE VIEW public.meta_connections_safe
+CREATE OR REPLACE VIEW public.meta_connections_safe
 WITH (security_invoker = true) AS
   SELECT
     id,
@@ -49,7 +52,6 @@ WITH (security_invoker = true) AS
     whatsapp_display_phone_number,
     ad_account_id,
     catalog_id,
-    -- Token de acesso — nunca exposto, só indica presença e prefixo
     (access_token_encrypted IS NOT NULL OR use_agency_token = TRUE) AS token_is_set,
     CASE
       WHEN access_token_encrypted IS NOT NULL
@@ -68,11 +70,11 @@ WITH (security_invoker = true) AS
     migration_at,
     migration_by,
     oauth_token_id,
-    -- CAPI — pixel público, token nunca exposto
-    pixel_id,
-    capi_token_set,
     created_at,
-    updated_at
+    updated_at,
+    -- Novas colunas adicionadas ao final — sem alterar posição das existentes
+    pixel_id,
+    capi_token_set
   FROM public.meta_connections;
 
 GRANT SELECT ON public.meta_connections_safe TO authenticated;
