@@ -13,7 +13,7 @@ import {
   LayoutDashboard, BarChart3, MessageCircle, Tag, UtensilsCrossed,
   CalendarDays, Megaphone, Settings, Users, GitMerge, Package,
   Wifi, WifiOff, Bot, ChevronDown, ChevronRight, Link2, CreditCard, ShieldCheck,
-  CalendarCheck, ListChecks, Link as LinkIcon,
+  CalendarCheck, ListChecks, Link as LinkIcon, Settings2,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup,
@@ -37,6 +37,7 @@ const CRM_NAV = [
   { title: "Clientes",          url: "crm/clientes",          icon: Users },
   { title: "Pipeline",          url: "crm/pipeline",          icon: GitMerge },
   { title: "Produtos/Serviços", url: "crm/produtos",          icon: Package },
+  { title: "Configurações",     url: "crm/configuracoes",     icon: Settings2 },
   { title: "Formulários",       url: "configuracoes/formularios", icon: ListChecks },
 ];
 

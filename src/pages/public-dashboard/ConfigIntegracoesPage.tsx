@@ -1,10 +1,8 @@
 /**
  * ConfigIntegracoesPage — Integrações do dashboard público do cliente
  *
- * O cliente APENAS autoriza credenciais OAuth2 aqui.
- * Toda a configuração de webhooks n8n é feita no Maestria (CRM da agência).
- *
  * Seções:
+ *   - Conexões Meta: pixel_id, capi_token_set, botão Configurar CAPI
  *   - Google Calendar: conectar/desconectar conta Google via OAuth2
  *   - UTM Builder: gerar links rastreáveis
  */
@@ -14,24 +12,231 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   Link2, Copy, ExternalLink, Calendar, CheckCircle2, Loader2,
-  Unlink, AlertCircle,
+  Unlink, AlertCircle, ShieldCheck, ShieldOff, KeyRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useClientAuth } from "@/hooks/useClientAuth";
 import { useDynamicClient } from "@/hooks/useDynamicClient";
 import { useGoogleCalendar } from "@/hooks/useGoogleCalendar";
+import { useMetaConnections, type MetaConnectionSafe } from "@/hooks/useMetaConnections";
+import { supabase } from "@/lib/supabase";
 import { PageHeader } from "./components/PageHeader";
 import { CredentialsErrorState } from "./components/CredentialsErrorState";
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+
+async function callEdgeFunction<T>(
+  fnName: string,
+  body: Record<string, unknown>
+): Promise<T> {
+  const { data: { session } } = await supabase.auth.getSession();
+  const token = session?.access_token;
+  if (!token) throw new Error("Não autenticado");
+
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/${fnName}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`,
+      "apikey": import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+    },
+    body: JSON.stringify(body),
+  });
+
+  const json = await res.json() as Record<string, unknown>;
+  if (!res.ok) {
+    const msg = (json.message ?? json.error ?? "Erro desconhecido") as string;
+    throw new Error(msg);
+  }
+  return json as T;
+}
+
+// ── Meta Connection Row ───────────────────────────────────────────────────────
+
+function MetaConnectionRow({
+  connection,
+  organizationId,
+  onRefresh,
+}: {
+  connection: MetaConnectionSafe;
+  organizationId: string;
+  onRefresh: () => void;
+}) {
+  const [pixelId, setPixelId]       = useState(connection.pixel_id ?? "");
+  const [savingPixel, setSavingPixel] = useState(false);
+  const [capiModalOpen, setCapiModalOpen] = useState(false);
+  const [capiToken, setCapiToken]     = useState("");
+  const [savingCapi, setSavingCapi]   = useState(false);
+
+  const handleSavePixelId = async () => {
+    setSavingPixel(true);
+    try {
+      await callEdgeFunction("meta-credential-provider", {
+        connection_id: connection.id,
+        organization_id: organizationId,
+        action: "update_pixel_id",
+        pixel_id: pixelId.trim() || null,
+      });
+      toast.success("Pixel ID salvo.");
+      onRefresh();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Erro ao salvar Pixel ID.");
+    } finally {
+      setSavingPixel(false);
+    }
+  };
+
+  const handleSaveCapi = async () => {
+    if (!capiToken.trim()) {
+      toast.error("Informe o token CAPI.");
+      return;
+    }
+    setSavingCapi(true);
+    try {
+      await callEdgeFunction("meta-credential-provider", {
+        connection_id: connection.id,
+        organization_id: organizationId,
+        action: "store_capi_token",
+        capi_token: capiToken,
+      });
+      toast.success("Token CAPI salvo com segurança.");
+      setCapiModalOpen(false);
+      setCapiToken("");
+      onRefresh();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Erro ao salvar token CAPI.");
+    } finally {
+      setSavingCapi(false);
+    }
+  };
+
+  const displayName = connection.display_name ?? connection.provider;
+
+  return (
+    <div className="rounded-lg border border-border/60 bg-muted/10 p-4 space-y-4">
+      {/* Nome da conexão */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <p className="text-sm font-semibold text-foreground">{displayName}</p>
+        <Badge variant="outline" className="text-[10px]">
+          {connection.status}
+        </Badge>
+      </div>
+
+      {/* Pixel ID */}
+      <div className="space-y-1.5">
+        <Label className="text-xs text-muted-foreground">Pixel ID</Label>
+        <div className="flex gap-2">
+          <Input
+            value={pixelId}
+            onChange={e => setPixelId(e.target.value)}
+            placeholder="Ex: 1234567890"
+            className="text-sm"
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleSavePixelId}
+            disabled={savingPixel}
+            className="shrink-0"
+          >
+            {savingPixel ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
+          </Button>
+        </div>
+      </div>
+
+      {/* CAPI status + botão */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          {connection.capi_token_set ? (
+            <Badge className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 gap-1.5">
+              <ShieldCheck className="h-3 w-3" /> CAPI Configurado
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="text-muted-foreground gap-1.5">
+              <ShieldOff className="h-3 w-3" /> CAPI não configurado
+            </Badge>
+          )}
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="gap-1.5 text-xs"
+          onClick={() => { setCapiToken(""); setCapiModalOpen(true); }}
+        >
+          <KeyRound className="h-3.5 w-3.5" />
+          {connection.capi_token_set ? "Atualizar CAPI" : "Configurar CAPI"}
+        </Button>
+      </div>
+
+      {/* Modal CAPI */}
+      <Dialog open={capiModalOpen} onOpenChange={v => { if (!v) { setCapiModalOpen(false); setCapiToken(""); } }}>
+        <DialogContent className="border-border bg-card sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-muted-foreground" /> Configurar Token CAPI
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              Informe o token de acesso para a Meta Conversions API (CAPI).
+              O token será armazenado de forma criptografada e nunca exibido novamente.
+            </p>
+            <div className="space-y-1.5">
+              <Label>Token CAPI</Label>
+              <Input
+                type="password"
+                value={capiToken}
+                onChange={e => setCapiToken(e.target.value)}
+                placeholder="Cole o token aqui"
+                autoComplete="off"
+              />
+            </div>
+            <p className="text-xs text-amber-400 flex items-start gap-1.5">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              O token nunca será exibido após salvo. Para alterá-lo, basta informar um novo valor.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => { setCapiModalOpen(false); setCapiToken(""); }}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleSaveCapi}
+              disabled={savingCapi || !capiToken.trim()}
+              className="bg-gradient-ember text-primary-foreground shadow-glow"
+            >
+              {savingCapi && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Salvar Token
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// ── Página principal ──────────────────────────────────────────────────────────
 
 export function ConfigIntegracoesPage() {
   const dc = useDynamicClient();
   const { auth } = useClientAuth();
   const agendaEnabled = auth?.modules_config?.agenda_enabled === true;
+  const crmEnabled    = auth?.modules_config?.crm_enabled    === true;
+  const clientId      = auth?.user?.client_id ?? null;
+
+  // ── Meta Connections ─────────────────────────────────────────────────────────
+  const { connections: metaConnections, isLoading: metaLoading, refetch: metaRefetch } =
+    useMetaConnections(undefined, clientId);
 
   // ── Google Calendar OAuth2 ───────────────────────────────────────────────────
   const {
@@ -51,6 +256,8 @@ export function ConfigIntegracoesPage() {
   const [utmCopied, setUtmCopied]     = useState(false);
 
   if (!dc) return <CredentialsErrorState />;
+
+  const organizationId = auth?.organization_id ?? "";
 
   const utmUrl = (() => {
     if (!utmBase.trim()) return "";
@@ -81,6 +288,45 @@ export function ConfigIntegracoesPage() {
         title="Integrações"
         description="Autorize o acesso às suas ferramentas externas."
       />
+
+      {/* ── Conexões Meta ── */}
+      {crmEnabled && (
+        <Card className="card-surface">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              {/* Ícone Meta */}
+              <svg className="h-4 w-4 text-[#1877F2]" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+              </svg>
+              Conexões Meta
+            </CardTitle>
+            <CardDescription>
+              Configure o Pixel ID e o token CAPI (Conversions API) para cada conexão Meta ativa.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {metaLoading ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+                <Loader2 className="h-4 w-4 animate-spin" /> Carregando conexões...
+              </div>
+            ) : metaConnections.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Nenhuma conexão Meta configurada. Configure as conexões Meta em{" "}
+                <span className="text-foreground font-medium">Configurações → Integrações</span>.
+              </p>
+            ) : (
+              metaConnections.map(conn => (
+                <MetaConnectionRow
+                  key={conn.id}
+                  connection={conn}
+                  organizationId={organizationId}
+                  onRefresh={metaRefetch}
+                />
+              ))
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Google Calendar ── */}
       {agendaEnabled && (

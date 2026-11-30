@@ -71,6 +71,7 @@ const ConfiguracoesPage   = lazy(() => import("./pages/public-dashboard/Configur
 const CrmPage             = lazy(() => import("./pages/public-dashboard/CrmPage").then(m => ({ default: m.CrmPage })));
 const CrmPipelinePage     = lazy(() => import("./pages/public-dashboard/CrmPipelinePage").then(m => ({ default: m.CrmPipelinePage })));
 const CrmProdutosPage     = lazy(() => import("./pages/public-dashboard/CrmProdutosPage").then(m => ({ default: m.CrmProdutosPage })));
+const CrmCamposPage       = lazy(() => import("./pages/public-dashboard/CrmCamposPage").then(m => ({ default: m.CrmCamposPage })));
 const WhatsAppPage        = lazy(() => import("./pages/public-dashboard/WhatsAppPage").then(m => ({ default: m.WhatsAppPage })));
 // Fase 4 — Configurações expandidas
 const ConfigUsuariosPage  = lazy(() => import("./pages/public-dashboard/ConfigUsuariosPage").then(m => ({ default: m.ConfigUsuariosPage })));
@@ -178,6 +179,8 @@ function App() {
                     <Route path="crm/clientes" element={<Suspense fallback={<PageLoader />}><CrmPage /></Suspense>} />
                     <Route path="crm/pipeline" element={<Suspense fallback={<PageLoader />}><CrmPipelinePage /></Suspense>} />
                     <Route path="crm/produtos" element={<Suspense fallback={<PageLoader />}><CrmProdutosPage /></Suspense>} />
+                    <Route path="crm/configuracoes" element={<Suspense fallback={<PageLoader />}><CrmCamposPage /></Suspense>} />
+                    <Route path="crm/campos" element={<Navigate to="crm/configuracoes" replace />} />
                     {/* Fase 2 — WhatsApp */}
                     <Route path="whatsapp" element={<Suspense fallback={<PageLoader />}><WhatsAppPage /></Suspense>} />
                     {/* Fase 4 — Configurações expandidas */}
