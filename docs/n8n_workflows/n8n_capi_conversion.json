@@ -176,7 +176,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"data\": [{{ $json }}],\n  \"access_token\": \"{{ $('Resolver token CAPI').first().json.capi_token }}\"\n}",
+        "jsonBody": "={\"data\": [{{ JSON.stringify($json) }}], \"access_token\": \"{{ $('Resolver token CAPI').first().json.capi_token }}\"}",
         "options": {}
       }
     },
