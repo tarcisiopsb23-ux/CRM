@@ -1,4 +1,4 @@
-﻿// SetVariableNode — define uma variável (cinza)
+// SetVariableNode — define uma variável (cinza)
 import { Variable } from "lucide-react";
 import { type NodeProps } from "@xyflow/react";
 import type { NodeData } from "../flowTypes";

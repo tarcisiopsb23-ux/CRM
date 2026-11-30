@@ -1,4 +1,4 @@
-﻿// SendButtonsNode — envia mensagem com botões (azul). Um source handle por botão.
+// SendButtonsNode — envia mensagem com botões (azul). Um source handle por botão.
 import { MousePointerClick } from "lucide-react";
 import { type NodeProps } from "@xyflow/react";
 import type { NodeData } from "../flowTypes";

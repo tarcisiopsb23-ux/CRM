@@ -1,4 +1,4 @@
-﻿// QuestionNode — pergunta que captura a resposta (laranja). Source padrão + timeout.
+// QuestionNode — pergunta que captura a resposta (laranja). Source padrão + timeout.
 import { HelpCircle } from "lucide-react";
 import { type NodeProps } from "@xyflow/react";
 import type { NodeData } from "../flowTypes";

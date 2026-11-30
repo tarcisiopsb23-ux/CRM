@@ -1,4 +1,4 @@
-﻿// SendDocumentNode — envia documento/anexo (cinza)
+// SendDocumentNode — envia documento/anexo (cinza)
 import { FileText } from "lucide-react";
 import { type NodeProps } from "@xyflow/react";
 import type { NodeData } from "../flowTypes";

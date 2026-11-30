@@ -1,4 +1,4 @@
-﻿// TriggerKeywordNode — gatilho por palavra-chave (roxo)
+// TriggerKeywordNode — gatilho por palavra-chave (roxo)
 import { Zap } from "lucide-react";
 import { type NodeProps } from "@xyflow/react";
 import type { NodeData } from "../flowTypes";

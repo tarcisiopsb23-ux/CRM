@@ -1,4 +1,4 @@
-﻿// GoToFlowNode — redireciona para outro flow (roxo)
+// GoToFlowNode — redireciona para outro flow (roxo)
 import { CornerDownRight } from "lucide-react";
 import { type NodeProps } from "@xyflow/react";
 import type { NodeData } from "../flowTypes";

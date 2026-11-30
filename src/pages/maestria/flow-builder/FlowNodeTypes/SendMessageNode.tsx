@@ -1,4 +1,4 @@
-﻿// SendMessageNode — envia mensagem de texto (azul)
+// SendMessageNode — envia mensagem de texto (azul)
 import { MessageSquare } from "lucide-react";
 import { type NodeProps } from "@xyflow/react";
 import type { NodeData } from "../flowTypes";

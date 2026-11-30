@@ -1,4 +1,4 @@
-﻿// ConditionNode — ramificação condicional (verde). Source handles yes / no.
+// ConditionNode — ramificação condicional (verde). Source handles yes / no.
 import { GitBranch } from "lucide-react";
 import { type NodeProps } from "@xyflow/react";
 import type { NodeData } from "../flowTypes";

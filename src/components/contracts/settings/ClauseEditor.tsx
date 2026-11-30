@@ -83,6 +83,7 @@ const FIXED_VARIABLES: { id: string; label: string; group: string }[] = [
   { id: "foro_cidade",               label: "foro_cidade — Cidade do foro",                         group: "Localização" },
   // ── Assinaturas ───────────────────────────────────────────────────────────
   { id: "bloco_assinaturas",         label: "bloco_assinaturas — Tabela CONTRATADA + CONTRATANTE",   group: "Assinaturas" },
+];
 
 // ---------------------------------------------------------------------------
 // Types
