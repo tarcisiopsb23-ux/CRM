@@ -1,0 +1,289 @@
+{
+  "name": "CAPI Conversion",
+  "nodes": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567801",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "capi-conversion-webhook",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "webhook/capi-conversion",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567802",
+      "name": "Resposta Imediata",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [480, 160],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"success\": true, \"message\": \"CAPI processando\" }",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567803",
+      "name": "Verificar etapa de conversão",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 440],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/rpc/get_crm_data",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_ANON_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_client_id\": \"{{ $json.body.client_id }}\",\n  \"p_organization_id\": \"{{ $json.body.organization_id }}\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567804",
+      "name": "É etapa de conversão?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 440],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-01",
+              "leftValue": "={{ $json.pipelines.some(p => p.conversion_stage_id === $('Webhook').first().json.body.stage_id) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567805",
+      "name": "Buscar pixel_id",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 320],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/meta_connections_safe?client_id=eq.{{ $('Webhook').first().json.body.client_id }}&pixel_id=not.is.null&status=eq.active&limit=1",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_ANON_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567806",
+      "name": "Resolver token CAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/functions/v1/meta-credential-provider",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Internal-Secret",
+              "value": "={{ $env.INTERNAL_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"connection_id\": \"{{ $('Buscar pixel_id').first().json.id }}\",\n  \"organization_id\": \"{{ $('Webhook').first().json.body.organization_id }}\",\n  \"action\": \"get_capi_token\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567807",
+      "name": "Montar payload CAPI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1440, 320],
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const crypto = require('crypto');\nconst body = $('Webhook').first().json.body;\nconst email = body.contact?.email;\nconst phone = body.contact?.phone;\nconst hashEmail = email ? crypto.createHash('sha256').update(email.toLowerCase().trim()).digest('hex') : undefined;\nconst hashPhone = phone ? crypto.createHash('sha256').update(phone.replace(/\\D/g,'').replace(/^0*/,'')).digest('hex') : undefined;\nreturn [{\n  json: {\n    event_name: (body.value > 0) ? 'Purchase' : 'Lead',\n    event_time: Math.floor(Date.now() / 1000),\n    action_source: 'crm',\n    user_data: { em: hashEmail ? [hashEmail] : undefined, ph: hashPhone ? [hashPhone] : undefined },\n    custom_data: body.value > 0 ? { value: body.value, currency: body.currency || 'BRL' } : undefined,\n    lead_id: body.lead_id,\n  }\n}];"
+      }
+    },
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567808",
+      "name": "Enviar para Meta CAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1680, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('Buscar pixel_id').first().json.pixel_id }}/events",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"data\": [{{ $json }}],\n  \"access_token\": \"{{ $('Resolver token CAPI').first().json.capi_token }}\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567809",
+      "name": "Log resultado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1920, 320],
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "console.log('CAPI resultado:', JSON.stringify($json, null, 2));\nreturn [{ json: $json }];"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Resposta Imediata",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Verificar etapa de conversão",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar etapa de conversão": {
+      "main": [
+        [
+          {
+            "node": "É etapa de conversão?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É etapa de conversão?": {
+      "main": [
+        [
+          {
+            "node": "Buscar pixel_id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Buscar pixel_id": {
+      "main": [
+        [
+          {
+            "node": "Resolver token CAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolver token CAPI": {
+      "main": [
+        [
+          {
+            "node": "Montar payload CAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar payload CAPI": {
+      "main": [
+        [
+          {
+            "node": "Enviar para Meta CAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar para Meta CAPI": {
+      "main": [
+        [
+          {
+            "node": "Log resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2025-01-01T00:00:00.000Z",
+  "versionId": "a1b2c3d4-e5f6-7890-abcd-ef1234560001"
+}
