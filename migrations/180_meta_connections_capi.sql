@@ -20,8 +20,12 @@ ALTER TABLE public.meta_connections
 
 -- ── 2. Recria view segura incluindo pixel_id e capi_token_set ─────────────────
 -- NUNCA expõe capi_token (igual a access_token_encrypted).
+-- DROP + CREATE necessário pois CREATE OR REPLACE não permite adicionar
+-- colunas no meio da lista — o PostgreSQL compara posicionalmente.
 
-CREATE OR REPLACE VIEW public.meta_connections_safe
+DROP VIEW IF EXISTS public.meta_connections_safe;
+
+CREATE VIEW public.meta_connections_safe
 WITH (security_invoker = true) AS
   SELECT
     id,
