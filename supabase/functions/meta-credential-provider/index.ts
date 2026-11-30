@@ -12,7 +12,7 @@
  * Body: {
  *   connection_id: string,
  *   organization_id: string,
- *   action: 'get_token' | 'validate' | 'get_assets'
+ *   action: 'get_token' | 'get_agency_token' | 'get_capi_token' | 'store_capi_token' | 'validate' | 'get_assets'
  * }
  *
  * Fluxo de resolução do token:
@@ -53,6 +53,20 @@ async function decrypt(cipherB64: string, secret: string): Promise<string> {
   return new TextDecoder().decode(plain);
 }
 
+async function encrypt(plaintext: string, secret: string): Promise<string> {
+  const key    = await deriveKey(secret);
+  const iv     = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(plaintext)
+  );
+  const combined = new Uint8Array(12 + cipher.byteLength);
+  combined.set(iv, 0);
+  combined.set(new Uint8Array(cipher), 12);
+  return btoa(String.fromCharCode(...combined));
+}
+
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
 interface MetaConnection {
@@ -77,6 +91,9 @@ interface MetaConnection {
   meta_user_id: string | null;
   business_id: string | null;
   oauth_token_id: string | null;
+  pixel_id: string | null;
+  capi_token: string | null;
+  capi_token_set: boolean;
 }
 
 // ── Resolução de credencial ────────────────────────────────────────────────────
@@ -259,6 +276,55 @@ Deno.serve(async (req) => {
     }
   }
 
+  // ── get_capi_token ────────────────────────────────────────────────────────
+  // Decripta e retorna o CAPI token da conexão. Nunca exposto ao frontend
+  // diretamente — apenas chamado por Edge Functions internas (ex: n8n trigger).
+  if (action === "get_capi_token") {
+    if (!connection.capi_token_set || !connection.capi_token) {
+      return json({ error: "capi_token_not_configured" }, 400);
+    }
+    try {
+      const decryptedToken = await decrypt(connection.capi_token, cryptoSecret);
+      return json({ capi_token: decryptedToken });
+    } catch (e: unknown) {
+      return json({ error: e instanceof Error ? e.message : "capi_token_decrypt_error" }, 400);
+    }
+  }
+
+  // ── store_capi_token ──────────────────────────────────────────────────────
+  // Recebe pixel_id e capi_token em texto claro, cifra com AES-GCM e persiste.
+  // Mesmo esquema de encrypt() de meta-manual-connect.
+  if (action === "store_capi_token") {
+    let storeBody: { pixel_id?: string; capi_token?: string };
+    try { storeBody = body as typeof storeBody; }
+    catch { return json({ error: "Body inválido" }, 400); }
+
+    const { pixel_id, capi_token: plainToken } = storeBody;
+    if (!pixel_id) return json({ error: "pixel_id é obrigatório" }, 400);
+
+    let encryptedCapi: string | null = null;
+    if (plainToken) {
+      try {
+        encryptedCapi = await encrypt(plainToken, cryptoSecret);
+      } catch (e: unknown) {
+        return json({ error: e instanceof Error ? e.message : "capi_token_encrypt_error" }, 500);
+      }
+    }
+
+    const { error: upsertErr } = await adminClient.rpc("upsert_meta_connection_capi", {
+      p_connection_id:  connection_id,
+      p_pixel_id:       pixel_id,
+      p_capi_token_enc: encryptedCapi,
+    });
+
+    if (upsertErr) {
+      console.error("[meta-credential-provider] store_capi_token error:", upsertErr.message);
+      return json({ error: upsertErr.message }, 500);
+    }
+
+    return json({ success: true });
+  }
+
   // ── validate ──────────────────────────────────────────────────────────────
   if (action === "validate") {
     try {
@@ -311,6 +377,7 @@ Deno.serve(async (req) => {
       catalog_id:                    connection.catalog_id,
       meta_user_id:                  connection.meta_user_id,
       business_id:                   connection.business_id,
+      pixel_id:                      connection.pixel_id,
     });
   }
 

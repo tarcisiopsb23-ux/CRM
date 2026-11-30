@@ -74,39 +74,38 @@ WITH (security_invoker = true) AS
 GRANT SELECT ON public.meta_connections_safe TO authenticated;
 
 -- ── 3. Função upsert_meta_connection_capi ─────────────────────────────────────
--- Recebe o token CAPI em texto claro, cifra com pgcrypto AES antes de persistir.
+-- Recebe pixel_id e capi_token já cifrado pela Edge Function (AES-GCM, mesmo
+-- esquema que access_token_encrypted). NÃO cifra aqui — a criptografia é
+-- responsabilidade da Edge Function meta-credential-provider (action
+-- store_capi_token), que usa CRYPTO_SECRET via Deno Web Crypto (AES-GCM +
+-- PBKDF2). Assim o decrypt() existente funciona sem alteração.
 -- SECURITY DEFINER: executa com os privilégios do owner da função (service_role).
--- Nunca retorna o token cifrado ao chamador.
 
 CREATE OR REPLACE FUNCTION public.upsert_meta_connection_capi(
-  p_connection_id UUID,
-  p_pixel_id      TEXT,
-  p_capi_token    TEXT
+  p_connection_id    UUID,
+  p_pixel_id         TEXT,
+  p_capi_token_enc   TEXT   -- já cifrado AES-GCM pela Edge Function; NULL = não alterar
 )
 RETURNS JSON
 SECURITY DEFINER
 LANGUAGE plpgsql
 AS $$
-DECLARE
-  v_encrypted TEXT;
 BEGIN
-  -- Cifra o token CAPI usando pgcrypto AES com a chave do ambiente
-  v_encrypted := encode(
-    encrypt(
-      p_capi_token::bytea,
-      current_setting('app.settings.crypto_secret')::bytea,
-      'aes'
-    ),
-    'base64'
-  );
-
-  UPDATE public.meta_connections
-  SET
-    pixel_id       = p_pixel_id,
-    capi_token     = v_encrypted,
-    capi_token_set = true,
-    updated_at     = now()
-  WHERE id = p_connection_id;
+  IF p_capi_token_enc IS NOT NULL THEN
+    UPDATE public.meta_connections
+    SET
+      pixel_id       = p_pixel_id,
+      capi_token     = p_capi_token_enc,
+      capi_token_set = true,
+      updated_at     = now()
+    WHERE id = p_connection_id;
+  ELSE
+    UPDATE public.meta_connections
+    SET
+      pixel_id   = p_pixel_id,
+      updated_at = now()
+    WHERE id = p_connection_id;
+  END IF;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'connection_not_found';
@@ -129,7 +128,7 @@ COMMENT ON COLUMN public.meta_connections.pixel_id IS
   'Pixel ID do Meta (público). Pode aparecer na view meta_connections_safe.';
 
 COMMENT ON COLUMN public.meta_connections.capi_token IS
-  'Token CAPI cifrado com AES via pgcrypto. NUNCA exposto ao frontend. Usar upsert_meta_connection_capi para gravar.';
+  'Token CAPI cifrado com AES-GCM pela Edge Function meta-credential-provider (action store_capi_token). NUNCA exposto ao frontend. Mesmo esquema de access_token_encrypted.';
 
 COMMENT ON COLUMN public.meta_connections.capi_token_set IS
   'Flag de presença do token CAPI. true quando capi_token está preenchido.';
