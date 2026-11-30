@@ -26,7 +26,9 @@ WITH (security_invoker = true) AS
   SELECT
     id,
     organization_id,
+    client_id,
     created_by,
+    use_agency_token,
     provider,
     connection_method,
     connection_environment,
@@ -44,7 +46,7 @@ WITH (security_invoker = true) AS
     ad_account_id,
     catalog_id,
     -- Token de acesso — nunca exposto, só indica presença e prefixo
-    (access_token_encrypted IS NOT NULL) AS token_is_set,
+    (access_token_encrypted IS NOT NULL OR use_agency_token = TRUE) AS token_is_set,
     CASE
       WHEN access_token_encrypted IS NOT NULL
       THEN left(access_token_encrypted, 4) || '••••••••••••••••••••' || right(access_token_encrypted, 3)
@@ -68,6 +70,8 @@ WITH (security_invoker = true) AS
     created_at,
     updated_at
   FROM public.meta_connections;
+
+GRANT SELECT ON public.meta_connections_safe TO authenticated;
 
 -- ── 3. Função upsert_meta_connection_capi ─────────────────────────────────────
 -- Recebe o token CAPI em texto claro, cifra com pgcrypto AES antes de persistir.
