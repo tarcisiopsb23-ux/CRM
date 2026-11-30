@@ -77,6 +77,8 @@ export function ChatAttendanceSection({ organizationId }: { organizationId?: str
             human_days: data.human_days ?? DEFAULTS.human_days,
           });
         }
+        setLoading(false);
+      });
   }, [organizationId]);
 
   const set = <K extends keyof AttendanceConfig>(key: K, val: AttendanceConfig[K]) =>
