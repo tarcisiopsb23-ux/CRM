@@ -20,9 +20,9 @@ SELECT
   p.client_id,
   p.primary_user_email,
   COALESCE(c.company, c.name, split_part(p.primary_user_email, '@', 1)),
-  c.slug,
+  c.dashboard_slug,
   c.organization_id,
-  p.primary_user_email || '::' || c.slug,
+  p.primary_user_email || '::' || c.dashboard_slug,
   'admin',
   true,
   false,
@@ -33,7 +33,7 @@ JOIN public.clients c ON c.id = p.client_id
 WHERE
   p.primary_user_email IS NOT NULL
   AND p.subscription_status IS DISTINCT FROM 'cancelado'
-  AND c.slug IS NOT NULL
+  AND c.dashboard_slug IS NOT NULL
 ON CONFLICT (login_key) DO UPDATE
   SET
     invite_pending  = CASE WHEN dashboard_users.auth_user_id IS NULL THEN true ELSE dashboard_users.invite_pending END,
