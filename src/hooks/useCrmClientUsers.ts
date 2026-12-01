@@ -6,6 +6,7 @@ export interface CrmClientUser {
   id: string;
   email: string;
   name: string | null;
+  full_name?: string | null;
   role?: string;
   active: boolean;
   is_support?: boolean;
@@ -16,6 +17,7 @@ export interface CrmClientUser {
   client_id?: string;
   user_id?: string;
   auth_user_id?: string;
+  email_fallback?: string;
 }
 
 export function useCrmClientUsers(clientId: string | undefined, organizationId?: string) {
@@ -54,7 +56,11 @@ export function useCrmClientUsers(clientId: string | undefined, organizationId?:
         .eq("active", true)
         .order("created_at", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as CrmClientUser[];
+      return (data ?? []).map((row: any) => ({
+        ...row,
+        name: row.name ?? row.email?.split('@')[0] ?? 'Usuário',
+        email_fallback: row.email,
+      })) as CrmClientUser[];
     },
     enabled: !!clientId,
     staleTime: 30_000,

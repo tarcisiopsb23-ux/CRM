@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -764,15 +764,15 @@ export function C8TenantDetail({
                         <Badge className="bg-violet-100 text-violet-700 text-xs">Liberado</Badge>
                         {freeAccessUntilDate && (
                           <span className="text-xs text-muted-foreground">
-                            at? {freeAccessUntilDate}
+                            até {freeAccessUntilDate}
                           </span>
                         )}
                         {freeAccessReasonStr && (
-                          <span className="text-xs text-muted-foreground">� {freeAccessReasonStr}</span>
+                          <span className="text-xs text-muted-foreground">{freeAccessReasonStr}</span>
                         )}
                       </>
                     ) : (
-                      <Badge className="bg-slate-100 text-slate-500 text-xs">N�o liberado</Badge>
+                      <Badge className="bg-slate-100 text-slate-500 text-xs">Não liberado</Badge>
                     )}
                   </div>
                 </div>
@@ -841,10 +841,10 @@ export function C8TenantDetail({
                       Reset Senha
                     </Button>
                   )}
-                  {canEdit && primaryUserInvitePending === true && (
+                  {canEdit && (primaryUserInvitePending === true || (primaryUserInvitePending === null && tenant.primary_user_email)) && (
                     <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-violet-400 text-violet-700 hover:bg-violet-50" onClick={handleResendInvite} disabled={isResendingInvite} title="Reenviar convite com nova senha temporária (válida 72h)">
                       {isResendingInvite ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Mail className="h-3 w-3 mr-1" />}
-                      Reenviar Convite
+                      {primaryUserInvitePending === null ? 'Enviar Acesso' : 'Reenviar Convite'}
                     </Button>
                   )}
                   {canEdit && (

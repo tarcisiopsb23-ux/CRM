@@ -37,33 +37,38 @@ export function CrmUsersList({ clientId, organizationId, maxUsers }: CrmUsersLis
 
   const limitReached = activeCount >= maxUsers;
 
-  const handleResetPassword = async (authUserId: string, name: string | null) => {
-    setUserActionLoading(s => ({ ...s, [authUserId]: "reset" }));
+  const handleResetPassword = async (authUserIdOrEmail: string, name: string | null) => {
+    setUserActionLoading(s => ({ ...s, [authUserIdOrEmail]: "reset" }));
     try {
-      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", {
-        body: { user_id: authUserId },
-      });
+      // If the identifier looks like an email, pass it as email+tenant_id
+      const isEmail = authUserIdOrEmail.includes('@');
+      const body = isEmail
+        ? { email: authUserIdOrEmail, tenant_id: clientId }
+        : { user_id: authUserIdOrEmail };
+      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", { body });
       if (error) throw new Error(error.message);
       if (result?.error) throw new Error(result.error);
       if (result?.warning) toast.warning(result.warning);
       if (result?.temp_password) {
-        toast.success(`Senha temporária para ${name ?? authUserId}: ${result.temp_password}`, { duration: 15000 });
+        toast.success(`Senha temporária para ${name ?? authUserIdOrEmail}: ${result.temp_password}`, { duration: 15000 });
       } else {
         toast.success(`Nova senha temporária enviada para ${name ?? "usuário"}.`);
       }
     } catch (e: any) {
       toast.error(e.message ?? "Erro ao resetar senha.");
     } finally {
-      setUserActionLoading(s => ({ ...s, [authUserId]: "" }));
+      setUserActionLoading(s => ({ ...s, [authUserIdOrEmail]: "" }));
     }
   };
 
-  const handleResendInvite = async (authUserId: string, name: string | null) => {
-    setUserActionLoading(s => ({ ...s, [authUserId]: "invite" }));
+  const handleResendInvite = async (authUserIdOrEmail: string, name: string | null) => {
+    setUserActionLoading(s => ({ ...s, [authUserIdOrEmail]: "invite" }));
     try {
-      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", {
-        body: { user_id: authUserId, resend_invite: true },
-      });
+      const isEmail = authUserIdOrEmail.includes('@');
+      const body = isEmail
+        ? { email: authUserIdOrEmail, tenant_id: clientId, resend_invite: true }
+        : { user_id: authUserIdOrEmail, resend_invite: true };
+      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", { body });
       if (error) throw new Error(error.message);
       if (result?.error) throw new Error(result.error);
       if (result?.warning) toast.warning(result.warning);
@@ -75,7 +80,7 @@ export function CrmUsersList({ clientId, organizationId, maxUsers }: CrmUsersLis
     } catch (e: any) {
       toast.error(e.message ?? "Erro ao reenviar convite.");
     } finally {
-      setUserActionLoading(s => ({ ...s, [authUserId]: "" }));
+      setUserActionLoading(s => ({ ...s, [authUserIdOrEmail]: "" }));
     }
   };
 
@@ -161,7 +166,7 @@ export function CrmUsersList({ clientId, organizationId, maxUsers }: CrmUsersLis
               <TableBody>
                 {users.map(user => (
                   <TableRow key={user.id}>
-                    <TableCell className="font-medium">{user.name ?? "—"}</TableCell>
+                    <TableCell className="font-medium">{user.name ?? user.full_name ?? user.email_fallback?.split('@')[0] ?? "—"}</TableCell>
                     <TableCell>{user.email || "—"}</TableCell>
                     <TableCell>
                       {user.last_access_at
@@ -170,38 +175,38 @@ export function CrmUsersList({ clientId, organizationId, maxUsers }: CrmUsersLis
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
-                        {/* Reset Senha — disponível para qualquer usuário com auth_user_id */}
-                        {(user.auth_user_id ?? user.user_id) && !user.is_support && (
+                        {/* Reset Senha — disponível para qualquer usuário com auth_user_id ou email */}
+                        {!user.is_support && (user.auth_user_id ?? user.user_id ?? user.email_fallback) && (
                           <Button
                             size="sm"
                             variant="outline"
                             className="text-violet-700 border-violet-200 hover:bg-violet-50 h-7 text-xs px-2"
-                            disabled={userActionLoading[user.auth_user_id ?? user.user_id ?? ""] === "reset"}
-                            onClick={() => handleResetPassword(user.auth_user_id ?? user.user_id!, user.name)}
+                            disabled={userActionLoading[user.auth_user_id ?? user.user_id ?? user.email_fallback ?? ""] === "reset"}
+                            onClick={() => handleResetPassword(user.auth_user_id ?? user.user_id ?? user.email_fallback!, user.name)}
                             title="Gerar nova senha temporária para este usuário"
                           >
-                            {userActionLoading[user.auth_user_id ?? user.user_id ?? ""] === "reset"
+                            {userActionLoading[user.auth_user_id ?? user.user_id ?? user.email_fallback ?? ""] === "reset"
                               ? <Loader2 className="h-3 w-3 animate-spin" />
                               : <KeyRound className="h-3 w-3 mr-1" />
                             }
                             Reset Senha
                           </Button>
                         )}
-                        {/* Reenviar Convite — apenas quando invite_pending ou nunca logou */}
-                        {(user.auth_user_id ?? user.user_id) && !user.is_support && (user.invite_pending === true || user.last_access_at === null) && (
+                        {/* Reenviar Convite — quando invite_pending ou nunca logou ou sem auth_user_id mas tem email */}
+                        {!user.is_support && (user.invite_pending === true || (user.auth_user_id === null || user.auth_user_id === undefined) && (user.user_id === null || user.user_id === undefined) && user.email_fallback || (user.auth_user_id ?? user.user_id) && (user.invite_pending === true || user.last_access_at === null)) && (
                           <Button
                             size="sm"
                             variant="outline"
                             className="text-violet-700 border-violet-200 hover:bg-violet-50 h-7 text-xs px-2"
-                            disabled={userActionLoading[user.auth_user_id ?? user.user_id ?? ""] === "invite"}
-                            onClick={() => handleResendInvite(user.auth_user_id ?? user.user_id!, user.name)}
+                            disabled={userActionLoading[user.auth_user_id ?? user.user_id ?? user.email_fallback ?? ""] === "invite"}
+                            onClick={() => handleResendInvite(user.auth_user_id ?? user.user_id ?? user.email_fallback!, user.name)}
                             title="Reenviar convite com nova senha temporária (72h)"
                           >
-                            {userActionLoading[user.auth_user_id ?? user.user_id ?? ""] === "invite"
+                            {userActionLoading[user.auth_user_id ?? user.user_id ?? user.email_fallback ?? ""] === "invite"
                               ? <Loader2 className="h-3 w-3 animate-spin" />
                               : <Mail className="h-3 w-3 mr-1" />
                             }
-                            Reenviar
+                            Reenviar Convite
                           </Button>
                         )}
                         {user.email && !user.is_support && (

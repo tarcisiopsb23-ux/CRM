@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
     if (!tenant_id && !user_id) return json({ error: "tenant_id ou user_id é obrigatório" }, 400);
 
     // ── Busca o usuário alvo ──────────────────────────────────────────────────
-    let dashboardUser: { id: string; auth_user_id: string; real_email: string | null; login_key: string | null; client_id: string } | null = null;
+    let dashboardUser: { id: string; auth_user_id: string | null; real_email: string | null; login_key: string | null; client_id: string } | null = null;
 
     if (user_id) {
       // Busca por auth_user_id individual
@@ -103,13 +103,42 @@ Deno.serve(async (req: Request) => {
         .order("created_at", { ascending: true })
         .limit(1)
         .maybeSingle();
-      if (duErr || !data?.auth_user_id) {
+      if (duErr || !data) {
         return json({ error: "Usuário principal não encontrado em dashboard_users. Provisione o tenant primeiro." }, 404);
       }
+
+      // Novo: se auth_user_id é NULL, tentar localizar ou criar o usuário em auth.users
+      if (!data.auth_user_id) {
+        const slug = data.login_key?.split('::')[1] ?? 'tenant';
+        const internalEmail = `${data.real_email}::${slug}@c8.internal`;
+        // Tentar buscar pelo e-mail interno
+        const { data: { users: authUsers } } = await adminClient.auth.admin.listUsers();
+        const existing = authUsers.find((u: { email?: string }) => u.email === internalEmail || u.email === data.real_email);
+        if (existing) {
+          // Atualizar auth_user_id na dashboard_users
+          await adminClient.from('dashboard_users').update({ auth_user_id: existing.id }).eq('id', data.id);
+          data.auth_user_id = existing.id;
+        } else {
+          // Criar usuário em auth.users com senha temporária
+          const tempPassword = crypto.randomUUID().replace(/-/g, '').slice(0, 16) + 'Aa1!';
+          const { data: newUser, error: createErr } = await adminClient.auth.admin.createUser({
+            email: internalEmail,
+            password: tempPassword,
+            email_confirm: true,
+            user_metadata: { real_email: data.real_email, client_id: data.client_id }
+          });
+          if (createErr || !newUser?.user) {
+            return json({ error: 'Falha ao criar usuário em auth.users: ' + (createErr?.message ?? 'erro desconhecido') }, 500);
+          }
+          await adminClient.from('dashboard_users').update({ auth_user_id: newUser.user.id }).eq('id', data.id);
+          data.auth_user_id = newUser.user.id;
+        }
+      }
+
       dashboardUser = data;
     }
 
-    const resolvedTenantId = tenant_id ?? dashboardUser.client_id;
+    const resolvedTenantId = tenant_id ?? dashboardUser!.client_id;
 
     // Fetch client info
     const { data: clientRow, error: clientErr } = await adminClient
@@ -126,11 +155,11 @@ Deno.serve(async (req: Request) => {
     const loginUrl = slug ? `${c8Base}/${slug}` : c8Base;
 
     const tempPassword = generateTempPassword();
-    const userEmail = dashboardUser.real_email ?? body.email ?? dashboardUser.login_key?.split("::")?.[0] ?? "";
+    const userEmail = dashboardUser!.real_email ?? body.email ?? dashboardUser!.login_key?.split("::")?.[0] ?? "";
 
     // Update password via auth.admin — also set temp_password_expires_at
     const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
-    const { error: updateErr } = await adminClient.auth.admin.updateUserById(dashboardUser.auth_user_id, {
+    const { error: updateErr } = await adminClient.auth.admin.updateUserById(dashboardUser!.auth_user_id!, {
       password: tempPassword,
       user_metadata: {
         force_password_change: true,
@@ -143,7 +172,7 @@ Deno.serve(async (req: Request) => {
     await adminClient
       .from("dashboard_users")
       .update({ invite_pending: true, temp_password_expires_at: expiresAt })
-      .eq("id", dashboardUser.id);
+      .eq("id", dashboardUser!.id);
 
     // Update provisioning_status in crm_client_plans (only when acting on tenant level)
     if (!user_id) {
