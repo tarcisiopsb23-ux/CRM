@@ -118,30 +118,39 @@ Deno.serve(async (req: Request) => {
       if (!data.auth_user_id) {
         const slug = data.login_key?.split('::')[1] ?? 'tenant';
         const internalEmail = `${data.real_email}::${slug}@c8.internal`;
-        // Busca direta por e-mail em auth.users (evita paginação do listUsers)
-        const { data: existingAuthUser } = await adminClient
-          .schema('auth')
-          .from('users')
-          .select('id')
-          .or(`email.eq.${internalEmail},email.eq.${data.real_email}`)
-          .maybeSingle();
-        if (existingAuthUser) {
-          await adminClient.from('dashboard_users').update({ auth_user_id: existingAuthUser.id }).eq('id', data.id);
-          data.auth_user_id = existingAuthUser.id;
+        console.log("[c8-reset-password] auth_user_id NULL, buscando em auth.users:", internalEmail);
+
+        // Busca via Admin API (listUsers com filtro por email)
+        let existingUserId: string | null = null;
+        try {
+          const { data: { users }, error: listErr } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
+          if (!listErr && users) {
+            const found = users.find(u => u.email === internalEmail || u.email === data.real_email);
+            if (found) existingUserId = found.id;
+          }
+        } catch (e) {
+          console.error("[c8-reset-password] Erro ao buscar auth.users:", e);
+        }
+
+        if (existingUserId) {
+          console.log("[c8-reset-password] Usuário encontrado em auth.users:", existingUserId);
+          await adminClient.from('dashboard_users').update({ auth_user_id: existingUserId }).eq('id', data.id);
+          data.auth_user_id = existingUserId;
         } else {
-          // Criar usuário em auth.users com senha temporária
-          const tempPassword = crypto.randomUUID().replace(/-/g, '').slice(0, 16) + 'Aa1!';
+          console.log("[c8-reset-password] Criando novo usuário em auth.users:", internalEmail);
           const { data: newUser, error: createErr } = await adminClient.auth.admin.createUser({
             email: internalEmail,
-            password: tempPassword,
+            password: crypto.randomUUID().replace(/-/g, '').slice(0, 16) + 'Aa1!',
             email_confirm: true,
             user_metadata: { real_email: data.real_email, client_id: data.client_id }
           });
           if (createErr || !newUser?.user) {
-            return json({ error: 'Falha ao criar usuário em auth.users: ' + (createErr?.message ?? 'erro desconhecido') }, 500);
+            console.error("[c8-reset-password] Falha ao criar auth user:", createErr);
+            return json({ error: 'Falha ao criar usuário: ' + (createErr?.message ?? 'erro desconhecido') }, 500);
           }
           await adminClient.from('dashboard_users').update({ auth_user_id: newUser.user.id }).eq('id', data.id);
           data.auth_user_id = newUser.user.id;
+          console.log("[c8-reset-password] Novo usuário criado:", newUser.user.id);
         }
       }
 
@@ -167,6 +176,8 @@ Deno.serve(async (req: Request) => {
     const tempPassword = generateTempPassword();
     const userEmail = dashboardUser!.real_email ?? body.email ?? dashboardUser!.login_key?.split("::")?.[0] ?? "";
 
+    console.log("[c8-reset-password] Atualizando senha para auth_user_id:", dashboardUser!.auth_user_id, "email:", userEmail);
+
     // Update password via auth.admin — also set temp_password_expires_at
     const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
     const { error: updateErr } = await adminClient.auth.admin.updateUserById(dashboardUser!.auth_user_id!, {
@@ -176,7 +187,12 @@ Deno.serve(async (req: Request) => {
         temp_password_expires_at: expiresAt,
       },
     });
-    if (updateErr) return json({ error: `Erro ao atualizar senha: ${updateErr.message}` }, 500);
+    if (updateErr) {
+      console.error("[c8-reset-password] Erro updateUserById:", updateErr);
+      return json({ error: `Erro ao atualizar senha: ${updateErr.message}` }, 500);
+    }
+
+    console.log("[c8-reset-password] Senha atualizada. Enviando e-mail para:", userEmail);
 
     // Set invite_pending = true in dashboard_users
     await adminClient
