@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   Loader2, ShieldOff, ShieldCheck, Trash2, RefreshCcw,
   AlertTriangle, Pencil, Check, PauseCircle, KeyRound,
-  Users, FileText, Receipt, Settings2,
-  Link2, Copy,
+  Users, FileText, Receipt, Settings2, Mail,
+  Link2, Copy, History,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
@@ -37,6 +37,7 @@ import { useC8TenantActions } from "@/hooks/useC8TenantActions";
 import { useC8Payments } from "@/hooks/useC8Payments";
 import { CrmUsersList } from "@/components/clients/CrmUsersList";
 import { supabase } from "@/lib/supabase";
+import { fnErrorMessage } from "@/lib/fnError";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { C8Tenant } from "@/hooks/useC8Tenants";
 import type { Payment } from "@/types/crm";
@@ -46,35 +47,11 @@ import { InvoiceStatusBadge } from "@/components/fiscal/InvoiceStatusBadge";
 import { InvoiceEmitModal } from "@/components/fiscal/InvoiceEmitModal";
 import { InvoiceViewModal } from "@/components/fiscal/InvoiceViewModal";
 import type { Invoice } from "@/types/fiscal";
-import { C8AdIntegrationsTab } from "@/components/c8control/C8AdIntegrationsTab";
 import { MetaConnectionsList } from "@/components/meta";
+import { C8AdIntegrationsTab } from "@/components/c8control/C8AdIntegrationsTab";
 import { useN8nConfig } from "@/hooks/useN8nConfig";
 import { useOrganization } from "@/hooks/useOrganization";
-
-/** Chama o webhook n8n c8-client-ops com uma ação específica.
- *  O CRM envia apenas o client_id — o n8n busca as credenciais
- *  diretamente no banco da agência usando sua própria service key.
- *  Nenhuma credencial do cliente trafega pelo frontend.
- */
-async function callClientOps(
-  webhookUrl: string,
-  action: string,
-  clientId: string,
-  extra?: Record<string, unknown>
-): Promise<{ success: boolean; [key: string]: unknown }> {
-  const res = await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, client_id: clientId, ...extra }),
-  });
-  const raw = await res.json().catch(() => ({}));
-  // n8n pode retornar array ou objeto — normaliza para objeto
-  const data = Array.isArray(raw) ? (raw[0] ?? {}) : raw;
-  if (!res.ok && !data.success) {
-    throw new Error(data.error ?? data.message ?? `HTTP ${res.status}`);
-  }
-  return data;
-}
+import { callAdsWebhook } from "@/lib/adsWebhook";
 
 interface C8TenantDetailProps {
   tenant: C8Tenant;
@@ -205,9 +182,27 @@ export function C8TenantDetail({
   const [newEndDate, setNewEndDate] = useState(tenant.contract_end ?? "");
   const [isRenewing, setIsRenewing] = useState(false);
 
-  // Password reset state
+  // Password reset / resend invite state
   const [isSendingReset, setIsSendingReset] = useState(false);
+  const [isResendingInvite, setIsResendingInvite] = useState(false);
   const [resetLink, setResetLink] = useState<string | null>(null);
+
+  // Primary user invite_pending status (fetched via c8-data-proxy to bypass RLS)
+  const [primaryUserInvitePending, setPrimaryUserInvitePending] = useState<boolean | null>(null);
+  const [primaryAuthUserId, setPrimaryAuthUserId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!tenant.client_id) return;
+    supabase.functions.invoke("c8-data-proxy", {
+      body: { action: "users", tenant_id: tenant.client_id },
+    }).then(({ data }) => {
+      const users: Array<{ invite_pending: boolean; last_seen_at: string | null; auth_user_id?: string; user_id?: string }> = data?.users ?? [];
+      const primary = users[0] ?? null;
+      if (primary) {
+        setPrimaryUserInvitePending(primary.invite_pending === true || primary.last_seen_at === null);
+        setPrimaryAuthUserId((primary.auth_user_id ?? primary.user_id) ?? null);
+      }
+    });
+  }, [tenant.client_id]);
 
   // Inline edit state
   const [editPlanName, setEditPlanName] = useState(tenant.plan_name);
@@ -433,6 +428,7 @@ export function C8TenantDetail({
 
   // Sync tenant state
   const [isSyncingTenant, setIsSyncingTenant] = useState(false);
+  const [isBackfilling, setIsBackfilling] = useState(false);
 
   // ── Acesso gratuito ───────────────────────────────────────────────────────
   const [freeAccessDialogOpen, setFreeAccessDialogOpen] = useState(false);
@@ -483,21 +479,45 @@ export function C8TenantDetail({
   };
 
   const handleSyncTenant = async () => {
+    const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
+    if (!webhookUrl) {
+      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
+      return;
+    }
     setIsSyncingTenant(true);
     try {
-      const { data, error } = await supabase.functions.invoke("c8-sync-tenants", {
-        body: { client_id: tenant.client_id },
+      await callAdsWebhook(webhookUrl, {
+        action: "sync",
+        organization_id: organizationId,
+        client_id: tenant.client_id,
+        client_name: tenant.client_name,
       });
-      if (error) throw error;
-      if (data?.failed > 0) {
-        toast.warning(`Sincronização com aviso: ${data.results?.[0]?.error ?? "verifique os dados"}`);
-      } else {
-        toast.success("Cliente sincronizado com o C8 Control.");
-      }
+      toast.success("Sincronização do cliente disparada no n8n.");
     } catch (e: unknown) {
       toast.error((e as Error)?.message ?? "Erro ao sincronizar.");
     } finally {
       setIsSyncingTenant(false);
+    }
+  };
+
+  const handleBackfillTenant = async () => {
+    const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
+    if (!webhookUrl) {
+      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
+      return;
+    }
+    setIsBackfilling(true);
+    try {
+      await callAdsWebhook(webhookUrl, {
+        action: "backfill",
+        organization_id: organizationId,
+        client_id: tenant.client_id,
+      });
+      toast.success("Backfill do cliente disparado no n8n.");
+    } catch (e: unknown) {
+      toast.error((e as Error)?.message ?? "Erro ao disparar backfill.");
+    } finally {
+      setIsBackfilling(false);
     }
   };
 
@@ -601,31 +621,49 @@ export function C8TenantDetail({
       toast.error("Nenhum e-mail de usuário principal cadastrado.");
       return;
     }
-    const webhookUrl = (n8nConfig as any)?.c8ClientOpsWebhookUrl ?? null;
-    if (!webhookUrl) {
-      toast.error("Webhook de operações não configurado.", {
-        description: "Configure em Configurações → n8n → C8 Control — Operações.",
-      });
-      return;
-    }
     setIsSendingReset(true);
     setResetLink(null);
     try {
-      const result = await callClientOps(webhookUrl, "reset_password", tenant.client_id, {
-        email: tenant.primary_user_email,
-        client_name: tenant.client_name,
+      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", {
+        body: { tenant_id: tenant.client_id },
       });
-      if (result.reset_link) setResetLink(String(result.reset_link));
-      if (result.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
-      if (result.is_new_user) {
-        toast.success(`Usuário criado! Senha temporária gerada — copie abaixo.`);
-      } else {
-        toast.success(`Link de recuperação gerado para ${tenant.primary_user_email}`);
-      }
+      if (error) throw new Error(error.message);
+      if (result?.error) throw new Error(result.error);
+      if (result?.warning) toast.warning(result.warning);
+      if (result?.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
+      toast.success("Nova senha gerada e enviada por e-mail.");
+      setPrimaryUserInvitePending(true);
+      qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
     } catch (e: any) {
-      toast.error(e.message ?? "Erro ao gerar link de reset.");
+      toast.error(await fnErrorMessage(e, "Erro ao gerar link de reset."));
     } finally {
       setIsSendingReset(false);
+    }
+  };
+
+  const handleResendInvite = async () => {
+    if (!tenant.primary_user_email && !primaryAuthUserId) {
+      toast.error("Nenhum e-mail de usuário principal cadastrado.");
+      return;
+    }
+    setIsResendingInvite(true);
+    setResetLink(null);
+    try {
+      const body = primaryAuthUserId
+        ? { user_id: primaryAuthUserId, resend_invite: true }
+        : { tenant_id: tenant.client_id, resend_invite: true };
+      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", { body });
+      if (error) throw new Error(error.message);
+      if (result?.error) throw new Error(result.error);
+      if (result?.warning) toast.warning(result.warning);
+      if (result?.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
+      toast.success("Convite reenviado com nova senha temporária (válida 72h).");
+      setPrimaryUserInvitePending(true);
+      qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
+    } catch (e: any) {
+      toast.error(await fnErrorMessage(e, "Erro ao reenviar convite."));
+    } finally {
+      setIsResendingInvite(false);
     }
   };
 
@@ -637,18 +675,20 @@ export function C8TenantDetail({
   return (
     <>
       <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-        <DialogContent className="w-1/2 max-w-[50vw] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {tenant.client_name}
-              <Badge className={STATUS_BADGE[status] ?? "bg-muted text-muted-foreground"}>
-                {status}
-              </Badge>
-            </DialogTitle>
-          </DialogHeader>
+        <DialogContent className="w-[75vw] max-w-[75vw] h-[90vh] flex flex-col overflow-hidden p-0">
+          <div className="flex-none px-6 pt-6 pb-4 border-b">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {tenant.client_name}
+                <Badge className={STATUS_BADGE[status] ?? "bg-muted text-muted-foreground"}>
+                  {status}
+                </Badge>
+              </DialogTitle>
+            </DialogHeader>
+          </div>
 
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="mb-4 flex-wrap">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0 px-6">
+            <TabsList className="flex-none mt-4 mb-2 flex-wrap justify-start">
               <TabsTrigger value="plano">Plano</TabsTrigger>
               <TabsTrigger value="usuarios">
                 <Users className="h-3.5 w-3.5 mr-1" />
@@ -666,7 +706,7 @@ export function C8TenantDetail({
             </TabsList>
 
             {/* ── Plano ── */}
-            <TabsContent value="plano" className="space-y-4">
+            <TabsContent value="plano" className="space-y-4 flex-1 min-h-0 overflow-y-auto pb-4">
               <div className="grid grid-cols-2 gap-3 text-sm">
                 {/* Plano — editável */}
                 <div>
@@ -745,15 +785,15 @@ export function C8TenantDetail({
                         <Badge className="bg-violet-100 text-violet-700 text-xs">Liberado</Badge>
                         {freeAccessUntilDate && (
                           <span className="text-xs text-muted-foreground">
-                            at? {freeAccessUntilDate}
+                            até {freeAccessUntilDate}
                           </span>
                         )}
                         {freeAccessReasonStr && (
-                          <span className="text-xs text-muted-foreground">� {freeAccessReasonStr}</span>
+                          <span className="text-xs text-muted-foreground">{freeAccessReasonStr}</span>
                         )}
                       </>
                     ) : (
-                      <Badge className="bg-slate-100 text-slate-500 text-xs">N�o liberado</Badge>
+                      <Badge className="bg-slate-100 text-slate-500 text-xs">Não liberado</Badge>
                     )}
                   </div>
                 </div>
@@ -792,6 +832,18 @@ export function C8TenantDetail({
               {(canEdit || canDelete) && (
                 <div className="flex flex-wrap gap-1.5 pt-2 border-t">
                   {canEdit && <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={onEdit}><Pencil className="h-3 w-3 mr-1" /> Editar</Button>}
+                  {canEdit && (
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={handleSyncTenant} disabled={isSyncingTenant} title="Sincronizar Meta Ads e dados demográficos deste cliente via n8n">
+                      {isSyncingTenant ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <RefreshCcw className="h-3 w-3 mr-1" />}
+                      Sincronizar
+                    </Button>
+                  )}
+                  {canEdit && (
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={handleBackfillTenant} disabled={isBackfilling} title="Backfill de Meta Ads e dados demográficos deste cliente via n8n">
+                      {isBackfilling ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <History className="h-3 w-3 mr-1" />}
+                      Backfill
+                    </Button>
+                  )}
                   {canEdit && status === "bloqueado" && (
                     <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-emerald-500 text-emerald-700 hover:bg-emerald-50" onClick={() => setUnblockDialogOpen(true)}><ShieldCheck className="h-3 w-3 mr-1" /> Liberar</Button>
                   )}
@@ -808,6 +860,12 @@ export function C8TenantDetail({
                     <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-violet-400 text-violet-700 hover:bg-violet-50" onClick={handleSendReset} disabled={isSendingReset}>
                       {isSendingReset ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <KeyRound className="h-3 w-3 mr-1" />}
                       Reset Senha
+                    </Button>
+                  )}
+                  {canEdit && (primaryUserInvitePending === true || (primaryUserInvitePending === null && tenant.primary_user_email)) && (
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-violet-400 text-violet-700 hover:bg-violet-50" onClick={handleResendInvite} disabled={isResendingInvite} title="Reenviar convite com nova senha temporária (válida 72h)">
+                      {isResendingInvite ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Mail className="h-3 w-3 mr-1" />}
+                      {primaryUserInvitePending === null ? 'Enviar Acesso' : 'Reenviar Convite'}
                     </Button>
                   )}
                   {canEdit && (
@@ -830,7 +888,7 @@ export function C8TenantDetail({
             </TabsContent>
 
             {/* ── Contratos ── */}
-            <TabsContent value="contratos">
+            <TabsContent value="contratos" className="flex-1 min-h-0 overflow-y-auto pb-4">
               <ClientContractsTab
                 clientId={tenant.client_id}
                 clientName={tenant.client_name}
@@ -840,7 +898,7 @@ export function C8TenantDetail({
             </TabsContent>
 
             {/* ── Configurações com sub-abas ── */}
-            <TabsContent value="configuracoes" className="space-y-4">
+            <TabsContent value="configuracoes" className="space-y-4 flex-1 min-h-0 overflow-y-auto pb-4">
               <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="w-full">
                 <TabsList className="mb-4 flex-wrap">
                   <TabsTrigger value="modulos">Módulos</TabsTrigger>
@@ -1071,7 +1129,7 @@ export function C8TenantDetail({
             </TabsContent>
 
             {/* ── Usuários ── */}
-            <TabsContent value="usuarios">
+            <TabsContent value="usuarios" className="flex-1 min-h-0 overflow-y-auto pb-4">
               <CrmUsersList
                 clientId={tenant.client_id}
                 organizationId={organizationId}
@@ -1080,7 +1138,7 @@ export function C8TenantDetail({
             </TabsContent>
 
             {/* ── Pagamentos ── */}
-            <TabsContent value="pagamentos">
+            <TabsContent value="pagamentos" className="flex-1 min-h-0 overflow-y-auto pb-4">
               {paymentsLoading ? (
                 <div className="flex items-center gap-2 text-muted-foreground text-sm p-4">
                   <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
@@ -1182,7 +1240,7 @@ export function C8TenantDetail({
             </TabsContent>
             {/* ── Notas Fiscais tab (req 5.1, 5.2, 5.3, 5.4) ── */}
             {fiscalPerms.canView && c8ContractId && !tenant.c8_free_access && (
-              <TabsContent value="notas-fiscais" className="space-y-4">
+              <TabsContent value="notas-fiscais" className="space-y-4 flex-1 min-h-0 overflow-y-auto pb-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-semibold">Notas Fiscais</h3>
                   {fiscalPerms.canCreate && (

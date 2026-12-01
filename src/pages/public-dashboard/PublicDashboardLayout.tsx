@@ -256,8 +256,13 @@ function AuthGuardInner({ slug }: { slug: string }) {
     return <Navigate to={`/${slug}/login`} replace />;
   }
 
+<<<<<<< HEAD
   if ((auth as any).force_password_change === true) {
     return <Navigate to={`/${slug}/set-password`} replace />;
+=======
+  if (auth.force_password_change === true) {
+    return <Navigate to={`/public/dashboard/${slug}/set-password`} replace />;
+>>>>>>> maestria/main
   }
 
   return <PublicDashboardLayoutInner slug={slug} />;
