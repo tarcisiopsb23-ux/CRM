@@ -18,7 +18,7 @@ INSERT INTO public.dashboard_users (
 SELECT
   p.client_id,
   p.primary_user_email,
-  COALESCE(c.company_name, c.name, p.primary_user_email),
+  COALESCE(c.company, c.name, p.primary_user_email),
   c.slug,
   c.organization_id,
   p.primary_user_email || '::' || c.slug,
