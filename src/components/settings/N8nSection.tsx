@@ -44,7 +44,6 @@ const FIELD_DEFS: {
   // C8 Control — lidos via useN8nConfig (integration_type='n8n') em useC8PendingActivation e C8TenantDetail
   { key: "c8ProvisionWebhookUrl",      label: "Webhook: Provisionar Cliente C8 Control",                                      placeholder: "https://n8n.dominio.com/webhook/c8-provision-client",       section: "c8" },
   { key: "c8UpdateSchemaWebhookUrl",   label: "Webhook: Atualizar Schema (todos os clientes ou um específico)",                placeholder: "https://n8n.dominio.com/webhook/c8-update-schemas",          section: "c8" },
-  { key: "c8ClientOpsWebhookUrl",      label: "Webhook: Operações no Banco do Cliente (test, reset senha, apply schema)",     placeholder: "https://n8n.dominio.com/webhook/c8-client-ops",              section: "c8" },
   { key: "c8SchemaRawUrl",             label: "URL Raw do Schema (bank_b_full_schema.sql — API do GitHub, não URL do browser)", placeholder: "https://api.github.com/repos/seu-usuario/seu-repo/contents/migrations/bank_b_full_schema.sql", section: "c8" },
   { key: "githubToken",                label: "GitHub Token (repositório privado — Personal Access Token com read:repo)",      placeholder: "ghp_...",                                                    section: "c8" },
   { key: "whatsappAgentWebhookUrl",   label: "Webhook: WhatsApp Agent (n8n_whatsapp_agent)",   placeholder: "https://seu-n8n.com/webhook/whatsapp-agent",  section: "chat" },

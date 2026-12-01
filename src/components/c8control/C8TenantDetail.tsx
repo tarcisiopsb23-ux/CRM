@@ -4,7 +4,7 @@ import { ptBR } from "date-fns/locale";
 import {
   Loader2, ShieldOff, ShieldCheck, Trash2, RefreshCcw,
   AlertTriangle, Pencil, Check, PauseCircle, KeyRound,
-  Users, FileText, Receipt, Settings2,
+  Users, FileText, Receipt, Settings2, Mail,
   Link2, Copy, History,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -51,31 +51,6 @@ import { C8AdIntegrationsTab } from "@/components/c8control/C8AdIntegrationsTab"
 import { useN8nConfig } from "@/hooks/useN8nConfig";
 import { useOrganization } from "@/hooks/useOrganization";
 import { callAdsWebhook } from "@/lib/adsWebhook";
-
-/** Chama o webhook n8n c8-client-ops com uma ação específica.
- *  O CRM envia apenas o client_id — o n8n busca as credenciais
- *  diretamente no banco da agência usando sua própria service key.
- *  Nenhuma credencial do cliente trafega pelo frontend.
- */
-async function callClientOps(
-  webhookUrl: string,
-  action: string,
-  clientId: string,
-  extra?: Record<string, unknown>
-): Promise<{ success: boolean; [key: string]: unknown }> {
-  const res = await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, client_id: clientId, ...extra }),
-  });
-  const raw = await res.json().catch(() => ({}));
-  // n8n pode retornar array ou objeto — normaliza para objeto
-  const data = Array.isArray(raw) ? (raw[0] ?? {}) : raw;
-  if (!res.ok && !data.success) {
-    throw new Error(data.error ?? data.message ?? `HTTP ${res.status}`);
-  }
-  return data;
-}
 
 interface C8TenantDetailProps {
   tenant: C8Tenant;
@@ -206,9 +181,29 @@ export function C8TenantDetail({
   const [newEndDate, setNewEndDate] = useState(tenant.contract_end ?? "");
   const [isRenewing, setIsRenewing] = useState(false);
 
-  // Password reset state
+  // Password reset / resend invite state
   const [isSendingReset, setIsSendingReset] = useState(false);
+  const [isResendingInvite, setIsResendingInvite] = useState(false);
   const [resetLink, setResetLink] = useState<string | null>(null);
+
+  // Primary user invite_pending status (fetched from dashboard_users)
+  const [primaryUserInvitePending, setPrimaryUserInvitePending] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!tenant.client_id) return;
+    supabase
+      .from("dashboard_users")
+      .select("invite_pending, last_seen_at")
+      .eq("client_id", tenant.client_id)
+      .eq("is_support", false)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setPrimaryUserInvitePending(data.invite_pending || data.last_seen_at === null);
+        }
+      });
+  }, [tenant.client_id]);
 
   // Inline edit state
   const [editPlanName, setEditPlanName] = useState(tenant.plan_name);
@@ -611,31 +606,46 @@ export function C8TenantDetail({
       toast.error("Nenhum e-mail de usuário principal cadastrado.");
       return;
     }
-    const webhookUrl = (n8nConfig as any)?.c8ClientOpsWebhookUrl ?? null;
-    if (!webhookUrl) {
-      toast.error("Webhook de operações não configurado.", {
-        description: "Configure em Configurações → n8n → C8 Control — Operações.",
-      });
-      return;
-    }
     setIsSendingReset(true);
     setResetLink(null);
     try {
-      const result = await callClientOps(webhookUrl, "reset_password", tenant.client_id, {
-        email: tenant.primary_user_email,
-        client_name: tenant.client_name,
+      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", {
+        body: { tenant_id: tenant.client_id },
       });
-      if (result.reset_link) setResetLink(String(result.reset_link));
-      if (result.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
-      if (result.is_new_user) {
-        toast.success(`Usuário criado! Senha temporária gerada — copie abaixo.`);
-      } else {
-        toast.success(`Link de recuperação gerado para ${tenant.primary_user_email}`);
-      }
+      if (error) throw new Error(error.message);
+      if (result?.warning) toast.warning(result.warning);
+      if (result?.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
+      toast.success("Nova senha gerada e enviada por e-mail.");
+      setPrimaryUserInvitePending(true);
+      qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
     } catch (e: any) {
       toast.error(e.message ?? "Erro ao gerar link de reset.");
     } finally {
       setIsSendingReset(false);
+    }
+  };
+
+  const handleResendInvite = async () => {
+    if (!tenant.primary_user_email) {
+      toast.error("Nenhum e-mail de usuário principal cadastrado.");
+      return;
+    }
+    setIsResendingInvite(true);
+    setResetLink(null);
+    try {
+      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", {
+        body: { tenant_id: tenant.client_id, resend_invite: true },
+      });
+      if (error) throw new Error(error.message);
+      if (result?.warning) toast.warning(result.warning);
+      if (result?.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
+      toast.success("Convite reenviado com nova senha temporária (válida 72h).");
+      setPrimaryUserInvitePending(true);
+      qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
+    } catch (e: any) {
+      toast.error(e.message ?? "Erro ao reenviar convite.");
+    } finally {
+      setIsResendingInvite(false);
     }
   };
 
@@ -830,6 +840,12 @@ export function C8TenantDetail({
                     <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-violet-400 text-violet-700 hover:bg-violet-50" onClick={handleSendReset} disabled={isSendingReset}>
                       {isSendingReset ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <KeyRound className="h-3 w-3 mr-1" />}
                       Reset Senha
+                    </Button>
+                  )}
+                  {canEdit && tenant.primary_user_email && primaryUserInvitePending === true && (
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-violet-400 text-violet-700 hover:bg-violet-50" onClick={handleResendInvite} disabled={isResendingInvite} title="Reenviar convite com nova senha temporária (válida 72h)">
+                      {isResendingInvite ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Mail className="h-3 w-3 mr-1" />}
+                      Reenviar Convite
                     </Button>
                   )}
                   {canEdit && (

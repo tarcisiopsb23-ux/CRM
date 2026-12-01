@@ -1,14 +1,16 @@
 /**
  * Edge Function: crm-manage-user
+ * Projeto: Maestr.ia
  *
- * Gerencia usuários do dashboard do cliente (Banco B de cada tenant).
- * Autenticação via JWT do usuário da agência (Authorization header).
+ * Gerencia usuários do dashboard de um tenant, operando 100% no Banco A.
+ * Cria/remove usuários em auth.users do Banco A e em dashboard_users.
  *
- * Cada cliente tem seu próprio projeto Supabase isolado (Banco B).
- * Esta função busca as credenciais do Banco B no Banco A e opera
- * diretamente no auth.users do cliente — sem criar nada no Banco A.
+ * Actions: invite, remove
  *
- * Suporta actions: invite, remove
+ * Secrets (injetados automaticamente):
+ *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ *   RESEND_API_KEY, RESEND_FROM_EMAIL (opcional)
+ *   C8_CONTROL_URL / APP_URL
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -25,8 +27,10 @@ function getCorsHeaders(req: Request) {
 
 function generateTempPassword(): string {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
-  const groups = 3; const groupLen = 4;
-  let pwd = ""; const bytes = new Uint8Array(groups * groupLen);
+  const groups = 3;
+  const groupLen = 4;
+  let pwd = "";
+  const bytes = new Uint8Array(groups * groupLen);
   crypto.getRandomValues(bytes);
   for (let g = 0; g < groups; g++) {
     if (g > 0) pwd += "-";
@@ -49,18 +53,21 @@ serve(async (req) => {
     });
 
   try {
-    // ── 1. Autenticar chamador ────────────────────────────────────────────────
+    // ── 1. Authenticate caller ────────────────────────────────────────────────
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return respond({ error: "Cabeçalho de autorização ausente" }, 401);
 
     let body: Record<string, unknown>;
-    try { body = await req.json(); }
-    catch { return respond({ error: "Corpo da requisição inválido (JSON esperado)" }, 400); }
+    try {
+      body = await req.json();
+    } catch {
+      return respond({ error: "Corpo da requisição inválido (JSON esperado)" }, 400);
+    }
 
     const { action } = body;
     if (!action) return respond({ error: "Campo 'action' é obrigatório" }, 400);
 
-    const supabaseUrl    = Deno.env.get("SUPABASE_URL")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
     const authClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -87,12 +94,15 @@ serve(async (req) => {
     // ─── action: invite ───────────────────────────────────────────────────────
     if (action === "invite") {
       const { client_id, email, name } = body as {
-        action: string; client_id: string; email: string; name?: string;
+        action: string;
+        client_id: string;
+        email: string;
+        name?: string;
       };
 
       if (!client_id || !email) return respond({ error: "client_id e email são obrigatórios" }, 400);
 
-      // Verificar limite do plano
+      // Verify user limit
       const { data: plan } = await adminClient
         .from("crm_client_plans")
         .select("max_users")
@@ -101,153 +111,143 @@ serve(async (req) => {
 
       if (!plan) return respond({ error: "Plano não encontrado para este cliente" }, 404);
 
-      // ── Buscar credenciais do Banco B deste cliente ───────────────────────────
-      // Cada cliente tem seu próprio projeto Supabase isolado (Banco B).
-      // A service_key é armazenada criptografada no Banco A e nunca vai ao frontend.
+      // Fetch client info
       const { data: clientRow } = await adminClient
         .from("clients")
-        .select("name, company, dashboard_slug, client_supabase_url, client_supabase_service_key")
+        .select("name, company, dashboard_slug")
         .eq("id", client_id)
         .single();
 
-      const bankBUrl        = (clientRow as Record<string, unknown> | null)?.client_supabase_url as string | null;
-      const bankBServiceKey = (clientRow as Record<string, unknown> | null)?.client_supabase_service_key as string | null;
-      const dashboardSlug   = (clientRow as Record<string, unknown> | null)?.dashboard_slug as string | null;
-      const clientName      = (clientRow as Record<string, unknown> | null)?.company as string
-                           ?? (clientRow as Record<string, unknown> | null)?.name as string
-                           ?? client_id;
+      const dashboardSlug = (clientRow as Record<string, unknown> | null)?.dashboard_slug as string | null;
+      const clientName =
+        (clientRow as Record<string, unknown> | null)?.company as string ??
+        (clientRow as Record<string, unknown> | null)?.name as string ??
+        client_id;
 
-      if (!bankBUrl || !bankBServiceKey) {
-        return respond({
-          error: `O cliente "${clientRow?.name ?? client_id}" não tem Banco B configurado. ` +
-                 "Preencha URL e Service Key do Supabase nas configurações do cliente no C8 Control.",
-        }, 400);
-      }
-
-      // ── Criar cliente do Banco B ──────────────────────────────────────────────
-      const bankBAdmin = createClient(bankBUrl, bankBServiceKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
-
-      // ── Contar usuários ativos no Banco B excluindo suporte ──────────────────
-      let activeCount = 0;
-      const { count: countWithFilter, error: countError } = await bankBAdmin
-        .from("crm_users")
+      // Count existing active dashboard users (excluding support)
+      const { count: activeCount, error: countErr } = await adminClient
+        .from("dashboard_users")
         .select("id", { count: "exact", head: true })
+        .eq("client_id", client_id)
         .eq("active", true)
-        .neq("is_support", true);
+        .eq("is_support", false);
 
-      if (countError) {
-        // Coluna is_support não existe (banco legado) — conta sem o filtro
-        const { count: countFallback, error: countFallbackError } = await bankBAdmin
-          .from("crm_users")
-          .select("id", { count: "exact", head: true })
-          .eq("active", true);
-        if (countFallbackError) {
-          console.error("[crm-manage-user] Erro ao contar usuários no Banco B:", countFallbackError);
-          return respond({ error: "Erro ao verificar limite de usuários" }, 500);
-        }
-        activeCount = countFallback ?? 0;
-      } else {
-        activeCount = countWithFilter ?? 0;
+      if (countErr) {
+        console.error("[crm-manage-user] Erro ao contar usuários:", countErr);
+        return respond({ error: "Erro ao verificar limite de usuários" }, 500);
       }
 
-      if (activeCount >= plan.max_users) {
+      if ((activeCount ?? 0) >= plan.max_users) {
         return respond({ error: "user_limit_reached", limit: plan.max_users }, 400);
       }
 
       const normalizedEmail = email.trim().toLowerCase();
 
-      // Verificar duplicata no Banco B (fonte de verdade)
-      const { data: existingBankB } = await bankBAdmin
-        .from("crm_users")
-        .select("id, active, email")
-        .eq("email", normalizedEmail)
+      // Check for duplicate in dashboard_users
+      const { data: existing } = await adminClient
+        .from("dashboard_users")
+        .select("id, active, auth_user_id")
+        .eq("client_id", client_id)
+        .ilike("real_email", normalizedEmail)
         .maybeSingle();
 
-      if (existingBankB?.active) {
+      if (existing?.active) {
         return respond({ error: "Usuário já cadastrado para este cliente" }, 400);
       }
 
-      // Verificar duplicata local (Banco A) para reativação
-      const { data: existing } = await adminClient
-        .from("crm_client_users")
-        .select("id, active")
-        .eq("client_id", client_id)
-        .ilike("email", normalizedEmail)
-        .maybeSingle();
-
-      // ── Criar usuário diretamente no Banco B do cliente ───────────────────────
-      // O trigger sync_auth_user_to_crm no Banco B popula crm_users automaticamente.
-
-      // Determina o role: primeiro usuário ativo no Banco B é "owner", demais "member"
-      const isPrimary = activeCount === 0;
-      const userRole  = isPrimary ? "owner" : "member";
-
+      const isPrimary = (activeCount ?? 0) === 0;
+      const userRole = isPrimary ? "owner" : "member";
       const tempPassword = generateTempPassword();
+      const userName = name ?? normalizedEmail.split("@")[0];
 
-      const { data: newUser, error: createError } = await bankBAdmin.auth.admin.createUser({
-        email:         normalizedEmail,
-        password:      tempPassword,
+      // Internal email format: email::slug@c8.internal
+      const internalEmail = `${normalizedEmail}::${dashboardSlug ?? client_id}@c8.internal`;
+
+      // Step 1: Create dashboard_users row via RPC (gets login_key built from real_email + dashboard_slug)
+      const { data: rpcResult, error: rpcErr } = await adminClient.rpc("create_dashboard_user", {
+        p_client_id: client_id,
+        p_real_email: normalizedEmail,
+        p_full_name: userName,
+        p_role: userRole,
+      });
+
+      const loginKey = rpcResult?.login_key ?? `${normalizedEmail}::${dashboardSlug ?? client_id}`;
+
+      if (rpcErr) {
+        console.warn("[crm-manage-user] create_dashboard_user RPC error:", rpcErr.message);
+      }
+
+      // Step 2: Create user in auth.users (Banco A) with internal email
+      const { data: newUser, error: createError } = await adminClient.auth.admin.createUser({
+        email: internalEmail,
+        password: tempPassword,
         email_confirm: true,
         user_metadata: {
-          full_name: name ?? normalizedEmail.split("@")[0],
+          full_name: userName,
           client_id,
           role: userRole,
-          force_password_change:    true,
+          force_password_change: true,
           temp_password_expires_at: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
         },
       });
 
       if (createError || !newUser?.user) {
-        console.error("[crm-manage-user] Erro ao criar usuário no Banco B:", createError);
+        console.error("[crm-manage-user] Erro ao criar usuário no Banco A:", createError);
         return respond({
-          error: createError?.message ?? "Erro ao criar usuário no banco do cliente",
+          error: createError?.message ?? "Erro ao criar usuário",
         }, 500);
       }
 
-      // ── Registrar vínculo local em crm_client_users (Banco A) ─────────────────
+      const authUserId = newUser.user.id;
+
+      // Step 3: Link auth_user_id in dashboard_users
+      await adminClient.rpc("update_dashboard_user_auth_id", {
+        p_login_key: loginKey,
+        p_auth_user_id: authUserId,
+      }).catch((e: unknown) => console.warn("[crm-manage-user] update_dashboard_user_auth_id error:", e));
+
+      // Set invite_pending = true
+      await adminClient
+        .from("dashboard_users")
+        .update({ invite_pending: true })
+        .eq("auth_user_id", authUserId);
+
+      // Also track in crm_client_users (local fallback)
       if (existing) {
         await adminClient
           .from("crm_client_users")
-          .update({ active: true, name: name ?? null, user_id: newUser.user.id, is_primary: isPrimary })
+          .update({ active: true, name: name ?? null, user_id: authUserId, is_primary: isPrimary })
           .eq("id", existing.id);
       } else {
-        const { error: insertError } = await adminClient
+        await adminClient
           .from("crm_client_users")
           .insert({
             organization_id,
             client_id,
-            user_id:    newUser.user.id,
-            email:      normalizedEmail,
-            name:       name ?? null,
+            user_id: authUserId,
+            email: normalizedEmail,
+            name: name ?? null,
             is_primary: isPrimary,
             is_support: false,
-          });
-
-        if (insertError) {
-          // Não bloqueia — usuário já criado no Banco B. Registro local pode ser recriado.
-          console.error("[crm-manage-user] crm_client_users insert:", insertError);
-        }
+          })
+          .catch((e: unknown) => console.warn("[crm-manage-user] crm_client_users insert:", e));
       }
 
-      // ── Enviar e-mail com senha temporária via Resend ─────────────────────────
-      const resendKey  = Deno.env.get("RESEND_API_KEY");
-      const fromEmail  = Deno.env.get("RESEND_FROM_EMAIL") ?? "suporte@agenciac8.com.br";
-      const c8Base     = (Deno.env.get("C8_CONTROL_URL") ?? Deno.env.get("APP_URL") ?? "https://app.c8control.com.br").replace(/\/$/, "");
-      const loginUrl   = dashboardSlug ? `${c8Base}/${dashboardSlug}` : c8Base;
-      const userName   = name ?? normalizedEmail.split("@")[0];
+      // Send email via Resend
+      const resendKey = Deno.env.get("RESEND_API_KEY");
+      const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") ?? "noreply@c8control.com.br";
+      const c8Base = (Deno.env.get("C8_CONTROL_URL") ?? Deno.env.get("APP_URL") ?? "https://app.c8control.com.br").replace(/\/$/, "");
+      const loginUrl = dashboardSlug ? `${c8Base}/${dashboardSlug}` : c8Base;
 
       let emailSent = false;
       let emailWarning: string | undefined;
 
       if (resendKey) {
-        // Tenta buscar template customizado do banco; fallback para HTML inline
         const { getEmailTemplate } = await import("../_shared/emailTemplate.ts");
         const tpl = await getEmailTemplate(adminClient, organization_id, "user_invite", {
-          client_name:   clientName,
-          user_name:     userName,
-          user_email:    normalizedEmail,
+          client_name: clientName,
+          user_name: userName,
+          user_email: normalizedEmail,
           temp_password: tempPassword,
           dashboard_url: loginUrl,
         });
@@ -260,7 +260,7 @@ serve(async (req) => {
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:20px;margin:20px 0">
               <p style="margin:6px 0"><strong>URL:</strong> <a href="${loginUrl}" style="color:#7c3aed">${loginUrl}</a></p>
               <p style="margin:6px 0"><strong>E-mail:</strong> ${normalizedEmail}</p>
-              <p style="margin:12px 0 6px 0"><strong>Senha temporária:</strong></p>
+              <p style="margin:12px 0 6px 0"><strong>Senha temporária (válida 72h):</strong></p>
               <div style="background:#ede9fe;border:1px solid #c4b5fd;border-radius:6px;padding:12px;text-align:center">
                 <span style="font-family:monospace;font-size:22px;font-weight:bold;color:#5b21b6;letter-spacing:2px">${tempPassword}</span>
               </div>
@@ -280,10 +280,10 @@ serve(async (req) => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from:    fromEmail,
-            to:      [normalizedEmail],
+            from: fromEmail,
+            to: [normalizedEmail],
             subject: emailSubject,
-            html:    emailHtml,
+            html: emailHtml,
           }),
         });
 
@@ -299,9 +299,9 @@ serve(async (req) => {
       }
 
       return respond({
-        success:       true,
+        success: true,
         temp_password: tempPassword,
-        email_sent:    emailSent,
+        email_sent: emailSent,
         ...(emailWarning ? { warning: emailWarning } : {}),
       });
     }
@@ -309,81 +309,70 @@ serve(async (req) => {
     // ─── action: remove ───────────────────────────────────────────────────────
     if (action === "remove") {
       const { client_id, email, c8_user_id } = body as {
-        action: string; client_id: string; email?: string; c8_user_id?: string;
+        action: string;
+        client_id: string;
+        email?: string;
+        c8_user_id?: string;
       };
 
       if (!client_id) return respond({ error: "client_id é obrigatório" }, 400);
       if (!email && !c8_user_id) return respond({ error: "email ou c8_user_id é obrigatório" }, 400);
 
-      // 1. Desativar localmente no Banco A (busca por email ou user_id)
-      const { data: userRecord } = await adminClient
+      // Find user in dashboard_users
+      let duQuery = adminClient
+        .from("dashboard_users")
+        .select("id, auth_user_id")
+        .eq("client_id", client_id);
+
+      if (c8_user_id) {
+        duQuery = duQuery.eq("auth_user_id", c8_user_id);
+      } else if (email) {
+        duQuery = duQuery.ilike("real_email", email);
+      }
+
+      const { data: dashUser } = await duQuery.maybeSingle();
+
+      if (dashUser) {
+        // Delete from dashboard_users
+        await adminClient
+          .from("dashboard_users")
+          .delete()
+          .eq("id", dashUser.id);
+
+        // Delete from auth.users (Banco A)
+        const targetAuthId = dashUser.auth_user_id ?? c8_user_id;
+        if (targetAuthId) {
+          const { error: deleteAuthErr } = await adminClient.auth.admin.deleteUser(targetAuthId);
+          if (deleteAuthErr) {
+            console.warn("[crm-manage-user] deleteUser error:", deleteAuthErr.message);
+          }
+        }
+      }
+
+      // Also clean up crm_client_users (local tracking)
+      const { data: localRecord } = await adminClient
         .from("crm_client_users")
         .select("id, user_id")
         .eq("client_id", client_id)
         .ilike("email", email ?? "")
         .maybeSingle();
 
-      // Fallback: busca por user_id se email não retornou
-      const { data: userRecordById } = !userRecord && c8_user_id ? await adminClient
-        .from("crm_client_users")
-        .select("id, user_id")
-        .eq("client_id", client_id)
-        .eq("user_id", c8_user_id)
-        .maybeSingle() : { data: null };
+      const { data: localById } = !localRecord && c8_user_id
+        ? await adminClient
+            .from("crm_client_users")
+            .select("id, user_id")
+            .eq("client_id", client_id)
+            .eq("user_id", c8_user_id)
+            .maybeSingle()
+        : { data: null };
 
-      const record = userRecord ?? userRecordById;
-
+      const record = localRecord ?? localById;
       if (record) {
         await adminClient
           .from("crm_client_users")
           .update({ active: false })
           .eq("id", record.id)
           .eq("client_id", client_id);
-      }
-
-      // 2. Desativar no Banco B (bloqueia o login sem deletar dados)
-      const { data: clientRow } = await adminClient
-        .from("clients")
-        .select("client_supabase_url, client_supabase_service_key")
-        .eq("id", client_id)
-        .maybeSingle();
-
-      const bankBUrl        = (clientRow as Record<string, unknown> | null)?.client_supabase_url as string | null;
-      const bankBServiceKey = (clientRow as Record<string, unknown> | null)?.client_supabase_service_key as string | null;
-
-      if (bankBUrl && bankBServiceKey) {
-        const bankBAdmin = createClient(bankBUrl, bankBServiceKey, {
-          auth: { autoRefreshToken: false, persistSession: false },
-        });
-
-        // Resolve user_id no Banco B: usa c8_user_id passado, depois tenta pelo user_id local, depois busca por email
-        let targetUserId = c8_user_id ?? record?.user_id ?? null;
-        if (!targetUserId && email) {
-          const { data: usersPage } = await bankBAdmin.auth.admin.listUsers({ perPage: 1000 });
-          const found = usersPage?.users?.find(
-            (u: { email?: string }) => u.email?.toLowerCase() === email.toLowerCase()
-          );
-          targetUserId = found?.id ?? null;
-        }
-
-        if (targetUserId) {
-          // 1. Deleta de auth.users do Banco B — remove o acesso/login
-          const { error: deleteAuthErr } = await bankBAdmin.auth.admin.deleteUser(targetUserId);
-          if (deleteAuthErr) {
-            console.warn("[crm-manage-user] deleteUser auth.users error:", deleteAuthErr.message);
-          }
-
-          // 2. Deleta de crm_users do Banco B — remove o perfil do dashboard
-          // (o trigger de delete do auth.users não apaga crm_users automaticamente)
-          // Dados das demais tabelas (crm_deals, crm_contacts, ai_reminders, etc.) são preservados.
-          const { error: deleteCrmErr } = await bankBAdmin
-            .from("crm_users")
-            .delete()
-            .eq("id", targetUserId);
-          if (deleteCrmErr) {
-            console.warn("[crm-manage-user] delete crm_users error:", deleteCrmErr.message);
-          }
-        }
       }
 
       return respond({ success: true });

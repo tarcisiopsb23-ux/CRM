@@ -607,7 +607,7 @@ export function useC8TenantActions(organizationId: string | undefined) {
               "Authorization": `Bearer ${session.access_token}`,
               "apikey": import.meta.env.VITE_SUPABASE_ANON_KEY,
             },
-            body: JSON.stringify({ email: plan.primary_user_email }),
+            body: JSON.stringify({ client_id: clientId, email: plan.primary_user_email }),
           });
           if (!res.ok) {
             const err = await res.json().catch(() => ({}));
@@ -634,7 +634,7 @@ export function useC8TenantActions(organizationId: string | undefined) {
               "Authorization": `Bearer ${session.access_token}`,
               "apikey": import.meta.env.VITE_SUPABASE_ANON_KEY,
             },
-            body: JSON.stringify({ email: supportRecord.support_email }),
+            body: JSON.stringify({ client_id: clientId, email: supportRecord.support_email }),
           });
           if (!res.ok) {
             const err = await res.json().catch(() => ({}));
