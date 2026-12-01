@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, KeyRound, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -13,6 +13,7 @@ import {
   DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import { useCrmClientUsers } from "@/hooks/useCrmClientUsers";
+import { supabase } from "@/lib/supabase";
 
 interface CrmUsersListProps {
   clientId: string;
@@ -31,7 +32,52 @@ export function CrmUsersList({ clientId, organizationId, maxUsers }: CrmUsersLis
   const [removeTarget, setRemoveTarget] = useState<{ email?: string; userId?: string; name: string | null } | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
 
+  // Per-user action loading state: { [userId]: "reset" | "invite" | null }
+  const [userActionLoading, setUserActionLoading] = useState<Record<string, string>>({});
+
   const limitReached = activeCount >= maxUsers;
+
+  const handleResetPassword = async (authUserId: string, name: string | null) => {
+    setUserActionLoading(s => ({ ...s, [authUserId]: "reset" }));
+    try {
+      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", {
+        body: { user_id: authUserId },
+      });
+      if (error) throw new Error(error.message);
+      if (result?.error) throw new Error(result.error);
+      if (result?.warning) toast.warning(result.warning);
+      if (result?.temp_password) {
+        toast.success(`Senha temporária para ${name ?? authUserId}: ${result.temp_password}`, { duration: 15000 });
+      } else {
+        toast.success(`Nova senha temporária enviada para ${name ?? "usuário"}.`);
+      }
+    } catch (e: any) {
+      toast.error(e.message ?? "Erro ao resetar senha.");
+    } finally {
+      setUserActionLoading(s => ({ ...s, [authUserId]: "" }));
+    }
+  };
+
+  const handleResendInvite = async (authUserId: string, name: string | null) => {
+    setUserActionLoading(s => ({ ...s, [authUserId]: "invite" }));
+    try {
+      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", {
+        body: { user_id: authUserId, resend_invite: true },
+      });
+      if (error) throw new Error(error.message);
+      if (result?.error) throw new Error(result.error);
+      if (result?.warning) toast.warning(result.warning);
+      if (result?.temp_password) {
+        toast.success(`Convite reenviado para ${name ?? "usuário"}. Senha: ${result.temp_password}`, { duration: 15000 });
+      } else {
+        toast.success(`Convite reenviado para ${name ?? "usuário"} (válido 72h).`);
+      }
+    } catch (e: any) {
+      toast.error(e.message ?? "Erro ao reenviar convite.");
+    } finally {
+      setUserActionLoading(s => ({ ...s, [authUserId]: "" }));
+    }
+  };
 
   const handleInvite = async () => {
     if (!inviteEmail.trim()) { toast.error("Informe o e-mail."); return; }
@@ -123,16 +169,52 @@ export function CrmUsersList({ clientId, organizationId, maxUsers }: CrmUsersLis
                         : "—"}
                     </TableCell>
                     <TableCell className="text-right">
-                      {user.email && !user.is_support && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-red-600 border-red-200 hover:bg-red-50"
-                          onClick={() => setRemoveTarget({ email: user.email, userId: user.user_id, name: user.name })}
-                        >
-                          Remover
-                        </Button>
-                      )}
+                      <div className="flex items-center justify-end gap-1">
+                        {/* Reset Senha — disponível para qualquer usuário com auth_user_id */}
+                        {(user.auth_user_id ?? user.user_id) && !user.is_support && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-violet-700 border-violet-200 hover:bg-violet-50 h-7 text-xs px-2"
+                            disabled={userActionLoading[user.auth_user_id ?? user.user_id ?? ""] === "reset"}
+                            onClick={() => handleResetPassword(user.auth_user_id ?? user.user_id!, user.name)}
+                            title="Gerar nova senha temporária para este usuário"
+                          >
+                            {userActionLoading[user.auth_user_id ?? user.user_id ?? ""] === "reset"
+                              ? <Loader2 className="h-3 w-3 animate-spin" />
+                              : <KeyRound className="h-3 w-3 mr-1" />
+                            }
+                            Reset Senha
+                          </Button>
+                        )}
+                        {/* Reenviar Convite — apenas quando invite_pending ou nunca logou */}
+                        {(user.auth_user_id ?? user.user_id) && !user.is_support && (user.invite_pending === true || user.last_access_at === null) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-violet-700 border-violet-200 hover:bg-violet-50 h-7 text-xs px-2"
+                            disabled={userActionLoading[user.auth_user_id ?? user.user_id ?? ""] === "invite"}
+                            onClick={() => handleResendInvite(user.auth_user_id ?? user.user_id!, user.name)}
+                            title="Reenviar convite com nova senha temporária (72h)"
+                          >
+                            {userActionLoading[user.auth_user_id ?? user.user_id ?? ""] === "invite"
+                              ? <Loader2 className="h-3 w-3 animate-spin" />
+                              : <Mail className="h-3 w-3 mr-1" />
+                            }
+                            Reenviar
+                          </Button>
+                        )}
+                        {user.email && !user.is_support && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-red-600 border-red-200 hover:bg-red-50 h-7 text-xs px-2"
+                            onClick={() => setRemoveTarget({ email: user.email, userId: user.user_id, name: user.name })}
+                          >
+                            Remover
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

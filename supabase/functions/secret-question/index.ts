@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
 
   // ── verify-answer: verifica resposta e gera link de reset ─────────────────
   if (action === "verify-answer") {
-    const { email, answer } = body;
+    const { email, answer, slug } = body;
     if (!email?.trim() || !answer?.trim()) {
       return jsonResponse({ error: "email e answer são obrigatórios" }, 400);
     }
@@ -95,24 +95,28 @@ Deno.serve(async (req) => {
     const { data: users } = await supabase.auth.admin.listUsers();
     const user = users?.users?.find(u => u.email?.toLowerCase() === email.trim().toLowerCase());
 
-    if (!user) return jsonResponse({ correct: false }, 200);
+    if (!user) return jsonResponse({ error: "Resposta incorreta." }, 401);
 
     const storedHash = user.user_metadata?.secret_answer_hash ?? null;
-    if (!storedHash) return jsonResponse({ correct: false }, 200);
+    if (!storedHash) return jsonResponse({ error: "Resposta incorreta." }, 401);
 
     // Hash calculado no frontend (Web Crypto) e também aqui para verificação
     const inputHash = await sha256hex(normalizeAnswer(answer));
 
     if (inputHash !== storedHash) {
-      return jsonResponse({ correct: false }, 200);
+      return jsonResponse({ error: "Resposta incorreta." }, 401);
     }
 
-    // Resposta correta — gerar link de reset de senha
-    const appUrl = Deno.env.get("APP_URL") ?? "";
+    // Resposta correta — gerar link de reset de senha com redirect para o C8 Control
+    const appUrl = (Deno.env.get("APP_URL") ?? "").replace(/\/$/, "");
+    const redirectTo = slug?.trim()
+      ? `${appUrl}/public/dashboard/${slug.trim()}/redefine-senha`
+      : `${appUrl}/public/dashboard/redefine-senha`;
+
     const { data: linkData, error: linkErr } = await supabase.auth.admin.generateLink({
       type: "recovery",
       email: user.email!,
-      options: { redirectTo: `${appUrl}/login?reset=1` },
+      options: { redirectTo },
     });
 
     if (linkErr || !linkData?.properties?.action_link) {
@@ -121,7 +125,7 @@ Deno.serve(async (req) => {
     }
 
     return jsonResponse({
-      correct: true,
+      success: true,
       action_link: linkData.properties.action_link,
     });
   }

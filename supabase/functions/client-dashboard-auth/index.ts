@@ -130,7 +130,7 @@ async function handleRequest(req: Request): Promise<Response> {
   // Formatos de email interno a tentar (em ordem):
   //   1. email::slug@c8.internal  — usuários criados pela migration SQL original
   //   2. emaillocal_slug@c8.internal — usuários criados via admin API (sem :: no email)
-  const trySignIn = async (): Promise<{ ok: boolean; session?: Record<string,string>; userId?: string }> => {
+  const trySignIn = async (): Promise<{ ok: boolean; session?: Record<string,string>; userId?: string; userMetadata?: Record<string, unknown> }> => {
     const formats = [
       `${loginKey}@c8.internal`,
       `${emailLocal}_${slugNorm}@c8.internal`,
@@ -155,7 +155,7 @@ async function handleRequest(req: Request): Promise<Response> {
           return { ok: false };
         }
         if (!r.ok) { console.log("[auth] signIn", r.status, "on fmt", fmt.slice(-30)); return { ok: false }; }
-        const d = await r.json() as Record<string, unknown>;
+        const d = await r.json() as Record<string, any>;
         console.log("[auth] signIn OK fmt:", fmt.includes("::") ? "::" : "_");
         return {
           ok: true,
@@ -166,6 +166,7 @@ async function handleRequest(req: Request): Promise<Response> {
             token_type:    d.token_type    as string,
           },
           userId: (d.user as Record<string,string>)?.id,
+          userMetadata: ((d.user as Record<string, any>)?.user_metadata ?? {}) as Record<string, unknown>,
         };
       } catch (e: unknown) {
         clearTimeout(timer);
@@ -197,6 +198,15 @@ async function handleRequest(req: Request): Promise<Response> {
     return json({ error: "E-mail ou senha inválidos" }, 401);
   }
 
+  // Verificar se senha temporária expirou
+  const userMeta = signInRes.userMetadata ?? {};
+  const tempExpiresAt = userMeta.temp_password_expires_at as string | null | undefined;
+  if (tempExpiresAt && new Date(tempExpiresAt) < new Date()) {
+    return json({ error: "Senha temporária expirada. Solicite um novo convite." }, 401);
+  }
+
+  const forcePasswordChange = !!(userMeta.force_password_change);
+
   // Fire-and-forget: last_seen + rate limit clear
   admin.rpc("update_dashboard_user_last_seen", { p_auth_user_id: signInRes.userId }).then(() => {});
   admin.from("dashboard_login_attempts").delete().eq("rate_key", rateKey).then(() => {});
@@ -213,6 +223,7 @@ async function handleRequest(req: Request): Promise<Response> {
 
   return json({
     session: signInRes.session,
+    force_password_change: forcePasswordChange,
     user: {
       id:        signInRes.userId ?? "",
       email:     emailNorm,

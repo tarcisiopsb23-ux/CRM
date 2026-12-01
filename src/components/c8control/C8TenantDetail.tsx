@@ -186,23 +186,21 @@ export function C8TenantDetail({
   const [isResendingInvite, setIsResendingInvite] = useState(false);
   const [resetLink, setResetLink] = useState<string | null>(null);
 
-  // Primary user invite_pending status (fetched from dashboard_users)
+  // Primary user invite_pending status (fetched via c8-data-proxy to bypass RLS)
   const [primaryUserInvitePending, setPrimaryUserInvitePending] = useState<boolean | null>(null);
+  const [primaryAuthUserId, setPrimaryAuthUserId] = useState<string | null>(null);
   useEffect(() => {
     if (!tenant.client_id) return;
-    supabase
-      .from("dashboard_users")
-      .select("invite_pending, last_seen_at")
-      .eq("client_id", tenant.client_id)
-      .eq("is_support", false)
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) {
-          setPrimaryUserInvitePending(data.invite_pending || data.last_seen_at === null);
-        }
-      });
+    supabase.functions.invoke("c8-data-proxy", {
+      body: { action: "users", tenant_id: tenant.client_id },
+    }).then(({ data }) => {
+      const users: Array<{ invite_pending: boolean; last_seen_at: string | null; auth_user_id?: string; user_id?: string }> = data?.users ?? [];
+      const primary = users[0] ?? null;
+      if (primary) {
+        setPrimaryUserInvitePending(primary.invite_pending === true || primary.last_seen_at === null);
+        setPrimaryAuthUserId((primary.auth_user_id ?? primary.user_id) ?? null);
+      }
+    });
   }, [tenant.client_id]);
 
   // Inline edit state
@@ -626,16 +624,17 @@ export function C8TenantDetail({
   };
 
   const handleResendInvite = async () => {
-    if (!tenant.primary_user_email) {
+    if (!tenant.primary_user_email && !primaryAuthUserId) {
       toast.error("Nenhum e-mail de usuário principal cadastrado.");
       return;
     }
     setIsResendingInvite(true);
     setResetLink(null);
     try {
-      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", {
-        body: { tenant_id: tenant.client_id, resend_invite: true },
-      });
+      const body = primaryAuthUserId
+        ? { user_id: primaryAuthUserId, resend_invite: true }
+        : { tenant_id: tenant.client_id, resend_invite: true };
+      const { data: result, error } = await supabase.functions.invoke("c8-reset-password", { body });
       if (error) throw new Error(error.message);
       if (result?.warning) toast.warning(result.warning);
       if (result?.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
@@ -842,7 +841,7 @@ export function C8TenantDetail({
                       Reset Senha
                     </Button>
                   )}
-                  {canEdit && tenant.primary_user_email && primaryUserInvitePending === true && (
+                  {canEdit && primaryUserInvitePending === true && (
                     <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-violet-400 text-violet-700 hover:bg-violet-50" onClick={handleResendInvite} disabled={isResendingInvite} title="Reenviar convite com nova senha temporária (válida 72h)">
                       {isResendingInvite ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Mail className="h-3 w-3 mr-1" />}
                       Reenviar Convite

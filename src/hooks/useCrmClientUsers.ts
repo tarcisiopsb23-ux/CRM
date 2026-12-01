@@ -10,10 +10,12 @@ export interface CrmClientUser {
   active: boolean;
   is_support?: boolean;
   last_access_at: string | null;
+  invite_pending?: boolean;
   created_at: string;
   organization_id?: string;
   client_id?: string;
   user_id?: string;
+  auth_user_id?: string;
 }
 
 export function useCrmClientUsers(clientId: string | undefined, organizationId?: string) {

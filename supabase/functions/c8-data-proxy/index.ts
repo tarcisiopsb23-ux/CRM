@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: users, error: usersErr } = await adminClient
         .from("dashboard_users")
-        .select("id, auth_user_id, real_email, name, role, active, is_support, last_seen_at, invite_pending, created_at")
+        .select("id, auth_user_id, real_email, full_name, role, active, is_support, last_seen_at, invite_pending, created_at")
         .eq("client_id", tenantId)
         .eq("active", true)
         .neq("is_support", true)
@@ -92,8 +92,9 @@ Deno.serve(async (req: Request) => {
       const mapped = (users ?? []).map((u: Record<string, unknown>) => ({
         id: u.id,
         user_id: u.auth_user_id ?? u.id,
+        auth_user_id: u.auth_user_id ?? null,
         email: u.real_email,
-        name: u.name ?? null,
+        name: u.full_name ?? null,
         role: u.role,
         active: u.active,
         is_support: u.is_support ?? false,

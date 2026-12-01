@@ -71,65 +71,87 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json() as {
       tenant_id?: string;
+      user_id?: string;
       email?: string;
       resend_invite?: boolean;
     };
 
-    const { tenant_id, resend_invite } = body;
-    if (!tenant_id) return json({ error: "tenant_id é obrigatório" }, 400);
+    const { tenant_id, user_id, resend_invite } = body;
+    if (!tenant_id && !user_id) return json({ error: "tenant_id ou user_id é obrigatório" }, 400);
+
+    // ── Busca o usuário alvo ──────────────────────────────────────────────────
+    let dashboardUser: { id: string; auth_user_id: string; real_email: string | null; login_key: string | null; client_id: string } | null = null;
+
+    if (user_id) {
+      // Busca por auth_user_id individual
+      const { data, error: duErr } = await adminClient
+        .from("dashboard_users")
+        .select("id, auth_user_id, real_email, login_key, client_id")
+        .eq("auth_user_id", user_id)
+        .maybeSingle();
+      if (duErr || !data?.auth_user_id) {
+        return json({ error: "Usuário não encontrado em dashboard_users." }, 404);
+      }
+      dashboardUser = data;
+    } else {
+      // Busca o usuário principal do tenant (compatibilidade retroativa)
+      const { data, error: duErr } = await adminClient
+        .from("dashboard_users")
+        .select("id, auth_user_id, real_email, login_key, client_id")
+        .eq("client_id", tenant_id!)
+        .eq("is_support", false)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (duErr || !data?.auth_user_id) {
+        return json({ error: "Usuário principal não encontrado em dashboard_users. Provisione o tenant primeiro." }, 404);
+      }
+      dashboardUser = data;
+    }
+
+    const resolvedTenantId = tenant_id ?? dashboardUser.client_id;
 
     // Fetch client info
     const { data: clientRow, error: clientErr } = await adminClient
       .from("clients")
       .select("name, company, dashboard_slug")
-      .eq("id", tenant_id)
+      .eq("id", resolvedTenantId)
       .maybeSingle();
 
     if (clientErr || !clientRow) return json({ error: "Cliente não encontrado" }, 404);
 
-    const displayName = clientRow.company ?? clientRow.name ?? tenant_id;
+    const displayName = clientRow.company ?? clientRow.name ?? resolvedTenantId;
     const slug = clientRow.dashboard_slug as string | null;
     const c8Base = (Deno.env.get("C8_CONTROL_URL") ?? Deno.env.get("APP_URL") ?? "https://app.c8control.com.br").replace(/\/$/, "");
     const loginUrl = slug ? `${c8Base}/${slug}` : c8Base;
 
-    // Find the primary dashboard user for this tenant
-    const { data: dashboardUser, error: duErr } = await adminClient
-      .from("dashboard_users")
-      .select("id, auth_user_id, real_email, login_key")
-      .eq("client_id", tenant_id)
-      .eq("is_support", false)
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-
-    if (duErr || !dashboardUser?.auth_user_id) {
-      return json({ error: "Usuário principal não encontrado em dashboard_users. Provisione o tenant primeiro." }, 404);
-    }
-
     const tempPassword = generateTempPassword();
     const userEmail = dashboardUser.real_email ?? body.email ?? dashboardUser.login_key?.split("::")?.[0] ?? "";
 
-    // Update password via auth.admin
+    // Update password via auth.admin — also set temp_password_expires_at
+    const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
     const { error: updateErr } = await adminClient.auth.admin.updateUserById(dashboardUser.auth_user_id, {
       password: tempPassword,
       user_metadata: {
         force_password_change: true,
-        temp_password_expires_at: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+        temp_password_expires_at: expiresAt,
       },
     });
     if (updateErr) return json({ error: `Erro ao atualizar senha: ${updateErr.message}` }, 500);
 
-    // Set invite_pending = true
+    // Set invite_pending = true and temp_password_expires_at in dashboard_users
     await adminClient
       .from("dashboard_users")
-      .update({ invite_pending: true })
+      .update({ invite_pending: true, temp_password_expires_at: expiresAt })
       .eq("id", dashboardUser.id);
 
-    // Update provisioning_status in crm_client_plans
-    await adminClient
-      .from("crm_client_plans")
-      .update({ provisioning_status: "sent" })
-      .eq("client_id", tenant_id);
+    // Update provisioning_status in crm_client_plans (only when acting on tenant level)
+    if (!user_id) {
+      await adminClient
+        .from("crm_client_plans")
+        .update({ provisioning_status: "sent" })
+        .eq("client_id", resolvedTenantId);
+    }
 
     // Send email via Resend
     const resendKey = Deno.env.get("RESEND_API_KEY");

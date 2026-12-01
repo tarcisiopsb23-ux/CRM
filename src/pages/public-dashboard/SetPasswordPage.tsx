@@ -5,6 +5,9 @@
  * O usuário DEVE definir uma senha permanente antes de acessar o dashboard.
  * Não pode ser ignorada — PublicDashboardLayout bloqueia o acesso enquanto
  * force_password_change estiver ativo na sessão.
+ *
+ * Usa o Banco A diretamente (a sessão já pertence ao Banco A).
+ * Não depende mais de createClientSupabase / get_client_by_slug (Banco B legado).
  */
 
 import { useState, useEffect } from "react";
@@ -13,16 +16,40 @@ import { KeyRound, Eye, EyeOff, CheckCircle2, XCircle, Loader2, ShieldCheck } fr
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createClientSupabase } from "@/lib/createClientSupabase";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { supabase } from "@/lib/supabase";
 
 // Regras de validação da senha
 const RULES = [
-  { id: "len",   label: "Mínimo 8 caracteres",          test: (p: string) => p.length >= 8 },
+  { id: "len",   label: "Mínimo 8 caracteres",           test: (p: string) => p.length >= 8 },
   { id: "upper", label: "Pelo menos uma letra maiúscula", test: (p: string) => /[A-Z]/.test(p) },
   { id: "lower", label: "Pelo menos uma letra minúscula", test: (p: string) => /[a-z]/.test(p) },
   { id: "num",   label: "Pelo menos um número",          test: (p: string) => /\d/.test(p) },
 ];
+
+const SECURITY_QUESTIONS = [
+  "Nome do seu primeiro animal de estimação?",
+  "Cidade onde você nasceu?",
+  "Nome da sua mãe?",
+  "Nome da escola primária?",
+  "Qual era o modelo do seu primeiro carro?",
+];
+
+async function sha256hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text)
+  );
+  return Array.from(new Uint8Array(buf))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 export function SetPasswordPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -35,6 +62,10 @@ export function SetPasswordPage() {
   const [loading,   setLoading]   = useState(false);
   const [error,     setError]     = useState<string | null>(null);
   const [success,   setSuccess]   = useState(false);
+
+  // Pergunta de segurança
+  const [secQuestion, setSecQuestion] = useState("");
+  const [secAnswer,   setSecAnswer]   = useState("");
 
   // Força tema dark
   useEffect(() => {
@@ -61,10 +92,11 @@ export function SetPasswordPage() {
     }
   }, [slug, navigate]);
 
-  const rules       = RULES.map(r => ({ ...r, ok: r.test(password) }));
-  const allRulesOk  = rules.every(r => r.ok);
+  const rules          = RULES.map(r => ({ ...r, ok: r.test(password) }));
+  const allRulesOk     = rules.every(r => r.ok);
   const passwordsMatch = password === confirm && confirm.length > 0;
-  const canSubmit   = allRulesOk && passwordsMatch && !loading;
+  const securityOk     = secQuestion.length > 0 && secAnswer.trim().length > 0;
+  const canSubmit      = allRulesOk && passwordsMatch && securityOk && !loading;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,25 +110,24 @@ export function SetPasswordPage() {
       const parsed = raw ? JSON.parse(raw) : null;
       if (!parsed?.session?.access_token) throw new Error("Sessão não encontrada.");
 
-      // Busca credenciais do Banco B
-      const { data: clients } = await supabase.rpc("get_client_by_slug", { p_slug: slug });
-      const client = clients?.[0];
-      if (!client?.client_supabase_url || !client?.client_supabase_anon_key) {
-        throw new Error("Configurações do dashboard não encontradas.");
-      }
-
-      const bankB = createClientSupabase(client.client_supabase_url, client.client_supabase_anon_key);
-
-      // Restaura sessão no cliente do Banco B
-      await bankB.auth.setSession({
+      // Restaura sessão no cliente do Banco A
+      await supabase.auth.setSession({
         access_token:  parsed.session.access_token,
-        refresh_token: parsed.session.refresh_token,
+        refresh_token: parsed.session.refresh_token ?? "",
       });
 
-      // Atualiza senha e remove force_password_change
-      const { error: updateErr } = await bankB.auth.updateUser({
+      // Calcula hash da resposta de segurança
+      const normalizedAnswer = secAnswer.trim().toLowerCase();
+      const answerHash = await sha256hex(normalizedAnswer);
+
+      // Atualiza senha e remove force_password_change, salva pergunta de segurança
+      const { error: updateErr } = await supabase.auth.updateUser({
         password,
-        data: { force_password_change: false },
+        data: {
+          force_password_change: false,
+          secret_question:     secQuestion,
+          secret_answer_hash:  answerHash,
+        },
       });
 
       if (updateErr) throw new Error(updateErr.message);
@@ -223,6 +254,44 @@ export function SetPasswordPage() {
               ))}
             </div>
           )}
+
+          {/* Pergunta de segurança */}
+          <div className="space-y-3 pt-2 border-t border-slate-700">
+            <p className="text-slate-300 text-sm font-medium">Pergunta de segurança</p>
+            <p className="text-slate-500 text-xs">
+              Será usada para recuperar seu acesso caso esqueça a senha.
+            </p>
+            <div className="space-y-1.5">
+              <Label htmlFor="sec-question" className="text-slate-400 text-xs">Pergunta</Label>
+              <Select value={secQuestion} onValueChange={setSecQuestion}>
+                <SelectTrigger
+                  id="sec-question"
+                  className="bg-[#1E293B] border-slate-700 text-white h-10"
+                >
+                  <SelectValue placeholder="Selecione uma pergunta..." />
+                </SelectTrigger>
+                <SelectContent className="bg-[#1E293B] border-slate-700">
+                  {SECURITY_QUESTIONS.map(q => (
+                    <SelectItem key={q} value={q} className="text-white hover:bg-slate-700">
+                      {q}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sec-answer" className="text-slate-400 text-xs">Resposta *</Label>
+              <Input
+                id="sec-answer"
+                type="text"
+                value={secAnswer}
+                onChange={e => setSecAnswer(e.target.value)}
+                placeholder="Digite sua resposta"
+                className="bg-[#1E293B] border-slate-700 text-white placeholder:text-slate-500"
+                autoComplete="off"
+              />
+            </div>
+          </div>
 
           {error && (
             <div className="bg-red-900/20 border border-red-800 rounded-lg px-3 py-2">

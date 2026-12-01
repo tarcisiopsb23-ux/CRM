@@ -50,7 +50,7 @@ function resetRateLimit(slug: string): void {
 
 // ─── Componente ───────────────────────────────────────────────────────────────
 
-type View = "login" | "recovery" | "recovery_sent";
+type View = "login" | "recovery" | "recovery_question" | "recovery_sent";
 
 export function PublicDashboardLoginPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -61,6 +61,11 @@ export function PublicDashboardLoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Pergunta de segurança no fluxo de recovery
+  const [secQuestion, setSecQuestion] = useState<string | null>(null);
+  const [secAnswer, setSecAnswer] = useState("");
+  const [verifyingAnswer, setVerifyingAnswer] = useState(false);
 
   // Força tema dark
   useEffect(() => {
@@ -199,35 +204,90 @@ export function PublicDashboardLoginPage() {
     }
   };
 
+  const callSecretQuestion = async (action: string, payload: Record<string, string>) => {
+    const fnUrl  = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/secret-question`;
+    const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
+    const res = await fetch(fnUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+      body: JSON.stringify({ action, ...payload }),
+    });
+    return { res, data: await res.json().catch(() => ({})) };
+  };
+
+  const sendRecoveryEmail = async () => {
+    const fnUrl  = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
+    const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
+    const res = await fetch(fnUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), ...(slug ? { slug } : {}) }),
+    });
+    if (res.status === 400) {
+      const data = await res.json().catch(() => ({}));
+      setError((data as any).error ?? "E-mail inválido.");
+      return false;
+    }
+    return true; // 200 ou erro genérico — não revela enumeração
+  };
+
   const handleRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!email.trim()) { setError("Informe o e-mail."); return; }
     setLoading(true);
     try {
-      const fnUrl  = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
-      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
-      const res = await fetch(fnUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${anonKey}` },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), ...(slug ? { slug } : {}) }),
+      // 1. Busca a pergunta secreta do usuário (se houver)
+      const { data: sqData } = await callSecretQuestion("get-question", {
+        email: email.trim().toLowerCase(),
+        ...(slug ? { slug } : {}),
       });
-      if (res.status === 400) {
-        const data = await res.json().catch(() => ({}));
-        setError((data as any).error ?? "E-mail inválido.");
+
+      if (sqData?.has_question && sqData?.question) {
+        // Tem pergunta cadastrada — exigir resposta antes de enviar e-mail
+        setSecQuestion(sqData.question as string);
+        setView("recovery_question");
         return;
       }
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        if ((data as any).warning) setError((data as any).warning);
-        setView("recovery_sent");
-      } else {
-        setView("recovery_sent"); // Always show success to avoid enumeration
-      }
+
+      // Sem pergunta cadastrada — dispara e-mail de recovery direto
+      const ok = await sendRecoveryEmail();
+      if (ok) setView("recovery_sent");
     } catch {
       setView("recovery_sent");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerifyAnswer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!secAnswer.trim()) { setError("Informe a resposta da pergunta de segurança."); return; }
+    setVerifyingAnswer(true);
+    try {
+      const { res, data } = await callSecretQuestion("verify-answer", {
+        email: email.trim().toLowerCase(),
+        answer: secAnswer.trim(),
+        ...(slug ? { slug } : {}),
+      });
+
+      if (res.status === 401) {
+        setError((data as any).error ?? "Resposta incorreta.");
+        return;
+      }
+      if (!res.ok) {
+        setError("Erro ao verificar resposta. Tente novamente.");
+        return;
+      }
+
+      // Resposta correta — dispara o e-mail de recovery
+      const ok = await sendRecoveryEmail();
+      if (ok) setView("recovery_sent");
+    } catch {
+      setError("Erro ao conectar. Tente novamente.");
+    } finally {
+      setVerifyingAnswer(false);
     }
   };
 
@@ -365,8 +425,67 @@ export function PublicDashboardLoginPage() {
                     disabled={loading}
                   >
                     {loading
-                      ? <><Loader2 className="h-5 w-5 animate-spin mr-2" />Enviando...</>
-                      : "Enviar link de recuperação"
+                      ? <><Loader2 className="h-5 w-5 animate-spin mr-2" />Verificando...</>
+                      : "Continuar"
+                    }
+                  </Button>
+                </form>
+              </CardContent>
+            </>
+          )}
+
+          {/* ── Pergunta de segurança (recovery) ── */}
+          {view === "recovery_question" && (
+            <>
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Button
+                    variant="ghost" size="icon"
+                    className="h-8 w-8 text-slate-400"
+                    onClick={() => { setError(null); setSecAnswer(""); setView("recovery"); }}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </Button>
+                  Verificar Identidade
+                </CardTitle>
+                <CardDescription className="text-slate-400 text-xs">
+                  Responda a pergunta de segurança para continuar.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleVerifyAnswer} className="space-y-4">
+                  {error && (
+                    <div className="flex items-center gap-2 rounded-md bg-red-500/10 border border-red-500/20 px-3 py-2 text-sm text-red-400">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      {error}
+                    </div>
+                  )}
+                  {secQuestion && (
+                    <div className="rounded-md bg-slate-900/50 border border-slate-700 px-3 py-2">
+                      <p className="text-slate-400 text-xs mb-1">Pergunta:</p>
+                      <p className="text-white text-sm font-medium">{secQuestion}</p>
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">Sua resposta</Label>
+                    <Input
+                      type="text"
+                      placeholder="Digite sua resposta"
+                      className="bg-slate-900/50 border-slate-700 text-white h-12"
+                      value={secAnswer}
+                      onChange={e => setSecAnswer(e.target.value)}
+                      autoComplete="off"
+                      required
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full bg-[#2D8CC7] hover:bg-[#2D8CC7]/90 h-12 font-bold"
+                    disabled={verifyingAnswer}
+                  >
+                    {verifyingAnswer
+                      ? <><Loader2 className="h-5 w-5 animate-spin mr-2" />Verificando...</>
+                      : "Verificar e enviar link"
                     }
                   </Button>
                 </form>
