@@ -194,8 +194,14 @@ async function handleRequest(req: Request): Promise<Response> {
   const duRow  = (duRows[0] ?? null) as Record<string, unknown> | null;
 
   if (!duRow?.auth_user_id) {
-    await recordFailure();
-    return json({ error: "E-mail ou senha inválidos" }, 401);
+    // Usuário do backfill 178: auth_user_id ainda não vinculado.
+    // Permitir login e vincular auth_user_id agora via RPC (migration 179).
+    // Se duRow não existe de forma alguma, bloquear.
+    if (!duRow) {
+      await recordFailure();
+      return json({ error: "E-mail ou senha inválidos" }, 401);
+    }
+    // Caso contrário: continua — a RPC irá vincular auth_user_id no fire-and-forget abaixo.
   }
 
   // Verificar se senha temporária expirou
@@ -207,8 +213,12 @@ async function handleRequest(req: Request): Promise<Response> {
 
   const forcePasswordChange = !!(userMeta.force_password_change);
 
-  // Fire-and-forget: last_seen + rate limit clear
-  admin.rpc("update_dashboard_user_last_seen", { p_auth_user_id: signInRes.userId }).then(() => {});
+  // Fire-and-forget: last_seen + vincula auth_user_id se ainda NULL (backfill 178) + limpa rate limit
+  const realEmail = (duRow?.real_email as string | null) ?? null;
+  admin.rpc("update_dashboard_user_last_seen", {
+    p_auth_user_id: signInRes.userId,
+    p_real_email: realEmail,
+  }).then(() => {});
   admin.from("dashboard_login_attempts").delete().eq("rate_key", rateKey).then(() => {});
 
   // Garante organization_id — usa du.organization_id, com fallback em clients.organization_id
