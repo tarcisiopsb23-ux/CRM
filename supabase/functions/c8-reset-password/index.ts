@@ -16,6 +16,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getEmailTemplate } from "../_shared/emailTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -203,7 +204,6 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const { getEmailTemplate } = await import("../_shared/emailTemplate.ts");
     const orgId = profile?.organization_id;
     const tplSlug = resend_invite ? "tenant_welcome" : "password_reset";
     const tpl = orgId
@@ -261,7 +261,9 @@ Deno.serve(async (req: Request) => {
     });
 
   } catch (err) {
-    console.error("[c8-reset-password]", err);
-    return json({ error: `Erro interno: ${String(err)}` }, 500);
+    const msg = err instanceof Error ? err.message : String(err);
+    const stack = err instanceof Error ? err.stack : undefined;
+    console.error("[c8-reset-password] ERRO:", msg, stack);
+    return json({ error: `Erro interno: ${msg}` }, 500);
   }
 });
