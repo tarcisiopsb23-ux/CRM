@@ -177,10 +177,10 @@ Deno.serve(async (req: Request) => {
     });
     if (updateErr) return json({ error: `Erro ao atualizar senha: ${updateErr.message}` }, 500);
 
-    // Set invite_pending = true and temp_password_expires_at in dashboard_users
+    // Set invite_pending = true in dashboard_users
     await adminClient
       .from("dashboard_users")
-      .update({ invite_pending: true, temp_password_expires_at: expiresAt })
+      .update({ invite_pending: true })
       .eq("id", dashboardUser!.id);
 
     // Update provisioning_status in crm_client_plans (only when acting on tenant level)
