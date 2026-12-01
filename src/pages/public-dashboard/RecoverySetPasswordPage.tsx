@@ -173,8 +173,8 @@ export function RecoverySetPasswordPage() {
     setLoading(true);
 
     try {
-      // Calcula hash da resposta de segurança
-      const normalizedAnswer = secAnswer.trim().toLowerCase();
+      // Calcula hash da resposta de segurança (NFD para remover acentos — deve coincidir com secret-question/verify-answer)
+      const normalizedAnswer = secAnswer.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       const answerHash = await sha256hex(normalizedAnswer);
 
       const { error: updateErr } = await supabase.auth.updateUser({
