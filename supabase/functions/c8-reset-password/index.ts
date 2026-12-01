@@ -31,17 +31,25 @@ function json(body: unknown, status = 200) {
 }
 
 function generateTempPassword(): string {
-  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
-  const groups = 3;
-  const groupLen = 4;
-  let pwd = "";
-  const bytes = new Uint8Array(groups * groupLen);
-  crypto.getRandomValues(bytes);
-  for (let g = 0; g < groups; g++) {
-    if (g > 0) pwd += "-";
-    for (let i = 0; i < groupLen; i++) pwd += chars[bytes[g * groupLen + i] % chars.length];
-  }
-  return pwd;
+  // Formato: Xxxx-9999-!xxx — garante maiúscula, número e símbolo para políticas de senha forte
+  const lower  = "abcdefghjkmnpqrstuvwxyz";
+  const upper  = "ABCDEFGHJKMNPQRSTUVWXYZ";
+  const digits = "23456789";
+  const syms   = "!@#$";
+
+  const rand = (chars: string) => chars[Math.floor(Math.random() * chars.length)];
+  const randBytes = (chars: string, n: number) => {
+    const bytes = new Uint8Array(n);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes).map(b => chars[b % chars.length]).join("");
+  };
+
+  // Garantir pelo menos 1 de cada categoria obrigatória
+  const part1 = rand(upper) + randBytes(lower, 3);   // Xxxx
+  const part2 = randBytes(digits, 4);                 // 9999
+  const part3 = rand(syms) + randBytes(lower, 3);     // !xxx
+
+  return `${part1}-${part2}-${part3}`;
 }
 
 Deno.serve(async (req: Request) => {
