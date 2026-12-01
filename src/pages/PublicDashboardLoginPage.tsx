@@ -192,7 +192,7 @@ export function PublicDashboardLoginPage() {
       if (data.force_password_change) {
         const withFlag = { ...auth, force_password_change: true };
         sessionStorage.setItem(`client_auth_v2_${resolvedSlug}`, JSON.stringify(withFlag));
-        navigate(`/${resolvedSlug}/set-password`, { replace: true });
+        navigate(`/public/dashboard/${resolvedSlug}/set-password`, { replace: true });
         return;
       }
 
