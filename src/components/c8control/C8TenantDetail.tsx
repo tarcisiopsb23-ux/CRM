@@ -656,7 +656,7 @@ export function C8TenantDetail({
   return (
     <>
       <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-        <DialogContent className="w-1/2 max-w-[50vw] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[75vw] max-w-[75vw] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {tenant.client_name}
