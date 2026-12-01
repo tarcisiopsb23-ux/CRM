@@ -71,6 +71,8 @@ export interface ClientAuth extends ClientInfo {
   user: DynamicUser;
   /** Sessão JWT do Banco A */
   session: Session;
+  /** Senha temporária ainda não trocada */
+  force_password_change?: boolean;
 }
 
 export interface ClientAuthContextValue {

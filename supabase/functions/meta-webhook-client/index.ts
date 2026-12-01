@@ -357,12 +357,13 @@ Deno.serve(async (req) => {
         p_external_user_id: externalUserId,
         p_display_name:     event.sender_name ?? null,
         p_username:         event.sender_name ?? null,
-      }).then(({ data: omniContactId }) => {
+      }).then(({ data: omniResult }) => {
+        const omniContactId = (omniResult as { contact_id: string } | null)?.contact_id ?? null;
         if (omniContactId && conversationId) {
           // Vincula omni_contact_id à conversa quando ela for criada
           admin.rpc("link_conversation_omni_contact", {
             p_conversation_id: conversationId,
-            p_omni_contact_id: omniContactId as string,
+            p_omni_contact_id: omniContactId,
           }).catch(() => {});
         }
       }).catch(() => {});

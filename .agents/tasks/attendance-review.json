@@ -1,0 +1,10 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    "Bot-active flag é dead code no webhook — meta-webhook-agency nunca lê omni_distribution_rules.whatsapp_bot_active (nem os outros dois flags). O switch na UI salva o valor mas não tem efeito real enquanto o webhook não consultar essa tabela antes de disparar para o n8n. Adicionar a leitura da flag na etapa de lookup, ou documentar explicitamente que a decisão é delegada ao n8n.",
+    ".or() com array vazio produz query inválida — se todos os quatro asset IDs forem undefined, filter(Boolean) retorna [] e join retorna \"\". O PostgREST retorna erro 400 que é silenciado como 'No connection found', mascarando o erro real. Guardar o array antes do join e retornar cedo com console.warn se estiver vazio.",
+    "DROP CONSTRAINT antes do DO $$ é redundante e destrutivo — o DROP externo remove a constraint em produção e deixa uma janela sem ela até o DO $$ completar. Remover o DROP externo; o DO $$ IF NOT EXISTS é suficiente e idempotente.",
+    "fallback_assign_after_mins sem validação no handleSave — parseInt(...) || 2 silencia NaN mas permite 0 ou negativos. Adicionar Math.max(1, Math.min(60, value)) no handleSave antes do upsert."
+  ],
+  "reviewDoc": "c:\\automacoes\\CRM\\.agents\\tasks\\attendance-review.md"
+}

@@ -22,10 +22,17 @@ export function EmailTemplatesTab() {
   const [deleteTarget, setDeleteTarget] = useState<EmailTemplate | null>(null);
   const [seeded, setSeeded] = useState(false);
 
-  // Seed automático na primeira visita
+  // Seed: insere templates padrão ausentes (ex: novos templates adicionados ao sistema)
   useEffect(() => {
-    if (!isLoading && !seeded && organizationId && templates.length === 0) {
-      setSeeded(true);
+    if (isLoading || seeded || !organizationId) return;
+    setSeeded(true);
+
+    // Verifica quais slugs já existem no banco
+    const existingSlugs = new Set(templates.map(t => t.slug));
+    const missingSlugs  = DEFAULT_TEMPLATES.filter(t => !existingSlugs.has(t.slug));
+
+    // Se há templates novos que ainda não estão no banco, faz o seed deles
+    if (missingSlugs.length > 0 || templates.length === 0) {
       seedDefaults.mutate();
     }
   }, [isLoading, seeded, organizationId, templates.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -126,9 +133,11 @@ export function EmailTemplatesTab() {
         {bySlug.map(({ def, custom, dflt, active }) => {
           const isUsingCustom = !!custom?.is_active;
           const isDisabled    = !active;
+          // Template ainda não existe no banco (seed pendente)
+          const isPending     = !custom && !dflt;
 
           return (
-            <Card key={def.slug} className={isDisabled ? "opacity-60" : ""}>
+            <Card key={def.slug} className={isDisabled && !isPending ? "opacity-60" : ""}>
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
@@ -139,12 +148,17 @@ export function EmailTemplatesTab() {
                           Personalizado
                         </Badge>
                       )}
-                      {!isUsingCustom && !isDisabled && (
+                      {!isUsingCustom && !isDisabled && !isPending && (
                         <Badge variant="outline" className="text-[10px] text-slate-500">
                           Padrão
                         </Badge>
                       )}
-                      {isDisabled && (
+                      {isPending && (
+                        <Badge variant="outline" className="text-[10px] text-amber-500 border-amber-200">
+                          Carregando...
+                        </Badge>
+                      )}
+                      {isDisabled && !isPending && (
                         <Badge variant="outline" className="text-[10px] text-red-500 border-red-200">
                           Desativado
                         </Badge>
@@ -162,9 +176,15 @@ export function EmailTemplatesTab() {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    {isDisabled ? (
+                    {/* Não mostra ações enquanto está pendente */}
+                    {isPending ? (
+                      <span className="text-xs text-muted-foreground">Atualizando...</span>
+                    ) : isDisabled ? (
                       <Button size="sm" variant="outline" className="gap-1 text-xs"
-                        onClick={() => handleRestore((custom ?? dflt)!)}
+                        onClick={() => {
+                          const target = custom ?? dflt;
+                          if (target) handleRestore(target);
+                        }}
                         disabled={restore.isPending}>
                         <RotateCcw className="h-3.5 w-3.5" /> Restaurar
                       </Button>
@@ -175,7 +195,6 @@ export function EmailTemplatesTab() {
                             isUsingCustom
                               ? custom!
                               : {
-                                  // Abre com dados do padrão do banco ou do DEFAULT_TEMPLATES
                                   id:          dflt?.id,
                                   slug:        def.slug,
                                   name:        dflt?.name ?? def.name,
@@ -189,7 +208,7 @@ export function EmailTemplatesTab() {
                           <Pencil className="h-3.5 w-3.5" />
                           {isUsingCustom ? "Editar" : "Personalizar"}
                         </Button>
-                        {/* Excluir só aparece se há algo no banco para excluir */}
+                        {/* Excluir só aparece se há algo no banco */}
                         {(custom || dflt) && (
                           <Button size="sm" variant="ghost"
                             className="text-red-500 hover:text-red-700 hover:bg-red-50"

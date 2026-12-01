@@ -1,0 +1,8 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "`eslint-disable-line react-hooks/exhaustive-deps` desnecessário em `activeInvoices` — `CANCEL_STATUSES` é const de módulo, não é dependência do useMemo. Remover o comentário de supressão.",
+    "`extraFilter` duplica literais de status de cancelamento em três locais sem referenciar `CANCEL_STATUSES` — um novo status exigiria quatro alterações. Converter `CANCEL_STATUSES` para array e referenciar nos extraFilter inline."
+  ],
+  "reviewDoc": "c:\\automacoes\\CRM\\.agents\\tasks\\financial-nfse-fix-review.md"
+}

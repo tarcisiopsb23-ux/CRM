@@ -1,0 +1,27 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": 1,
+      "label": "Zero-value charts render without empty state",
+      "detail": "hasDemographicsData passes when rows.length > 0, but rows with all-zero values for a given dimension (e.g., all age_range = null) produce a single 'Não informado' bar or empty donut. Add per-dimension guards or a 'Sem dados' fallback inside each chart card.",
+      "confidence": "confirmed",
+      "blocking": false
+    },
+    {
+      "id": 2,
+      "label": "Location table title vs slice mismatch",
+      "detail": "Card title says 'Top Localidades' but render uses slice(0,10) on hook data already capped at 20. Align: either cap hook to 10 or drop the render-side slice and document the hook cap.",
+      "confidence": "confirmed",
+      "blocking": false
+    },
+    {
+      "id": 3,
+      "label": "Heatmap fallback disclosure is low-visibility",
+      "detail": "'estimado por dia' badge is 10px italic text-slate-400 with no icon. The InfoTooltip text does not mention estimation. Add an Info icon or note to the tooltip so users understand the data is estimated when real hour_of_day granularity is unavailable.",
+      "confidence": "confirmed",
+      "blocking": false
+    }
+  ],
+  "reviewDoc": "c:\\automacoes\\CRM\\.agents\\tasks\\demographics-review.md"
+}

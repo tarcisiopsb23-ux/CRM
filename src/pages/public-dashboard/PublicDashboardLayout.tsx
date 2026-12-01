@@ -226,7 +226,7 @@ function AuthGuardInner({ slug }: { slug: string }) {
     return <Navigate to={`/public/dashboard/${slug}/login`} replace />;
   }
 
-  if ((auth as any).force_password_change === true) {
+  if (auth.force_password_change === true) {
     return <Navigate to={`/public/dashboard/${slug}/set-password`} replace />;
   }
 

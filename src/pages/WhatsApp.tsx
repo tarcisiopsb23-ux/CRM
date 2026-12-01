@@ -75,10 +75,8 @@ function channelLabel(channelType: string): string {
 }
 
 /** Map real channel_type to colour classes */
-function channelColorClass(channelType: string): string {
-  if (channelType === "whatsapp") return "text-emerald-600 bg-emerald-500/10";
-  if (channelType.startsWith("instagram")) return "text-pink-600 bg-pink-500/10";
-  return "text-blue-600 bg-blue-500/10";
+function channelColorClass(_channelType: string): string {
+  return "text-muted-foreground bg-muted";
 }
 
 /** Map real conversation status to a readable label */
@@ -128,7 +126,13 @@ export default function WhatsApp() {
     toggleBotForConversation,
     unreadCount,
     waitingCount,
-  } = useOmnichannelInbox();
+  } = useOmnichannelInbox({
+    clientId: null,
+    orgId: organizationId,
+    userId: profile?.id ?? null,
+    slug: "",
+    agencyMode: true,
+  });
 
   // ── KPIs reais ──────────────────────────────────────────────────────────────
   const { trend: trendData, totals: kpiTotals, byAgent, isLoading: kpisLoading } =
@@ -168,14 +172,14 @@ export default function WhatsApp() {
 
   // Sync folder + channel → filters
   useEffect(() => {
-    const userId = auth?.user?.id ?? null;
+    const userId = profile?.id ?? null;
     const partial = folderToFilters(activeFolder, userId);
     setFilters({
       ...partial,
       search:  searchQuery || undefined,
       channel: channelFilter ?? undefined,
     });
-  }, [activeFolder, searchQuery, channelFilter, auth]);
+  }, [activeFolder, searchQuery, channelFilter, profile?.id]);
 
   // Guard: if current folder is Inbox Geral and user lost permission
   useEffect(() => {
@@ -257,11 +261,11 @@ export default function WhatsApp() {
 
     let bubbleBg   = isInbound ? "bg-muted text-foreground" : "bg-primary text-primary-foreground";
     let bubbleAlign = isInbound ? "justify-start" : "justify-end";
-    let borderStyle = "border border-border/30";
+    let borderStyle = "";
 
     if (isInternal) {
-      bubbleBg    = "bg-yellow-500/5 text-yellow-900 dark:text-yellow-300";
-      borderStyle = "border border-yellow-400/20";
+      bubbleBg    = "bg-muted/60 text-foreground";
+      borderStyle = "border border-border/40";
     }
 
     const senderDisplay = msg.sender_name ?? (isInbound ? "Contato" : "Atendente");
@@ -271,8 +275,8 @@ export default function WhatsApp() {
         <div className={`max-w-md rounded-lg p-3.5 ${bubbleBg} ${borderStyle} shadow-sm space-y-1`}>
           <div className="flex items-center justify-between gap-6">
             <span className={`text-[10px] font-bold uppercase ${
-              isInternal ? "text-yellow-600 dark:text-yellow-400"
-              : isInbound ? "text-indigo-600 dark:text-indigo-400"
+              isInternal ? "text-muted-foreground"
+              : isInbound ? "text-muted-foreground"
               : "text-primary-foreground/80"
             }`}>
               {senderDisplay}
@@ -363,16 +367,10 @@ export default function WhatsApp() {
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <Badge variant="outline" className={`text-[9px] px-1.5 py-0 h-4 font-bold ${
-                conv.bot_active
-                  ? "bg-indigo-500/5 text-indigo-600 dark:text-indigo-400 border-indigo-500/20"
-                  : conv.assigned_agent_id
-                  ? "bg-muted text-muted-foreground border-border"
-                  : "bg-amber-500/10 text-amber-600 border-amber-500/20"
-              }`}>
+              <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4 font-bold text-muted-foreground">
                 {conv.bot_active ? "IA" : conv.assigned_agent_id ? "Atribuído" : "Fila"}
               </Badge>
-              <Badge variant="secondary" className="text-[9px] px-1 py-0 h-4 font-bold">
+              <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 font-bold text-muted-foreground">
                 {channelLabel(conv.channel_type)}
               </Badge>
             </div>
@@ -445,8 +443,9 @@ export default function WhatsApp() {
             {/* Lead Intelligence */}
             <Button
               onClick={() => setIsIntelligenceOpen(true)}
+              variant="outline"
               size="sm"
-              className="gap-1.5 font-semibold text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="gap-1.5 font-semibold text-xs h-8"
             >
               <UserCheck className="h-4 w-4" />
               Lead Intelligence
@@ -455,9 +454,10 @@ export default function WhatsApp() {
             {/* Resolve */}
             {conv.status !== "resolved" && conv.status !== "closed" && (
               <Button
+                variant="outline"
                 size="sm"
                 onClick={handleResolve}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8"
+                className="text-xs h-8"
               >
                 Finalizar
               </Button>
@@ -631,8 +631,8 @@ export default function WhatsApp() {
                       key={folder}
                       onClick={() => setActiveFolder(folder)}
                       className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-all whitespace-nowrap ${
-                        isSelected
-                          ? "bg-primary text-primary-foreground border-primary"
+                      isSelected
+                          ? "bg-foreground text-background border-foreground"
                           : "bg-background border-border text-muted-foreground hover:text-foreground"
                       }`}
                     >

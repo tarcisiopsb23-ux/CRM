@@ -196,7 +196,7 @@ export function PublicDashboardLoginPage() {
         return;
       }
 
-      navigate(`/${resolvedSlug}`, { replace: true });
+      navigate(`/public/dashboard/${resolvedSlug}`, { replace: true });
     } catch (err) {
       setError("Erro ao conectar. Tente novamente.");
     } finally {

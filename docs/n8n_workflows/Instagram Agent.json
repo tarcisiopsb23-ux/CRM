@@ -1863,7 +1863,7 @@
                                                               },
                                          "sendBody":  true,
                                          "specifyBody":  "json",
-                                         "jsonBody":  "={\\n  \"channel\": \"instagram_dm\",\\n  \"client_id\": \"{{ \\Parsear Info IGDM.first().json.client_id }}\",\\n  \"organization_id\": \"{{ \\Parsear Info IGDM.first().json.organization_id }}\",\\n  \"contact\": {\\n    \"external_id\": \"{{ \\Parsear Info IGDM.first().json.recipient_id }}\",\\n    \"name\": \"\"\\n  },\\n  \"message\": {\\n    \"text\": \"{{ \\Parsear Info IGDM.first().json.chatInput }}\",\\n    \"type\": \"text\"\\n  },\\n  \"timestamp\": \"{{ new Date().toISOString() }}\"\\n}",
+                                         "jsonBody":  "={\\n  \"channel\": \"instagram_dm\",\\n  \"client_id\": \"{{ $(\u0027Parsear Info IGDM\u0027).first().json.client_id }}\",\\n  \"organization_id\": \"{{ $(\u0027Parsear Info IGDM\u0027).first().json.organization_id }}\",\\n  \"contact\": {\\n    \"external_id\": \"{{ $(\u0027Parsear Info IGDM\u0027).first().json.recipient_id }}\",\\n    \"name\": \"\"\\n  },\\n  \"message\": {\\n    \"text\": \"{{ $(\u0027Parsear Info IGDM\u0027).first().json.chatInput }}\",\\n    \"type\": \"text\"\\n  },\\n  \"timestamp\": \"{{ new Date().toISOString() }}\"\\n}",
                                          "options":  {
 
                                                      }

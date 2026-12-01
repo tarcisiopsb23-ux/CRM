@@ -208,17 +208,28 @@ BEGIN
   RETURN COALESCE(NEW, OLD);
 END; $$;
 
--- Aplica o trigger em whatsapp_conversations (idempotente)
+-- Aplica o trigger de forma defensiva:
+--   DB novo  (138 roda antes da 143): whatsapp_conversations ainda é tabela → OK
+--   DB C8 já existente (143 já rodou): omni_conversations é a tabela real → usa ela
 DO $$ BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_trigger
-    WHERE tgname = 'trg_sync_omni_agent_load'
-      AND tgrelid = 'public.whatsapp_conversations'::regclass
+    SELECT 1 FROM pg_trigger WHERE tgname = 'trg_sync_omni_agent_load'
   ) THEN
-    CREATE TRIGGER trg_sync_omni_agent_load
-    AFTER INSERT OR UPDATE OF assigned_agent_id OR DELETE
-    ON public.whatsapp_conversations
-    FOR EACH ROW EXECUTE FUNCTION public.sync_omni_agent_current_load();
+    IF EXISTS (
+      SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'omni_conversations'
+    ) THEN
+      CREATE TRIGGER trg_sync_omni_agent_load
+      AFTER INSERT OR UPDATE OF assigned_agent_id OR DELETE
+      ON public.omni_conversations
+      FOR EACH ROW EXECUTE FUNCTION public.sync_omni_agent_current_load();
+    ELSIF EXISTS (
+      SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'whatsapp_conversations'
+    ) THEN
+      CREATE TRIGGER trg_sync_omni_agent_load
+      AFTER INSERT OR UPDATE OF assigned_agent_id OR DELETE
+      ON public.whatsapp_conversations
+      FOR EACH ROW EXECUTE FUNCTION public.sync_omni_agent_current_load();
+    END IF;
   END IF;
 END $$;
 

@@ -179,7 +179,9 @@ Deno.serve(async (req: Request) => {
     const displayName = clientRow.company ?? clientRow.name ?? resolvedTenantId;
     const slug = clientRow.dashboard_slug as string | null;
     const c8Base = (Deno.env.get("C8_CONTROL_URL") ?? Deno.env.get("APP_URL") ?? "https://app.c8control.com.br").replace(/\/$/, "");
-    const loginUrl = slug ? `${c8Base}/${slug}` : c8Base;
+    const loginUrl = slug
+      ? `${c8Base}/${slug}/login`
+      : c8Base;
 
     const tempPassword = generateTempPassword();
     const userEmail = dashboardUser!.real_email ?? body.email ?? dashboardUser!.login_key?.split("::")?.[0] ?? "";

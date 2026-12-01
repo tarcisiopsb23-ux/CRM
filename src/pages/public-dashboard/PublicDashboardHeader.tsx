@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   DropdownMenu,
@@ -20,11 +20,23 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Calendar, Lock, LogOut, User, Loader2 } from "lucide-react";
+import { Building2, Calendar, Eye, EyeOff, Lock, LogOut, User, Loader2 } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths } from "date-fns";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { useClientAuth } from "@/hooks/useClientAuth";
+import type { ClientAuth, ModulesConfig } from "@/contexts/ClientAuthContext";
+import type { DynamicUser } from "@/hooks/useDynamicAuth";
+import type { Session } from "@supabase/supabase-js";
+
+const EDGE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+
+interface ClientOption {
+  slug: string;
+  name: string;
+  logo_url: string | null;
+}
 
 // ─── PeriodDropdown ────────────────────────────────────────────────────────────
 
@@ -74,6 +86,11 @@ function PeriodDropdown() {
       label: "Mês anterior",
       from: format(startOfMonth(subMonths(new Date(), 1)), "yyyy-MM-dd"),
       to: format(endOfMonth(subMonths(new Date(), 1)), "yyyy-MM-dd"),
+    },
+    {
+      label: "Máximo",
+      from: "max",
+      to: format(new Date(), "yyyy-MM-dd"),
     },
   ];
 
@@ -234,12 +251,179 @@ function ChangePasswordDialog({ open, onOpenChange, slug }: ChangePasswordDialog
   );
 }
 
+// ─── SwitchClientDialog ────────────────────────────────────────────────────────
+
+function SwitchClientDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const { auth, setAuth } = useClientAuth();
+  const navigate = useNavigate();
+
+  const [clients,       setClients]       = useState<ClientOption[]>([]);
+  const [loading,       setLoading]       = useState(false);
+  const [switching,     setSwitching]     = useState<string | null>(null);
+  const [error,         setError]         = useState<string | null>(null);
+  const [password,      setPassword]      = useState("");
+  const [showPwd,       setShowPwd]       = useState(false);
+  const [needPassword,  setNeedPassword]  = useState(false);
+
+  const userEmail = auth?.user?.email ?? "";
+
+  const fetchClients = async (pwd: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${EDGE_URL}/functions/v1/client-dashboard-auth`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` },
+        body: JSON.stringify({ email: userEmail, password: pwd }),
+      });
+      const data = await res.json();
+      if (data.multiple && Array.isArray(data.clients)) {
+        setClients(data.clients as ClientOption[]);
+        setNeedPassword(false);
+      } else if (data.session) {
+        // Só 1 slug — já está nele, nada a trocar
+        setError("Sua conta está vinculada a apenas um cliente.");
+      } else {
+        setError(data.error ?? "Senha incorreta.");
+        setNeedPassword(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpen = (v: boolean) => {
+    if (!v) { setClients([]); setPassword(""); setError(null); setNeedPassword(false); }
+    if (v)  { setNeedPassword(true); }
+    onOpenChange(v);
+  };
+
+  const handleSwitch = async (slug: string) => {
+    setSwitching(slug);
+    setError(null);
+    try {
+      const res = await fetch(`${EDGE_URL}/functions/v1/client-dashboard-auth`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` },
+        body: JSON.stringify({ email: userEmail, password, slug }),
+      });
+      const data = await res.json();
+      if (!data.session) { setError(data.error ?? "Erro ao autenticar."); return; }
+
+      const session       = data.session as Session;
+      const bankAClientInfo = data.client_info as Record<string, unknown>;
+      const bankAUser     = data.user as Record<string, unknown>;
+
+      const dynamicUser: DynamicUser = {
+        id:        bankAUser.id as string,
+        email:     bankAUser.email as string,
+        full_name: (bankAUser.full_name as string) ?? null,
+        role:      (bankAUser.role as string) ?? "member",
+        client_id: bankAClientInfo.id as string,
+        avatar_url: null,
+      };
+
+      const newAuth: ClientAuth = {
+        id:              bankAClientInfo.id as string,
+        organization_id: bankAClientInfo.organization_id as string,
+        name:            (bankAClientInfo.name as string) ?? "",
+        company:         (bankAClientInfo.company as string) ?? null,
+        favicon_url:     null,
+        authenticated:   true,
+        show_ia_content: (bankAClientInfo.show_ia_content as boolean) ?? false,
+        modules_config:  (bankAClientInfo.modules_config as ModulesConfig) ?? undefined,
+        metadata: {
+          dashboard_performance: (bankAClientInfo.metadata as Record<string, unknown>)?.dashboard_performance as boolean ?? true,
+          dashboard_atendimento: (bankAClientInfo.metadata as Record<string, unknown>)?.dashboard_atendimento as boolean ?? false,
+        },
+        user:    dynamicUser,
+        session: session,
+      };
+
+      sessionStorage.setItem(`client_auth_v2_${slug}`, JSON.stringify(newAuth));
+      setAuth(newAuth);
+      handleOpen(false);
+      toast.success(`Trocado para ${newAuth.company ?? newAuth.name}`);
+      navigate(`/public/dashboard/${slug}`, { replace: true });
+    } finally {
+      setSwitching(null);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpen}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Trocar empresa</DialogTitle>
+          <DialogDescription>
+            {needPassword ? "Digite sua senha para ver os clientes disponíveis." : "Selecione o cliente que deseja acessar."}
+          </DialogDescription>
+        </DialogHeader>
+
+        {needPassword ? (
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="sw-pwd">Senha</Label>
+              <div className="relative">
+                <Input
+                  id="sw-pwd"
+                  type={showPwd ? "text" : "password"}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="Digite sua senha"
+                  className="pr-10"
+                  onKeyDown={e => { if (e.key === "Enter") fetchClients(password); }}
+                />
+                <button type="button" onClick={() => setShowPwd(v => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                  {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            {error && <p className="text-xs text-destructive">{error}</p>}
+            <DialogFooter>
+              <Button onClick={() => fetchClients(password)} disabled={loading || !password}>
+                {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Continuar
+              </Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <div className="space-y-2 py-2">
+            {error && <p className="text-xs text-destructive">{error}</p>}
+            {clients.map(client => (
+              <button
+                key={client.slug}
+                onClick={() => handleSwitch(client.slug)}
+                disabled={!!switching}
+                className="w-full flex items-center gap-3 rounded-lg border border-border bg-secondary/40 hover:bg-secondary p-3 transition-colors text-left disabled:opacity-60"
+              >
+                {switching === client.slug ? (
+                  <Loader2 className="h-9 w-9 animate-spin text-primary shrink-0" />
+                ) : client.logo_url ? (
+                  <img src={client.logo_url} alt={client.name} className="h-9 w-9 rounded-md object-contain bg-background p-0.5 shrink-0" />
+                ) : (
+                  <div className="h-9 w-9 rounded-md bg-primary/20 flex items-center justify-center shrink-0">
+                    <Building2 className="h-4 w-4 text-primary" />
+                  </div>
+                )}
+                <span className="text-sm font-medium">{client.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── PublicDashboardHeader ─────────────────────────────────────────────────────
 
 export function PublicDashboardHeader() {
   const { auth, slug, logout } = useClientAuth();
   const location = useLocation();
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+  const [showSwitchDialog,   setShowSwitchDialog]   = useState(false);
 
   // PeriodDropdown só aparece nas 3 rotas de Resultados
   const resultadosRoutes = [
@@ -280,6 +464,10 @@ export function PublicDashboardHeader() {
               <Lock className="h-4 w-4 text-warning shrink-0" />
               <span className="text-sm font-medium">Alterar Senha</span>
             </DropdownMenuItem>
+            <DropdownMenuItem className="gap-2 cursor-pointer py-3" onClick={() => setShowSwitchDialog(true)}>
+              <Building2 className="h-4 w-4 text-primary shrink-0" />
+              <span className="text-sm font-medium">Trocar empresa</span>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="gap-2 cursor-pointer py-3 text-destructive focus:text-destructive" onClick={logout}>
               <LogOut className="h-4 w-4 shrink-0" />
@@ -290,6 +478,7 @@ export function PublicDashboardHeader() {
       </div>
 
       <ChangePasswordDialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog} slug={slug} />
+      <SwitchClientDialog   open={showSwitchDialog}   onOpenChange={setShowSwitchDialog} />
     </header>
   );
 }

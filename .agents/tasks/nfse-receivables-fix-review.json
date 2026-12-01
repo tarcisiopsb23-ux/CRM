@@ -1,0 +1,7 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "`paid_at` nulo exclui pagamentos do filtro de período — `usePendingPayments` aplica `.gte('paid_at', from)` mas `paid_at` é nullable; pagamentos com `status='pago'` e `paid_at = null` ficam invisíveis na aba Pendentes quando um filtro de mês está ativo. Corrigir usando `.or()` para incluir nulos, ou fallback para `due_date`."
+  ],
+  "reviewDoc": "c:\\automacoes\\CRM\\.agents\\tasks\\nfse-receivables-fix-review.md"
+}

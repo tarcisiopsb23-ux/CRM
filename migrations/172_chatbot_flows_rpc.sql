@@ -1,6 +1,15 @@
 -- ── Migration 172: RPCs de CRUD para chatbot_flows (Banco A — agency-scoped) ──
 -- Adaptado de 158_chatbot_flows_rpc do C8 Control: todas as RPCs filtram por
 -- organization_id (em vez de client_id), refletindo o modelo agency do Maestria.
+--
+-- DROP das versões antigas (client_id-scoped) antes de recriar com nova assinatura.
+-- IF EXISTS garante idempotência mesmo se já foram removidas.
+
+DROP FUNCTION IF EXISTS public.list_chatbot_flows(UUID);
+DROP FUNCTION IF EXISTS public.get_chatbot_flow(UUID, UUID);
+DROP FUNCTION IF EXISTS public.upsert_chatbot_flow(UUID, UUID, UUID, TEXT, TEXT, TEXT, TEXT, JSONB, INT);
+DROP FUNCTION IF EXISTS public.upsert_chatbot_flow(UUID, UUID, TEXT, TEXT, TEXT, TEXT, JSONB, INT, UUID);
+DROP FUNCTION IF EXISTS public.set_flow_status(UUID, UUID, TEXT);
 
 -- 1. list_chatbot_flows
 CREATE OR REPLACE FUNCTION public.list_chatbot_flows(p_organization_id UUID)
@@ -31,13 +40,13 @@ GRANT EXECUTE ON FUNCTION public.get_chatbot_flow(UUID, UUID) TO authenticated, 
 CREATE OR REPLACE FUNCTION public.upsert_chatbot_flow(
   p_id                    UUID,
   p_organization_id       UUID,
-  p_client_id             UUID DEFAULT NULL,
   p_name                  TEXT,
-  p_description           TEXT DEFAULT NULL,
-  p_scope                 TEXT DEFAULT 'general',
-  p_channel_type          TEXT DEFAULT NULL,
-  p_definition            JSONB DEFAULT '{"nodes":[],"edges":[]}'::jsonb,
-  p_default_timeout_hours INT  DEFAULT 24
+  p_description           TEXT           DEFAULT NULL,
+  p_scope                 TEXT           DEFAULT 'general',
+  p_channel_type          TEXT           DEFAULT NULL,
+  p_definition            JSONB          DEFAULT '{"nodes":[],"edges":[]}'::jsonb,
+  p_default_timeout_hours INT            DEFAULT 24,
+  p_client_id             UUID           DEFAULT NULL
 ) RETURNS UUID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_id UUID;
@@ -64,7 +73,7 @@ BEGIN
   END IF;
   RETURN v_id;
 END; $$;
-GRANT EXECUTE ON FUNCTION public.upsert_chatbot_flow(UUID,UUID,UUID,TEXT,TEXT,TEXT,TEXT,JSONB,INT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.upsert_chatbot_flow(UUID,UUID,TEXT,TEXT,TEXT,TEXT,JSONB,INT,UUID) TO authenticated, service_role;
 
 -- 4. set_flow_status
 -- Ao ativar: arquiva automaticamente qualquer outro flow ativo no mesmo scope/canal (por organization_id)

@@ -1,0 +1,27 @@
+{
+  "project_type": "Two separate Vite + React + TypeScript apps sharing the same template: C8 Control (per-client omnichannel panel) and CRM/Maestria (agency panel). Both share ONE Supabase project (Banco A) holding agency tables (omni_*) and tenant tables (client_channel_*). Banco B is a separate per-client Supabase provisioned via bank_b_full_schema.sql + provision-client-db (NOT touched by this task).",
+  "language": "TypeScript (apps) + JSON (n8n workflows) + SQL (migrations, not edited here)",
+  "build_system": "npm (both have package-lock.json, no packageManager field). Vite build. TS project references (tsconfig.json -> tsconfig.app.json + tsconfig.node.json), noEmit: true, strict: false, path alias @/* -> ./src/*.",
+  "test_framework": "vitest (script 'test': 'vitest run'); no tests are added by this task.",
+  "build_command": "npm run build  (vite build)",
+  "test_command": "n/a for this task",
+  "verification_instructions": "C8 Control (cwd c:/automacoes/C8 Control): `node ./node_modules/typescript/bin/tsc -b` (reliable type-check; eslint is NOT installed there so `npm run lint` fails without `npm install`). CRM (cwd c:/automacoes/CRM): `node ./node_modules/typescript/bin/tsc -b` for settings.ts type-check; plus `node -e \"['n8n_whatsapp_agent','n8n_instagram_agent','n8n_facebook_agent','n8n_summary_agent'].forEach(f=>JSON.parse(require('fs').readFileSync('docs/n8n_workflows/'+f+'.json','utf8'))); console.log('all 4 json valid')\"` to validate all four n8n workflow JSONs parse. Use the `node ./node_modules/typescript/bin/tsc -b` form (avoids the .bin/tsc shim quirk on Windows).",
+  "snapshot_or_generated_files": "None produced by this task. (src/types/supabase.ts is generated but NOT modified here.)",
+  "environment_constraints": "Windows / PowerShell. Use absolute paths and quote paths with spaces (e.g. \"c:/automacoes/C8 Control\"). C8 Control's node_modules is missing eslint, so do NOT run `npm run lint` there without `npm install` first; prefer `tsc -b`. The repos are NOT in a git worktree for this run; work directly in c:/automacoes/C8 Control and c:/automacoes/CRM.",
+  "contribution_requirements": "Commits go directly to origin main (user explicitly authorized). Per-FEAT coders commit locally and NEVER push; the finalize step pushes both repos and reports SHAs. Stage specific files (git add <paths>), not `git add .`. Keep hooks; never amend after hook failure.",
+  "key_patterns": "C8 Control UI: shadcn/ui under @/components/ui (Sheet, Select, Label, Dialog, Input, Button, Textarea, Switch, ScrollArea all exist). Supabase client: `import { supabase } from \"@/lib/supabase\"` (Banco A). RPC call pattern: `const { data, error } = await supabase.rpc('name', { p_... })` (see CenterColumn's get_online_agents_for_client and the hook's assign_client_conversation). Toasts via `sonner`. Existing transfer dialog in CenterColumn shows a button-list pattern for selecting among agents (reusable for client search/merge lists). n8n workflows: Supabase REST pattern `={{$env.SUPABASE_URL}}/rest/v1/<table|rpc/<name>>` with headers `Authorization: =Bearer {{$env.SUPABASE_SERVICE_KEY}}` + `apikey: ={{$env.SUPABASE_SERVICE_KEY}}` (+ `Content-Type: application/json` for POST). Webhook nodes fan out to respondToWebhook + the main chain. Connection object maps node id -> { main: [[ {node, type, index} ]...] } with branch index arrays for IF/Switch outputs.",
+  "relevant_files": [
+    "c:/automacoes/C8 Control/src/pages/public-dashboard/OmnichannelInboxPage.tsx (EDIT: clickable header name + ContactSheet component)",
+    "c:/automacoes/C8 Control/src/hooks/useOmnichannelInbox.ts (EDIT: add omni_contact_id? to Conversation interface)",
+    "c:/automacoes/C8 Control/src/types/settings.ts (EDIT: add omniSummaryWebhookUrl to N8nConfig)",
+    "c:/automacoes/C8 Control/src/components/ui/sheet.tsx (READ: confirm exported names before importing)",
+    "c:/automacoes/C8 Control/src/components/ui/select.tsx (READ: confirm exported names)",
+    "c:/automacoes/CRM/src/types/settings.ts (EDIT: add omniSummaryWebhookUrl to N8nConfig)",
+    "c:/automacoes/CRM/docs/n8n_workflows/n8n_whatsapp_agent.json (EDIT: Switch + branches; extract node wa-extract -> existing flow entry wa-get-context)",
+    "c:/automacoes/CRM/docs/n8n_workflows/n8n_instagram_agent.json (EDIT: Switch + branches; extract node ig-extract -> existing flow entry ig-lookup-connection)",
+    "c:/automacoes/CRM/docs/n8n_workflows/n8n_facebook_agent.json (EDIT: Switch + branches; extract node fb-extract -> existing flow entry fb-lookup-connection)",
+    "c:/automacoes/CRM/docs/n8n_workflows/n8n_summary_agent.json (CREATE: 10-node summary workflow)",
+    "c:/automacoes/CRM/.agents/tasks/omni-impl/plan.md (READ: full ordered plan with node definitions and gap notes)"
+  ],
+  "directory_structure": "C8 Control: src/pages/public-dashboard/OmnichannelInboxPage.tsx (3-column inbox; CenterColumn header holds the contact name to make clickable), src/hooks/useOmnichannelInbox.ts (Conversation/Message types, supabase queries on client_channel_*), src/lib/supabase.ts (Banco A client), src/components/ui/* (shadcn). CRM: docs/n8n_workflows/*.json (n8n workflow definitions), src/types/settings.ts (N8nConfig), migrations/ (SQL; NOT edited). All omni_*/client_channel_* tables + RPCs already exist in Banco A migrations 105/107/140/141/142/143 (both repos)."
+}

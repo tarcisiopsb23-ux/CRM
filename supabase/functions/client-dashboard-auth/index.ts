@@ -67,17 +67,32 @@ async function handleRequest(req: Request): Promise<Response> {
   const [slugRes, rateRes] = await Promise.all([
 
     hasSlug
-      ? Promise.resolve({ slugNorm: slugGiven, notFound: false, multiple: false })
+      ? Promise.resolve({ slugNorm: slugGiven, notFound: false, multiple: false, clients: [] as {slug:string,name:string,logo_url:string|null}[] })
       : (async () => {
           const { data, error } = await admin
             .from("dashboard_users")
-            .select("client_slug")
+            .select("client_slug, client_name, client_company")
             .eq("real_email", emailNorm)
             .eq("active", true)
-            .limit(2);
-          if (error || !data || data.length === 0) return { slugNorm: "", notFound: true,  multiple: false };
-          if (data.length > 1)                     return { slugNorm: "", notFound: false, multiple: true  };
-          return { slugNorm: String(data[0].client_slug).toLowerCase(), notFound: false, multiple: false };
+            .limit(10);
+          if (error || !data || data.length === 0) return { slugNorm: "", notFound: true,  multiple: false, clients: [] };
+          if (data.length === 1) return { slugNorm: String(data[0].client_slug).toLowerCase(), notFound: false, multiple: false, clients: [] };
+          // Múltiplos — buscar logos
+          const slugs = data.map(d => String(d.client_slug).toLowerCase());
+          const { data: clientRows } = await admin
+            .from("clients")
+            .select("dashboard_slug, name, company, branding")
+            .in("dashboard_slug", slugs);
+          const clients = data.map(d => {
+            const row = clientRows?.find(c => c.dashboard_slug === d.client_slug);
+            const branding = row?.branding as Record<string,string> | null;
+            return {
+              slug: String(d.client_slug).toLowerCase(),
+              name: (row?.company ?? row?.name ?? d.client_name ?? d.client_slug) as string,
+              logo_url: branding?.logo_url ?? null,
+            };
+          });
+          return { slugNorm: "", notFound: false, multiple: true, clients };
         })(),
 
     (async () => {
@@ -92,7 +107,7 @@ async function handleRequest(req: Request): Promise<Response> {
   ]);
 
   if (slugRes.notFound) return json({ error: "E-mail ou senha inválidos" }, 401);
-  if (slugRes.multiple)  return json({ error: "Múltiplos clientes encontrados. Informe o cliente desejado.", multiple: true }, 409);
+  if (slugRes.multiple)  return json({ clients: slugRes.clients, multiple: true }, 200);
 
   const slugNorm = slugRes.slugNorm;
   const rateKey  = `${clientIp}:${slugNorm}`;

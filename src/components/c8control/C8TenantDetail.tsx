@@ -37,6 +37,7 @@ import { useC8TenantActions } from "@/hooks/useC8TenantActions";
 import { useC8Payments } from "@/hooks/useC8Payments";
 import { CrmUsersList } from "@/components/clients/CrmUsersList";
 import { supabase } from "@/lib/supabase";
+import { fnErrorMessage } from "@/lib/fnError";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { C8Tenant } from "@/hooks/useC8Tenants";
 import type { Payment } from "@/types/crm";
@@ -611,13 +612,14 @@ export function C8TenantDetail({
         body: { tenant_id: tenant.client_id },
       });
       if (error) throw new Error(error.message);
+      if (result?.error) throw new Error(result.error);
       if (result?.warning) toast.warning(result.warning);
       if (result?.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
       toast.success("Nova senha gerada e enviada por e-mail.");
       setPrimaryUserInvitePending(true);
       qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
     } catch (e: any) {
-      toast.error(e.message ?? "Erro ao gerar link de reset.");
+      toast.error(await fnErrorMessage(e, "Erro ao gerar link de reset."));
     } finally {
       setIsSendingReset(false);
     }
@@ -636,13 +638,14 @@ export function C8TenantDetail({
         : { tenant_id: tenant.client_id, resend_invite: true };
       const { data: result, error } = await supabase.functions.invoke("c8-reset-password", { body });
       if (error) throw new Error(error.message);
+      if (result?.error) throw new Error(result.error);
       if (result?.warning) toast.warning(result.warning);
       if (result?.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
       toast.success("Convite reenviado com nova senha temporária (válida 72h).");
       setPrimaryUserInvitePending(true);
       qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
     } catch (e: any) {
-      toast.error(e.message ?? "Erro ao reenviar convite.");
+      toast.error(await fnErrorMessage(e, "Erro ao reenviar convite."));
     } finally {
       setIsResendingInvite(false);
     }
@@ -656,18 +659,20 @@ export function C8TenantDetail({
   return (
     <>
       <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-        <DialogContent className="w-[75vw] max-w-[75vw] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {tenant.client_name}
-              <Badge className={STATUS_BADGE[status] ?? "bg-muted text-muted-foreground"}>
-                {status}
-              </Badge>
-            </DialogTitle>
-          </DialogHeader>
+        <DialogContent className="w-[75vw] max-w-[75vw] h-[90vh] flex flex-col overflow-hidden p-0">
+          <div className="flex-none px-6 pt-6 pb-4 border-b">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {tenant.client_name}
+                <Badge className={STATUS_BADGE[status] ?? "bg-muted text-muted-foreground"}>
+                  {status}
+                </Badge>
+              </DialogTitle>
+            </DialogHeader>
+          </div>
 
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="mb-4 flex-wrap">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0 px-6">
+            <TabsList className="flex-none mt-4 mb-2 flex-wrap justify-start">
               <TabsTrigger value="plano">Plano</TabsTrigger>
               <TabsTrigger value="usuarios">
                 <Users className="h-3.5 w-3.5 mr-1" />
@@ -685,7 +690,7 @@ export function C8TenantDetail({
             </TabsList>
 
             {/* ── Plano ── */}
-            <TabsContent value="plano" className="space-y-4">
+            <TabsContent value="plano" className="space-y-4 flex-1 min-h-0 overflow-y-auto pb-4">
               <div className="grid grid-cols-2 gap-3 text-sm">
                 {/* Plano — editável */}
                 <div>
@@ -867,7 +872,7 @@ export function C8TenantDetail({
             </TabsContent>
 
             {/* ── Contratos ── */}
-            <TabsContent value="contratos">
+            <TabsContent value="contratos" className="flex-1 min-h-0 overflow-y-auto pb-4">
               <ClientContractsTab
                 clientId={tenant.client_id}
                 clientName={tenant.client_name}
@@ -877,7 +882,7 @@ export function C8TenantDetail({
             </TabsContent>
 
             {/* ── Configurações com sub-abas ── */}
-            <TabsContent value="configuracoes" className="space-y-4">
+            <TabsContent value="configuracoes" className="space-y-4 flex-1 min-h-0 overflow-y-auto pb-4">
               <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="w-full">
                 <TabsList className="mb-4 flex-wrap">
                   <TabsTrigger value="modulos">Módulos</TabsTrigger>
@@ -1106,7 +1111,7 @@ export function C8TenantDetail({
             </TabsContent>
 
             {/* ── Usuários ── */}
-            <TabsContent value="usuarios">
+            <TabsContent value="usuarios" className="flex-1 min-h-0 overflow-y-auto pb-4">
               <CrmUsersList
                 clientId={tenant.client_id}
                 organizationId={organizationId}
@@ -1115,7 +1120,7 @@ export function C8TenantDetail({
             </TabsContent>
 
             {/* ── Pagamentos ── */}
-            <TabsContent value="pagamentos">
+            <TabsContent value="pagamentos" className="flex-1 min-h-0 overflow-y-auto pb-4">
               {paymentsLoading ? (
                 <div className="flex items-center gap-2 text-muted-foreground text-sm p-4">
                   <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
@@ -1217,7 +1222,7 @@ export function C8TenantDetail({
             </TabsContent>
             {/* ── Notas Fiscais tab (req 5.1, 5.2, 5.3, 5.4) ── */}
             {fiscalPerms.canView && c8ContractId && !tenant.c8_free_access && (
-              <TabsContent value="notas-fiscais" className="space-y-4">
+              <TabsContent value="notas-fiscais" className="space-y-4 flex-1 min-h-0 overflow-y-auto pb-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-semibold">Notas Fiscais</h3>
                   {fiscalPerms.canCreate && (

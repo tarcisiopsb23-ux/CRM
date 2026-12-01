@@ -283,7 +283,7 @@ Deno.serve(async (req) => {
         p_display_name:      event.sender_name ?? null,
         p_username:          event.sender_name ?? null,
       });
-      contactId = (contactRpc as string | null) ?? null;
+      contactId = (contactRpc as { contact_id: string } | null)?.contact_id ?? null;
 
       // 3. Para WhatsApp: persiste mensagem com todos os novos campos
       if (event.event_type === "whatsapp_message" && event.sender_phone) {

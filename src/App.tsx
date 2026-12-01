@@ -45,6 +45,7 @@ import { PublicDashboardPage } from "./pages/PublicDashboardPage";
 import { PublicDashboardLoginPage } from "./pages/PublicDashboardLoginPage";
 import { C8ControlLoginPage } from "./pages/C8ControlLoginPage";
 import { C8ControlPage } from "./pages/C8ControlPage";
+import { C8LoginPage } from "./pages/C8LoginPage";
 import { DynamicFavicon } from "@/components/layout/DynamicFavicon";
 import { DynamicTitle } from "@/components/layout/DynamicTitle";
 import { PublicDemoDashboardPage } from "./pages/PublicDemoDashboardPage";
@@ -57,6 +58,7 @@ import { PublicVagasRouter } from "@/router/PublicVagasRouter";
 import { PublicDashboardLayout } from "./pages/public-dashboard/PublicDashboardLayout";
 import { RedirectPage } from "./pages/public-dashboard/RedirectPage";
 import { SetPasswordPage as DashboardSetPasswordPage } from "./pages/public-dashboard/SetPasswordPage";
+import { RecoverySetPasswordPage } from "./pages/public-dashboard/RecoverySetPasswordPage";
 import { GoogleCalendarCallbackPage } from "./pages/public-dashboard/GoogleCalendarCallbackPage";
 
 const DashboardGeralPage  = lazy(() => import("./pages/public-dashboard/DashboardGeralPage").then(m => ({ default: m.DashboardGeralPage })));
@@ -195,8 +197,10 @@ function App() {
                   <Route path="/booking/:slug" element={<BookingPage />} />
                   <Route path="/public/dashboard/:slug/login" element={<PublicDashboardLoginPage />} />
                   <Route path="/public/dashboard/:slug/set-password" element={<DashboardSetPasswordPage />} />
+                  <Route path="/public/dashboard/:slug/redefine-senha" element={<RecoverySetPasswordPage />} />
                   <Route path="/public/dashboard/:slug/crm/login" element={<C8ControlLoginPage />} />
                   <Route path="/public/dashboard/google-calendar-callback" element={<GoogleCalendarCallbackPage />} />
+                  <Route path="/c8-login" element={<C8LoginPage />} />
                   <Route path="/vagas/*" element={<PublicVagasRouter />} />
                   {/* ── Rotas internas ── */}
                   <Route path="/login" element={<LoginPage />} />

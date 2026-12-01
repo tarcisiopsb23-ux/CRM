@@ -217,6 +217,27 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
   );
   const [selectedCampaign, setSelectedCampaign] = useState<any>(null);
   const dailyMetrics = (dailyMetricsQuery.data ?? []) as any[];
+
+  // chartData: usa daily_metrics quando disponível; fallback agrega campaign_data por dia
+  const chartData = useMemo(() => {
+    if (dailyMetrics.length > 0) return dailyMetrics;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const byDay = new Map<string, { date: string; total_spend: number; total_revenue: number; total_leads: number; total_sales: number; total_clicks: number; total_impressions: number }>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const r of (campaignDataQuery.data ?? []) as any[]) {
+      const d = r.date as string;
+      if (!d) continue;
+      if (!byDay.has(d)) byDay.set(d, { date: d, total_spend: 0, total_revenue: 0, total_leads: 0, total_sales: 0, total_clicks: 0, total_impressions: 0 });
+      const row = byDay.get(d)!;
+      row.total_spend       += r.spend       || 0;
+      row.total_revenue     += r.revenue     || 0;
+      row.total_leads       += r.leads       || 0;
+      row.total_sales       += r.sales       || 0;
+      row.total_clicks      += r.clicks      || 0;
+      row.total_impressions += r.impressions || 0;
+    }
+    return Array.from(byDay.values()).sort((a, b) => a.date.localeCompare(b.date));
+  }, [dailyMetrics, campaignDataQuery.data]);
   const { data: kpis = [] } = useClientKPIs(organizationId, clientId);
   const { data: kpiHistory = [] } = useClientKPIHistory(organizationId, clientId);
   const kpisArr = (kpis as any[]).filter((k: any) => k.name !== "__lead_manual" && k.name !== "__sale_manual");
@@ -235,14 +256,31 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
 
   const conversationKpis = useClientConversationKpis(organizationId, clientId, dateRange);
 
-  const totals = useMemo(() => dailyMetrics.reduce((acc, curr) => ({
-    spend: acc.spend + (curr.total_spend || 0),
-    leads: acc.leads + (curr.total_leads || 0),
-    sales: acc.sales + (curr.total_sales || 0),
-    revenue: acc.revenue + (curr.total_revenue || curr.revenue || 0),
-    impressions: acc.impressions + (curr.total_impressions || curr.impressions || 0),
-    clicks: acc.clicks + (curr.total_clicks || curr.clicks || 0),
-  }), { spend: 0, leads: 0, sales: 0, revenue: 0, impressions: 0, clicks: 0 }), [dailyMetrics]);
+  const totals = useMemo(() => {
+    // Usa daily_metrics quando disponível; fallback para campaign_data quando vazia
+    const source = dailyMetrics.length > 0 ? dailyMetrics : null;
+    if (source) {
+      return source.reduce((acc, curr) => ({
+        spend:       acc.spend       + (curr.total_spend       || 0),
+        leads:       acc.leads       + (curr.total_leads       || 0),
+        sales:       acc.sales       + (curr.total_sales       || 0),
+        revenue:     acc.revenue     + (curr.total_revenue     || curr.revenue     || 0),
+        impressions: acc.impressions + (curr.total_impressions || curr.impressions || 0),
+        clicks:      acc.clicks      + (curr.total_clicks      || curr.clicks      || 0),
+      }), { spend: 0, leads: 0, sales: 0, revenue: 0, impressions: 0, clicks: 0 });
+    }
+    // Fallback: agrega de campaign_data (granularidade por campanha × dia)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return ((campaignDataQuery.data ?? []) as any[]).reduce((acc, curr) => ({
+      spend:       acc.spend       + (curr.spend       || 0),
+      leads:       acc.leads       + (curr.leads       || 0),
+      sales:       acc.sales       + (curr.sales       || 0),
+      revenue:     acc.revenue     + (curr.revenue     || 0),
+      impressions: acc.impressions + (curr.impressions || 0),
+      clicks:      acc.clicks      + (curr.clicks      || 0),
+    }), { spend: 0, leads: 0, sales: 0, revenue: 0, impressions: 0, clicks: 0 });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dailyMetrics, campaignDataQuery.data]);
 
   const roas = totals.spend > 0 ? (totals.revenue / totals.spend).toFixed(1) : "0.0";
   const cpa = totals.sales > 0 ? (totals.spend / totals.sales).toFixed(0) : "0";
@@ -464,7 +502,7 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
             </CardHeader>
             <CardContent className="flex-1 min-h-[380px] pt-2">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={dailyMetrics}>
+                <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10b981" stopOpacity={0.15} />
@@ -906,7 +944,7 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
         <div>
           <div className="flex items-center justify-between mb-3">
             <SectionTitle icon={<Users className="h-4 w-4 text-indigo-500" />} label="Audiência & Demográficos" />
-            <InfoTooltip text="Dados demográficos agregados das campanhas: faixa etária, gênero, dispositivo, localização e mapa de calor de engajamento por dia/hora." />
+            <InfoTooltip text="Dados demográficos agregados das campanhas: faixa etária, gênero, dispositivo, localização e mapa de calor de engajamento por dia/hora. Quando não há dados de hora, o heatmap é estimado distribuindo os cliques do dia pelas horas comerciais (8h–20h)." />
           </div>
 
           {!hasDemographicsData ? (
@@ -926,6 +964,12 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
                     <CardTitle className="text-sm font-bold text-slate-700">Faixa Etária</CardTitle>
                   </CardHeader>
                   <CardContent>
+                    {demographics.byAge.length === 0 || demographics.byAge.every(r => r.impressions === 0) ? (
+                      <div className="flex flex-col items-center justify-center h-[220px] text-slate-400 gap-2">
+                        <BarChart3 className="h-6 w-6 opacity-30" />
+                        <p className="text-xs italic">Sem dados de faixa etária.</p>
+                      </div>
+                    ) : (
                     <ResponsiveContainer width="100%" height={220}>
                       <BarChart
                         data={demographics.byAge}
@@ -943,6 +987,7 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
                         <Bar dataKey="clicks" name="Cliques" fill="#10b981" radius={[0, 4, 4, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -952,29 +997,23 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
                     <CardTitle className="text-sm font-bold text-slate-700">Gênero</CardTitle>
                   </CardHeader>
                   <CardContent className="flex flex-col items-center">
+                    {demographics.byGender.length === 0 || demographics.byGender.every(g => g.value === 0) ? (
+                      <div className="flex flex-col items-center justify-center h-[160px] text-slate-400 gap-2">
+                        <PieChart className="h-6 w-6 opacity-30" />
+                        <p className="text-xs italic">Sem dados de gênero.</p>
+                      </div>
+                    ) : (
                     <ResponsiveContainer width="100%" height={160}>
                       <PieChart>
-                        <Pie
-                          data={demographics.byGender}
-                          dataKey="value"
-                          nameKey="label"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={45}
-                          outerRadius={70}
-                          paddingAngle={3}
-                        >
+                        <Pie data={demographics.byGender} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3}>
                           {demographics.byGender.map((_e, idx) => (
                             <Cell key={idx} fill={DEMO_COLORS[idx % DEMO_COLORS.length]} />
                           ))}
                         </Pie>
-                        <Tooltip
-                          contentStyle={{ backgroundColor: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px" }}
-                          itemStyle={{ color: "#1e293b", fontSize: "12px", fontWeight: "bold" }}
-                          formatter={(value: number) => [value.toLocaleString("pt-BR"), "Impressões"]}
-                        />
+                        <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px" }} itemStyle={{ color: "#1e293b", fontSize: "12px", fontWeight: "bold" }} formatter={(value: number) => [value.toLocaleString("pt-BR"), "Impressões"]} />
                       </PieChart>
                     </ResponsiveContainer>
+                    )}
                     <div className="flex flex-wrap justify-center gap-3 mt-2">
                       {demographics.byGender.map((g, idx) => (
                         <div key={g.label} className="flex items-center gap-1.5">
@@ -993,29 +1032,23 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
                     <CardTitle className="text-sm font-bold text-slate-700">Dispositivo</CardTitle>
                   </CardHeader>
                   <CardContent className="flex flex-col items-center">
+                    {demographics.byDevice.length === 0 || demographics.byDevice.every(d => d.value === 0) ? (
+                      <div className="flex flex-col items-center justify-center h-[160px] text-slate-400 gap-2">
+                        <PieChart className="h-6 w-6 opacity-30" />
+                        <p className="text-xs italic">Sem dados de dispositivo.</p>
+                      </div>
+                    ) : (
                     <ResponsiveContainer width="100%" height={160}>
                       <PieChart>
-                        <Pie
-                          data={demographics.byDevice}
-                          dataKey="value"
-                          nameKey="label"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={45}
-                          outerRadius={70}
-                          paddingAngle={3}
-                        >
+                        <Pie data={demographics.byDevice} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3}>
                           {demographics.byDevice.map((_e, idx) => (
                             <Cell key={idx} fill={DEMO_COLORS[idx % DEMO_COLORS.length]} />
                           ))}
                         </Pie>
-                        <Tooltip
-                          contentStyle={{ backgroundColor: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px" }}
-                          itemStyle={{ color: "#1e293b", fontSize: "12px", fontWeight: "bold" }}
-                          formatter={(value: number) => [value.toLocaleString("pt-BR"), "Impressões"]}
-                        />
+                        <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px" }} itemStyle={{ color: "#1e293b", fontSize: "12px", fontWeight: "bold" }} formatter={(value: number) => [value.toLocaleString("pt-BR"), "Impressões"]} />
                       </PieChart>
                     </ResponsiveContainer>
+                    )}
                     <div className="flex flex-wrap justify-center gap-3 mt-2">
                       {demographics.byDevice.map((d, idx) => (
                         <div key={d.label} className="flex items-center gap-1.5">
@@ -1035,7 +1068,7 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
                 {/* Location top-10 table */}
                 <Card className="border-none shadow-sm ring-1 ring-slate-200">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-bold text-slate-700">Top Localidades</CardTitle>
+                    <CardTitle className="text-sm font-bold text-slate-700">Top 10 Localidades</CardTitle>
                   </CardHeader>
                   <CardContent className="p-0">
                     <div className="overflow-auto" style={{ maxHeight: "280px" }}>
@@ -1078,7 +1111,10 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
                         Mapa de Calor — Engajamento
                       </CardTitle>
                       {!demographics.hasHourData && (
-                        <span className="text-[10px] text-slate-400 italic">estimado por dia</span>
+                        <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 font-medium">
+                          <Info className="h-3 w-3 shrink-0" />
+                          Estimado por dia
+                        </span>
                       )}
                     </div>
                   </CardHeader>

@@ -45,14 +45,22 @@ export function C8ControlDomainRouter() {
     // Já está numa rota /public/dashboard — não redireciona novamente
     if (pathname.startsWith("/public/dashboard")) return;
 
+    // Rotas internas do próprio domínio — não redirecionar
+    if (pathname === "/c8-login" || pathname.startsWith("/c8-login")) return;
+    if (pathname === "/c8control-home") return;
+
+    // /login no domínio c8control → tela de login genérica do cliente
+    if (pathname === "/login") {
+      navigate("/c8-login", { replace: true });
+      return;
+    }
+
     // Extrai o slug do primeiro segmento do path
-    // Ex: /cantinho-do-churrasco/login → slug = "cantinho-do-churrasco", rest = "/login"
     const parts = pathname.replace(/^\//, "").split("/");
     const slug  = parts[0];
     const rest  = parts.slice(1).join("/");
 
     if (!slug) {
-      // Raiz do domínio sem slug — redireciona para página de apresentação
       navigate("/c8control-home", { replace: true });
       return;
     }

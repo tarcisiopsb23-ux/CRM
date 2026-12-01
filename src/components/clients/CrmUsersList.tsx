@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCrmClientUsers } from "@/hooks/useCrmClientUsers";
 import { supabase } from "@/lib/supabase";
+import { fnErrorMessage } from "@/lib/fnError";
 
 interface CrmUsersListProps {
   clientId: string;
@@ -55,7 +56,7 @@ export function CrmUsersList({ clientId, organizationId, maxUsers }: CrmUsersLis
         toast.success(`Nova senha temporária enviada para ${name ?? "usuário"}.`);
       }
     } catch (e: any) {
-      toast.error(e.message ?? "Erro ao resetar senha.");
+      toast.error(await fnErrorMessage(e, "Erro ao resetar senha."));
     } finally {
       setUserActionLoading(s => ({ ...s, [authUserIdOrEmail]: "" }));
     }
@@ -78,7 +79,7 @@ export function CrmUsersList({ clientId, organizationId, maxUsers }: CrmUsersLis
         toast.success(`Convite reenviado para ${name ?? "usuário"} (válido 72h).`);
       }
     } catch (e: any) {
-      toast.error(e.message ?? "Erro ao reenviar convite.");
+      toast.error(await fnErrorMessage(e, "Erro ao reenviar convite."));
     } finally {
       setUserActionLoading(s => ({ ...s, [authUserIdOrEmail]: "" }));
     }

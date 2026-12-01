@@ -1,0 +1,7 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "Double temp-password on new-user creation — When no existing auth user is found, createUser is called with a random temp password, then updateUserById is called with a different temp password milliseconds later. The user receives the second password. The first is discarded without being sent anywhere. Not a security hole, but the createUser call could pass an empty/throwaway credential and let the updateUserById call set the definitive password, removing the dead credential."
+  ],
+  "reviewDoc": "c:/automacoes/CRM/.agents/tasks/c8control-bugs/review.md"
+}

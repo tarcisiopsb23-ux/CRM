@@ -63,8 +63,14 @@ async function resolveToken(
   });
 
   if (!res.ok) {
-    const err = await res.json() as { error?: string };
-    throw new Error(err.error ?? "credential_provider_error");
+    const errText = await res.text();
+    let errMsg = "credential_provider_error";
+    try {
+      const errJson = JSON.parse(errText) as { error?: string };
+      errMsg = errJson.error ?? errMsg;
+    } catch { errMsg = errText || errMsg; }
+    console.error("[whatsapp-template-service] credential-provider error:", res.status, errMsg);
+    throw new Error(errMsg);
   }
 
   const data = await res.json() as { access_token: string };

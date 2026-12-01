@@ -84,6 +84,8 @@ GRANT EXECUTE ON FUNCTION public.merge_client_contacts(UUID, UUID, UUID)
 -- ── 3. Corrigir merge_omni_contacts para mover conversas ─────────────────────
 -- A versão anterior (migration 141) só movia identidades.
 -- Agora também move conversas e mensagens.
+-- DROP necessário pois o tipo de retorno mudou (anterior não retornava JSONB).
+DROP FUNCTION IF EXISTS public.merge_omni_contacts(UUID, UUID, UUID);
 
 CREATE OR REPLACE FUNCTION public.merge_omni_contacts(
   p_winner_id   UUID,
