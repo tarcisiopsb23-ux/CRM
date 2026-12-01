@@ -94,30 +94,39 @@ Deno.serve(async (req: Request) => {
       }
       dashboardUser = data;
     } else {
-      // Busca o usuário principal do tenant (compatibilidade retroativa)
-      const { data, error: duErr } = await adminClient
+      // Busca o usuário do tenant.
+      // Quando body.email está presente (ex: reset de usuário secundário sem auth_user_id),
+      // filtra por real_email para não atingir o usuário principal por engano.
+      let tenantQuery = adminClient
         .from("dashboard_users")
         .select("id, auth_user_id, real_email, login_key, client_id")
         .eq("client_id", tenant_id!)
-        .eq("is_support", false)
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
+        .eq("is_support", false);
+      if (body.email) {
+        tenantQuery = tenantQuery.eq("real_email", body.email);
+      } else {
+        // Sem e-mail específico: pega o primeiro (usuário principal) por ordem de criação
+        tenantQuery = tenantQuery.order("created_at", { ascending: true }).limit(1);
+      }
+      const { data, error: duErr } = await tenantQuery.maybeSingle();
       if (duErr || !data) {
         return json({ error: "Usuário principal não encontrado em dashboard_users. Provisione o tenant primeiro." }, 404);
       }
 
-      // Novo: se auth_user_id é NULL, tentar localizar ou criar o usuário em auth.users
+      // Se auth_user_id é NULL, tentar localizar ou criar o usuário em auth.users
       if (!data.auth_user_id) {
         const slug = data.login_key?.split('::')[1] ?? 'tenant';
         const internalEmail = `${data.real_email}::${slug}@c8.internal`;
-        // Tentar buscar pelo e-mail interno
-        const { data: { users: authUsers } } = await adminClient.auth.admin.listUsers();
-        const existing = authUsers.find((u: { email?: string }) => u.email === internalEmail || u.email === data.real_email);
-        if (existing) {
-          // Atualizar auth_user_id na dashboard_users
-          await adminClient.from('dashboard_users').update({ auth_user_id: existing.id }).eq('id', data.id);
-          data.auth_user_id = existing.id;
+        // Busca direta por e-mail em auth.users (evita paginação do listUsers)
+        const { data: existingAuthUser } = await adminClient
+          .schema('auth')
+          .from('users')
+          .select('id')
+          .or(`email.eq.${internalEmail},email.eq.${data.real_email}`)
+          .maybeSingle();
+        if (existingAuthUser) {
+          await adminClient.from('dashboard_users').update({ auth_user_id: existingAuthUser.id }).eq('id', data.id);
+          data.auth_user_id = existingAuthUser.id;
         } else {
           // Criar usuário em auth.users com senha temporária
           const tempPassword = crypto.randomUUID().replace(/-/g, '').slice(0, 16) + 'Aa1!';

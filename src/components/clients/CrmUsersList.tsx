@@ -192,8 +192,14 @@ export function CrmUsersList({ clientId, organizationId, maxUsers }: CrmUsersLis
                             Reset Senha
                           </Button>
                         )}
-                        {/* Reenviar Convite — quando invite_pending ou nunca logou ou sem auth_user_id mas tem email */}
-                        {!user.is_support && (user.invite_pending === true || (user.auth_user_id === null || user.auth_user_id === undefined) && (user.user_id === null || user.user_id === undefined) && user.email_fallback || (user.auth_user_id ?? user.user_id) && (user.invite_pending === true || user.last_access_at === null)) && (
+                        {/* Reenviar Convite — quando invite_pending, ou sem qualquer ID mas tem email, ou tem ID mas nunca logou */}
+                        {(() => {
+                          const hasNoAuthId = (user.auth_user_id === null || user.auth_user_id === undefined) && (user.user_id === null || user.user_id === undefined);
+                          const emailOnlyUser = hasNoAuthId && !!user.email_fallback;
+                          const hasAuthId = !!(user.auth_user_id ?? user.user_id);
+                          const neverLoggedIn = hasAuthId && (user.invite_pending === true || user.last_access_at === null);
+                          return !user.is_support && (user.invite_pending === true || emailOnlyUser || neverLoggedIn);
+                        })() && (
                           <Button
                             size="sm"
                             variant="outline"
