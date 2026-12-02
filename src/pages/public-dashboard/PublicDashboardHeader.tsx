@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   DropdownMenu,
@@ -27,14 +27,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Calendar, Lock, LogOut, User, Loader2, Bell, MessageSquare } from "lucide-react";
+import { Calendar, Lock, LogOut, User, Loader2, Bell, MessageSquare, Building2, Eye, EyeOff } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth, subMonths, parseISO } from "date-fns";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { useClientAuth } from "@/hooks/useClientAuth";
 import { useNotificationAlerts } from "@/hooks/useNotificationAlerts";
+import type { ClientAuth, ModulesConfig } from "@/contexts/ClientAuthContext";
+import type { DynamicUser } from "@/hooks/useDynamicAuth";
+import type { Session } from "@supabase/supabase-js";
 
-// ÔöÇÔöÇÔöÇ PeriodDropdown ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+interface SwitchClientOption {
+  slug: string;
+  name: string;
+  logo_url: string | null;
+}
+
+// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ PeriodDropdown ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
 function PeriodDropdown() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -49,42 +58,42 @@ function PeriodDropdown() {
       to: format(new Date(), "yyyy-MM-dd"),
     },
     {
-      label: "+Ültimos 7 dias",
+      label: "+ï¿½ltimos 7 dias",
       from: format(subDays(new Date(), 7), "yyyy-MM-dd"),
       to: format(new Date(), "yyyy-MM-dd"),
     },
     {
-      label: "+Ültimos 15 dias",
+      label: "+ï¿½ltimos 15 dias",
       from: format(subDays(new Date(), 15), "yyyy-MM-dd"),
       to: format(new Date(), "yyyy-MM-dd"),
     },
     {
-      label: "+Ültimos 30 dias",
+      label: "+ï¿½ltimos 30 dias",
       from: format(subDays(new Date(), 30), "yyyy-MM-dd"),
       to: format(new Date(), "yyyy-MM-dd"),
     },
     {
-      label: "+Ültimos 60 dias",
+      label: "+ï¿½ltimos 60 dias",
       from: format(subDays(new Date(), 60), "yyyy-MM-dd"),
       to: format(new Date(), "yyyy-MM-dd"),
     },
     {
-      label: "+Ültimos 90 dias",
+      label: "+ï¿½ltimos 90 dias",
       from: format(subDays(new Date(), 90), "yyyy-MM-dd"),
       to: format(new Date(), "yyyy-MM-dd"),
     },
     {
-      label: "M+¬s atual",
+      label: "M+ï¿½s atual",
       from: format(startOfMonth(new Date()), "yyyy-MM-dd"),
       to: format(endOfMonth(new Date()), "yyyy-MM-dd"),
     },
     {
-      label: "M+¬s anterior",
+      label: "M+ï¿½s anterior",
       from: format(startOfMonth(subMonths(new Date(), 1)), "yyyy-MM-dd"),
       to: format(endOfMonth(subMonths(new Date(), 1)), "yyyy-MM-dd"),
     },
     {
-      label: "M+íximo",
+      label: "M+ï¿½ximo",
       from: "max",
       to: format(new Date(), "yyyy-MM-dd"),
     },
@@ -115,7 +124,7 @@ function PeriodDropdown() {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56 shadow-elevated" align="end">
         <DropdownMenuLabel className="text-xs uppercase font-bold tracking-widest text-muted-foreground">
-          Per+¡odo
+          Per+ï¿½odo
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {presets.map((preset) => (
@@ -135,7 +144,7 @@ function PeriodDropdown() {
             <Input type="date" value={from} onChange={handleCustomFrom} className="h-7 text-xs bg-background border-border [color-scheme:dark]" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">At+®</Label>
+            <Label className="text-xs text-muted-foreground">At+ï¿½</Label>
             <Input type="date" value={to} onChange={handleCustomTo} className="h-7 text-xs bg-background border-border [color-scheme:dark]" />
           </div>
         </div>
@@ -144,7 +153,7 @@ function PeriodDropdown() {
   );
 }
 
-// ÔöÇÔöÇÔöÇ ChangePasswordDialog ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ChangePasswordDialog ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
 interface ChangePasswordDialogProps {
   open: boolean;
@@ -159,7 +168,7 @@ function ChangePasswordDialog({ open, onOpenChange, slug }: ChangePasswordDialog
   const handleSave = async () => {
     const trimmed = newPassword.trim();
     if (!trimmed) {
-      toast.error("A nova senha n+úo pode estar vazia.");
+      toast.error("A nova senha n+ï¿½o pode estar vazia.");
       return;
     }
 
@@ -173,7 +182,7 @@ function ChangePasswordDialog({ open, onOpenChange, slug }: ChangePasswordDialog
         .single();
 
       if (fetchError || !client) {
-        toast.error("N+úo foi poss+¡vel encontrar o cliente.");
+        toast.error("N+ï¿½o foi poss+ï¿½vel encontrar o cliente.");
         return;
       }
 
@@ -247,7 +256,7 @@ function ChangePasswordDialog({ open, onOpenChange, slug }: ChangePasswordDialog
   );
 }
 
-// ÔöÇÔöÇÔöÇ ProfileDialog ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ProfileDialog ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
 interface ProfileDialogProps {
   open: boolean;
@@ -378,7 +387,7 @@ function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
         <DialogHeader>
           <DialogTitle className="font-display">Editar Perfil</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Ajuste seu nome de exibi+º+úo, foto e prefer+¬ncias.
+            Ajuste seu nome de exibi+ï¿½+ï¿½o, foto e prefer+ï¿½ncias.
           </DialogDescription>
         </DialogHeader>
 
@@ -419,13 +428,13 @@ function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
             >
-              {uploading ? "EnviandoÔÇª" : "Alterar foto"}
+              {uploading ? "Enviandoï¿½Çª" : "Alterar foto"}
             </Button>
           </div>
 
-          {/* Nome de exibi+º+úo */}
+          {/* Nome de exibi+ï¿½+ï¿½o */}
           <div className="grid gap-2">
-            <Label htmlFor="profile-display-name">Nome de exibi+º+úo</Label>
+            <Label htmlFor="profile-display-name">Nome de exibi+ï¿½+ï¿½o</Label>
             <Input
               id="profile-display-name"
               value={displayName}
@@ -465,15 +474,189 @@ function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
   );
 }
 
-// ÔöÇÔöÇÔöÇ PublicDashboardHeader ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ PublicDashboardHeader ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
+
+// â”€â”€â”€ SwitchClientDialog â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function SwitchClientDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const { auth, setAuth } = useClientAuth();
+  const navigate = useNavigate();
+
+  const [clients,      setClients]      = useState<SwitchClientOption[]>([]);
+  const [loading,      setLoading]      = useState(false);
+  const [switching,    setSwitching]    = useState<string | null>(null);
+  const [error,        setError]        = useState<string | null>(null);
+  const [password,     setPassword]     = useState("");
+  const [showPwd,      setShowPwd]      = useState(false);
+  const [needPassword, setNeedPassword] = useState(false);
+
+  const userEmail = auth?.user?.email ?? "";
+
+  const fetchClients = async (pwd: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const edgeUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+      const res = await fetch(`${edgeUrl}/functions/v1/client-dashboard-auth`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": anonKey, "Authorization": `Bearer ${anonKey}` },
+        body: JSON.stringify({ email: userEmail, password: pwd }),
+      });
+      const data = await res.json();
+      if (data.multiple && Array.isArray(data.clients)) {
+        setClients(data.clients as SwitchClientOption[]);
+        setNeedPassword(false);
+      } else if (data.session) {
+        setError("Sua conta esta vinculada a apenas um cliente.");
+      } else {
+        setError(data.error ?? "Senha incorreta.");
+        setNeedPassword(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpen = (v: boolean) => {
+    if (!v) { setClients([]); setPassword(""); setError(null); setNeedPassword(false); }
+    if (v)  { setNeedPassword(true); }
+    onOpenChange(v);
+  };
+
+  const handleSwitch = async (slug: string) => {
+    setSwitching(slug);
+    setError(null);
+    try {
+      const edgeUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+      const res = await fetch(`${edgeUrl}/functions/v1/client-dashboard-auth`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": anonKey, "Authorization": `Bearer ${anonKey}` },
+        body: JSON.stringify({ email: userEmail, password, slug }),
+      });
+      const data = await res.json();
+      if (!data.session) { setError(data.error ?? "Erro ao autenticar."); return; }
+
+      const session         = data.session as Session;
+      const bankAClientInfo = data.client_info as Record<string, unknown>;
+      const bankAUser       = data.user as Record<string, unknown>;
+      const meta            = (bankAClientInfo.metadata ?? {}) as Record<string, unknown>;
+
+      const dynamicUser: DynamicUser = {
+        id:        bankAUser.id as string,
+        email:     bankAUser.email as string,
+        full_name: (bankAUser.full_name as string) ?? null,
+        role:      (bankAUser.role as string) ?? "member",
+        client_id: bankAClientInfo.id as string,
+        avatar_url: null,
+      };
+
+      const newAuth: ClientAuth = {
+        id:              bankAClientInfo.id as string,
+        organization_id: bankAClientInfo.organization_id as string,
+        name:            (bankAClientInfo.name ?? bankAClientInfo.client_name ?? "") as string,
+        company:         (bankAClientInfo.company ?? bankAClientInfo.client_company ?? null) as string | null,
+        favicon_url:     null,
+        authenticated:   true,
+        show_ia_content: (bankAClientInfo.show_ia_content as boolean) ?? false,
+        modules_config:  (bankAClientInfo.modules_config as ModulesConfig) ?? undefined,
+        metadata: {
+          dashboard_performance: (meta.dashboard_performance as boolean) ?? true,
+          dashboard_atendimento: (meta.dashboard_atendimento as boolean) ?? false,
+          conversion_metrics:   meta.conversion_metrics as never,
+          dashboard_kpis:       meta.dashboard_kpis as never,
+          geral_dashboard_cards: meta.geral_dashboard_cards as never,
+        },
+        user:    dynamicUser,
+        session: session,
+      };
+
+      sessionStorage.setItem(`client_auth_v2_${slug}`, JSON.stringify(newAuth));
+      setAuth(newAuth);
+      handleOpen(false);
+      toast.success(`Trocado para ${newAuth.company ?? newAuth.name}`);
+      navigate(`/${slug}`, { replace: true });
+    } finally {
+      setSwitching(null);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpen}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Trocar empresa</DialogTitle>
+          <DialogDescription>
+            {needPassword ? "Digite sua senha para ver os clientes disponiveis." : "Selecione o cliente que deseja acessar."}
+          </DialogDescription>
+        </DialogHeader>
+
+        {needPassword ? (
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="sw-pwd">Senha</Label>
+              <div className="relative">
+                <Input
+                  id="sw-pwd"
+                  type={showPwd ? "text" : "password"}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="Digite sua senha"
+                  className="pr-10"
+                  onKeyDown={e => { if (e.key === "Enter") fetchClients(password); }}
+                />
+                <button type="button" onClick={() => setShowPwd(v => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                  {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            {error && <p className="text-xs text-destructive">{error}</p>}
+            <DialogFooter>
+              <Button onClick={() => fetchClients(password)} disabled={loading || !password}>
+                {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Continuar
+              </Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <div className="space-y-2 py-2">
+            {error && <p className="text-xs text-destructive">{error}</p>}
+            {clients.map(client => (
+              <button
+                key={client.slug}
+                onClick={() => handleSwitch(client.slug)}
+                disabled={!!switching}
+                className="w-full flex items-center gap-3 rounded-lg border border-border bg-secondary/40 hover:bg-secondary p-3 transition-colors text-left disabled:opacity-60"
+              >
+                {switching === client.slug ? (
+                  <Loader2 className="h-9 w-9 animate-spin text-primary shrink-0" />
+                ) : client.logo_url ? (
+                  <img src={client.logo_url} alt={client.name} className="h-9 w-9 rounded-md object-contain bg-background p-0.5 shrink-0" />
+                ) : (
+                  <div className="h-9 w-9 rounded-md bg-primary/20 flex items-center justify-center shrink-0">
+                    <Building2 className="h-4 w-4 text-primary" />
+                  </div>
+                )}
+                <span className="text-sm font-medium">{client.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
 export function PublicDashboardHeader() {
   const { auth, slug, logout } = useClientAuth();
   const location = useLocation();
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
-  const [showProfileDialog, setShowProfileDialog] = useState(false);
+  const [showProfileDialog,  setShowProfileDialog]  = useState(false);
+  const [showSwitchDialog,   setShowSwitchDialog]   = useState(false);
 
-  // ÔöÇÔöÇ Agent resolution + assigned conversation IDs (for message alerts) ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Agent resolution + assigned conversation IDs (for message alerts) ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   const [myAgentId, setMyAgentId] = useState<string | null>(null);
   const [agentConvIds, setAgentConvIds] = useState<string[]>([]);
 
@@ -544,7 +727,7 @@ export function PublicDashboardHeader() {
     };
   }, [myAgentId, auth?.id]);
 
-  // ÔöÇÔöÇ Notification alerts ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Notification alerts ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   const {
     alerts,
     unreadAlerts,
@@ -556,7 +739,7 @@ export function PublicDashboardHeader() {
     clientId: auth?.id ?? null,
   });
 
-  // ÔöÇÔöÇ Avatar preview (from localStorage or auth) ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Avatar preview (from localStorage or auth) ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   const userId = auth?.user?.id ?? null;
   const avatarPreview =
     auth?.user?.avatar_url ??
@@ -570,7 +753,7 @@ export function PublicDashboardHeader() {
       .join("")
       .toUpperCase();
 
-  // PeriodDropdown s+¦ aparece nas 3 rotas de Resultados
+  // PeriodDropdown s+ï¿½ aparece nas 3 rotas de Resultados
   const resultadosRoutes = [
     `/${slug}`,
     `/${slug}/performance`,
@@ -585,7 +768,7 @@ export function PublicDashboardHeader() {
       <div className="ml-auto flex items-center gap-2 md:gap-3">
         {showPeriodDropdown && <PeriodDropdown />}
 
-        {/* ÔöÇÔöÇ Alerta de mensagens (conversas atribu+¡das) ÔöÇÔöÇ */}
+        {/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Alerta de mensagens (conversas atribu+ï¿½das) ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */}
         <Popover>
           <PopoverTrigger asChild>
             <button
@@ -656,16 +839,16 @@ export function PublicDashboardHeader() {
           </PopoverContent>
         </Popover>
 
-        {/* ÔöÇÔöÇ Alertas gerais da aplica+º+úo (preparado para uso futuro) ÔöÇÔöÇ */}
+        {/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Alertas gerais da aplica+ï¿½+ï¿½o (preparado para uso futuro) ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */}
         <button
           className="relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-secondary/40 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-          title="Alertas da aplica+º+úo"
-          aria-label="Alertas da aplica+º+úo"
+          title="Alertas da aplica+ï¿½+ï¿½o"
+          aria-label="Alertas da aplica+ï¿½+ï¿½o"
         >
           <Bell className="h-4 w-4" />
         </button>
 
-        {/* ÔöÇÔöÇ Menu de perfil ÔöÇÔöÇ */}
+        {/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Menu de perfil ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-secondary/40 text-sm font-semibold text-foreground hover:bg-secondary transition-colors overflow-hidden">
@@ -709,7 +892,7 @@ export function PublicDashboardHeader() {
             <DropdownMenuSeparator />
             <DropdownMenuItem className="gap-2 cursor-pointer py-3 text-destructive focus:text-destructive" onClick={logout}>
               <LogOut className="h-4 w-4 shrink-0" />
-              <span className="text-sm font-medium">Encerrar Sess+úo</span>
+              <span className="text-sm font-medium">Encerrar Sess+ï¿½o</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -717,6 +900,7 @@ export function PublicDashboardHeader() {
 
       <ChangePasswordDialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog} slug={slug} />
       <ProfileDialog open={showProfileDialog} onOpenChange={setShowProfileDialog} />
+      <SwitchClientDialog open={showSwitchDialog} onOpenChange={setShowSwitchDialog} />
     </header>
   );
 }

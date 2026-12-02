@@ -1,0 +1,171 @@
+﻿    <div className="min-h-screen bg-[#0F172A] flex items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-8">
+
+        {/* Logo / t├¡tulo */}
+        <div className="flex flex-col items-center text-center space-y-2">
+          <div className="h-16 w-16 bg-[#2D8CC7] rounded-2xl flex items-center justify-center shadow-xl shadow-[#2D8CC7]/20 mb-4">
+            <Activity className="h-10 w-10 text-white" />
+          </div>
+          <h1 className="text-3xl font-black text-white uppercase tracking-tighter">
+            C8 Control
+          </h1>
+          <p className="text-slate-400 font-medium italic text-sm">Powered by Ag├¬ncia C8</p>
+        </div>
+
+        <Card className="bg-[#1E293B] border-slate-800 shadow-2xl overflow-hidden border-t-4 border-t-[#2D8CC7]">
+
+          {/* ÔöÇÔöÇ Login ÔöÇÔöÇ */}
+          {view === "login" && (
+            <>
+              <CardHeader>
+                <CardTitle className="text-white">Entrar no C8 Control</CardTitle>
+                <CardDescription className="text-slate-400 text-xs">
+                  Use o e-mail e senha configurados pelo administrador.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleLogin} className="space-y-4">
+                  {error && (
+                    <div className="flex items-center gap-2 rounded-md bg-red-500/10 border border-red-500/20 px-3 py-2 text-sm text-red-400">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      {error}
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">E-mail</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                      <Input
+                        type="email"
+                        placeholder="seu@email.com"
+                        className="bg-slate-900/50 border-slate-700 text-white pl-10 h-12"
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        autoComplete="email"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">Senha</Label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                      <Input
+                        type="password"
+                        placeholder="ÔÇóÔÇóÔÇóÔÇóÔÇóÔÇóÔÇóÔÇó"
+                        className="bg-slate-900/50 border-slate-700 text-white pl-10 h-12"
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                        autoComplete="current-password"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full bg-[#2D8CC7] hover:bg-[#2D8CC7]/90 h-12 font-bold"
+                    disabled={loading}
+                  >
+                    {loading
+                      ? <><Loader2 className="h-5 w-5 animate-spin mr-2" />Entrando...</>
+                      : "Entrar no C8 Control"
+                    }
+                  </Button>
+                </form>
+              </CardContent>
+              <CardFooter>
+                <Button
+                  variant="link"
+                  className="text-slate-500 text-xs w-full"
+                  onClick={() => { setError(null); setView("recovery"); }}
+                >
+                  Esqueceu sua senha? Recuperar acesso
+                </Button>
+              </CardFooter>
+            </>
+          )}
+
+          {/* ÔöÇÔöÇ Recupera├º├úo de senha ÔöÇÔöÇ */}
+          {view === "recovery" && (
+            <>
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Button
+                    variant="ghost" size="icon"
+                    className="h-8 w-8 text-slate-400"
+                    onClick={() => { setError(null); setView("login"); }}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </Button>
+                  Recuperar Senha
+                </CardTitle>
+                <CardDescription className="text-slate-400 text-xs">
+                  Enviaremos um link de redefini├º├úo para o seu e-mail.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleRecovery} className="space-y-4">
+                  {error && (
+                    <div className="flex items-center gap-2 rounded-md bg-red-500/10 border border-red-500/20 px-3 py-2 text-sm text-red-400">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      {error}
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">E-mail cadastrado</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                      <Input
+                        type="email"
+                        placeholder="seu@email.com"
+                        className="bg-slate-900/50 border-slate-700 text-white pl-10 h-12"
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full bg-[#2D8CC7] hover:bg-[#2D8CC7]/90 h-12 font-bold"
+                    disabled={loading}
+                  >
+                    {loading
+                      ? <><Loader2 className="h-5 w-5 animate-spin mr-2" />Enviando...</>
+                      : "Enviar link de recupera├º├úo"
+                    }
+                  </Button>
+                </form>
+              </CardContent>
+            </>
+          )}
+
+          {/* ÔöÇÔöÇ E-mail enviado ÔöÇÔöÇ */}
+          {view === "recovery_sent" && (
+            <>
+              <CardHeader>
+                <CardTitle className="text-white">E-mail enviado</CardTitle>
+                <CardDescription className="text-slate-400 text-xs">
+                  Se o e-mail estiver cadastrado, voc├¬ receber├í as instru├º├Áes para redefinir sua senha.
+                </CardDescription>
+              </CardHeader>
+              <CardFooter>
+                <Button
+                  variant="link"
+                  className="text-slate-400 text-xs w-full"
+                  onClick={() => { setError(null); setView("login"); }}
+                >
+                  Voltar ao login
+                </Button>
+              </CardFooter>
+            </>
+          )}
+        </Card>
+
+        <footer className="text-center text-slate-500 text-[10px] uppercase tracking-widest font-bold">
+          <p>&copy; {new Date().getFullYear()} Ag├¬ncia C8. Todos os Direitos Reservados.</p>
+        </footer>
+      </div>
+    </div>
+  );
+}
