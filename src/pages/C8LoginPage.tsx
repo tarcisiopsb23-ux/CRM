@@ -19,10 +19,8 @@ import type { Session } from "@supabase/supabase-js";
 import type { ClientAuth, ModulesConfig } from "@/contexts/ClientAuthContext";
 import type { DynamicUser } from "@/hooks/useDynamicAuth";
 
-const EDGE_URL  = import.meta.env.VITE_SUPABASE_URL as string;
-const ANON_KEY  = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
-
-interface ClientOption {  slug: string;
+interface ClientOption {
+  slug: string;
   name: string;
   logo_url: string | null;
 }
@@ -50,9 +48,15 @@ function incrementRateLimit(key: string) {
 }
 
 async function callAuth(body: Record<string, string>) {
-  const res = await fetch(`${EDGE_URL}/functions/v1/client-dashboard-auth`, {
+  const edgeUrl = import.meta.env.VITE_SUPABASE_URL as string;
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+  const res = await fetch(`${edgeUrl}/functions/v1/client-dashboard-auth`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` },
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": anonKey,
+      "Authorization": `Bearer ${anonKey}`,
+    },
     body: JSON.stringify(body),
   });
   const data = await res.json();
@@ -60,9 +64,10 @@ async function callAuth(body: Record<string, string>) {
 }
 
 function saveSession(slug: string, data: Record<string, unknown>, forceChange: boolean) {
-  const session       = data.session as Session;
+  const session         = data.session as Session;
   const bankAClientInfo = data.client_info as Record<string, unknown>;
-  const bankAUser     = data.user as Record<string, unknown>;
+  const bankAUser       = data.user as Record<string, unknown>;
+  const meta            = (bankAClientInfo.metadata ?? {}) as Record<string, unknown>;
 
   const dynamicUser: DynamicUser = {
     id:        bankAUser.id as string,
@@ -83,8 +88,8 @@ function saveSession(slug: string, data: Record<string, unknown>, forceChange: b
     show_ia_content: (bankAClientInfo.show_ia_content as boolean) ?? false,
     modules_config:  (bankAClientInfo.modules_config as ModulesConfig) ?? undefined,
     metadata: {
-      dashboard_performance: (bankAClientInfo.metadata as Record<string, unknown>)?.dashboard_performance as boolean ?? true,
-      dashboard_atendimento: (bankAClientInfo.metadata as Record<string, unknown>)?.dashboard_atendimento as boolean ?? false,
+      dashboard_performance: (meta.dashboard_performance as boolean) ?? true,
+      dashboard_atendimento: (meta.dashboard_atendimento as boolean) ?? false,
     },
     user:    dynamicUser,
     session: session,
@@ -142,9 +147,9 @@ export function C8LoginPage() {
       saveSession(slug, data, forceChange);
 
       if (forceChange) {
-        navigate(`/public/dashboard/${slug}/set-password`, { replace: true });
+        navigate(`/${slug}/set-password`, { replace: true });
       } else {
-        navigate(`/public/dashboard/${slug}`, { replace: true });
+        navigate(`/${slug}`, { replace: true });
       }
     } catch {
       setError("Erro ao conectar. Tente novamente.");
@@ -166,9 +171,9 @@ export function C8LoginPage() {
       saveSession(slug, data, forceChange);
 
       if (forceChange) {
-        navigate(`/public/dashboard/${slug}/set-password`, { replace: true });
+        navigate(`/${slug}/set-password`, { replace: true });
       } else {
-        navigate(`/public/dashboard/${slug}`, { replace: true });
+        navigate(`/${slug}`, { replace: true });
       }
     } catch {
       setError("Erro ao conectar. Tente novamente.");
