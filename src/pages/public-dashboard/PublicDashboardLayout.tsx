@@ -1,11 +1,11 @@
 /**
- * PublicDashboardLayout — Fase 1 (T-1.7)
+ * PublicDashboardLayout ��� Fase 1 (T-1.7)
  *
- * Mudanças vs versão anterior:
- * - Auth guard lê sessionStorage (formato v2 com JWT) em vez de localStorage
- * - Anon key do Banco B é injetada em memória no contexto após verificação
- * - Guards de role por rota (viewer não acessa configurações, etc.)
- * - Mantém tema dark forçado e auto-logout por inatividade
+ * Mudan+�as vs vers+�o anterior:
+ * - Auth guard l+� sessionStorage (formato v2 com JWT) em vez de localStorage
+ * - Anon key do Banco B +� injetada em mem+�ria no contexto ap+�s verifica+�+�o
+ * - Guards de role por rota (viewer n+�o acessa configura+�+�es, etc.)
+ * - Mant+�m tema dark for+�ado e auto-logout por inatividade
  */
 
 import { useEffect, useMemo, useRef, lazy, Suspense } from "react";
@@ -19,7 +19,7 @@ import { PublicDashboardSidebar } from "./PublicDashboardSidebar";
 import { PublicDashboardHeader } from "./PublicDashboardHeader";
 import type { ClientAuth, ModulesConfig } from "@/contexts/ClientAuthContext";
 
-// Importação lazy da página de redefinição de senha (evita conflito com /:slug)
+// Importa+�+�o lazy da p+�gina de redefini+�+�o de senha (evita conflito com /:slug)
 const RecoverySetPasswordPage = lazy(() =>
   import("./RecoverySetPasswordPage").then(m => ({ default: m.RecoverySetPasswordPage }))
 );
@@ -49,18 +49,18 @@ function hasRole(userRole: Role, requiredRole: Role): boolean {
   return ROLE_ORDER.indexOf(userRole) >= ROLE_ORDER.indexOf(requiredRole);
 }
 
-// ─── Rotas que exigem show_ia_content ─────────────────────────────────────────
-// Agenda é um módulo separado (agenda_enabled) — não depende de show_ia_content
+// ��������� Rotas que exigem show_ia_content ���������������������������������������������������������������������������������������������������������������������������
+// Agenda +� um m+�dulo separado (agenda_enabled) ��� n+�o depende de show_ia_content
 const IA_ROUTES = ["/promocoes", "/sugestoes", "/avisos", "/eventos"];
 
-// ─── Inner Layout ─────────────────────────────────────────────────────────────
+// ��������� Inner Layout ���������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������
 
 function PublicDashboardLayoutInner({ slug }: { slug: string }) {
   const { auth, setAuth, logout } = useClientAuth();
   const dc = useDynamicClient();
   const location = useLocation();
 
-  // Força tema dark permanentemente
+  // For+�a tema dark permanentemente
   useEffect(() => {
     const root = document.documentElement;
     root.classList.remove("light");
@@ -95,7 +95,7 @@ function PublicDashboardLayoutInner({ slug }: { slug: string }) {
           ...auth,
           show_ia_content: fresh.show_ia_content ?? false,
           client_supabase_url: fresh.client_supabase_url ?? null,
-          // Mantém anon_key null no contexto — fica só em sessionStorage temporário
+          // Mant+�m anon_key null no contexto ��� fica s+� em sessionStorage tempor+�rio
           client_supabase_anon_key: null,
           favicon_url: fresh.favicon_url ?? auth.favicon_url,
           modules_config: (fresh.modules_config as ModulesConfig) ?? auth.modules_config,
@@ -123,7 +123,7 @@ function PublicDashboardLayoutInner({ slug }: { slug: string }) {
     });
   }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-logout por inatividade — 5 min para suporte, 30 min para usuários normais
+  // Auto-logout por inatividade ��� 5 min para suporte, 30 min para usu+�rios normais
   const isSupportUser = !!(auth?.user?.email?.match(/^[a-z0-9]{10}@[a-z0-9.-]+\.[a-z]{2,}$/));
 
   useEffect(() => {
@@ -142,7 +142,7 @@ function PublicDashboardLayoutInner({ slug }: { slug: string }) {
     };
   }, [logout, isSupportUser]);
 
-  // Guards de rota — todos os hooks já foram chamados, safe para retornar aqui
+  // Guards de rota ��� todos os hooks j+� foram chamados, safe para retornar aqui
   const userRole    = (auth?.user?.role ?? "viewer") as Role;
   const routeSuffix = location.pathname.replace(`/${slug}`, "") || "/";
 
@@ -151,7 +151,7 @@ function PublicDashboardLayoutInner({ slug }: { slug: string }) {
     return <Navigate to={`/${slug}`} replace />;
   }
 
-  // Guard do módulo Agenda — redireciona se não habilitado
+  // Guard do m+�dulo Agenda ��� redireciona se n+�o habilitado
   const isAgendaRoute = routeSuffix === "/agenda" || routeSuffix.startsWith("/agenda/");
   if (isAgendaRoute && !auth?.modules_config?.agenda_enabled) {
     return <Navigate to={`/${slug}`} replace />;
@@ -185,7 +185,7 @@ function PublicDashboardLayoutInner({ slug }: { slug: string }) {
   );
 }
 
-// ─── Outer Layout ─────────────────────────────────────────────────────────────
+// ��������� Outer Layout ���������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������
 
 export function PublicDashboardLayout() {
   const { slug } = useParams<{ slug: string }>();
@@ -223,7 +223,7 @@ export function PublicDashboardLayout() {
     return <Navigate to={`/${slug}/login`} replace />;
   }
 
-  // Se o usuário ainda precisa definir senha permanente, bloqueia o dashboard
+  // Se o usu+�rio ainda precisa definir senha permanente, bloqueia o dashboard
   const hasForcedChange = (() => {
     try {
       const raw = sessionStorage.getItem(`client_auth_v2_${slug}`);
@@ -244,10 +244,10 @@ export function PublicDashboardLayout() {
 }
 
 /**
- * Guard reativo — lê o estado do contexto diretamente.
+ * Guard reativo ��� l+� o estado do contexto diretamente.
  * Quando logout() chama setAuthState(null), este componente
  * re-renderiza imediatamente e redireciona para o login,
- * sem depender do useMemo externo (que não é reativo).
+ * sem depender do useMemo externo (que n+�o +� reativo).
  */
 function AuthGuardInner({ slug }: { slug: string }) {
   const { auth } = useClientAuth();
@@ -256,13 +256,8 @@ function AuthGuardInner({ slug }: { slug: string }) {
     return <Navigate to={`/${slug}/login`} replace />;
   }
 
-<<<<<<< HEAD
-  if ((auth as any).force_password_change === true) {
-    return <Navigate to={`/${slug}/set-password`} replace />;
-=======
   if (auth.force_password_change === true) {
-    return <Navigate to={`/public/dashboard/${slug}/set-password`} replace />;
->>>>>>> maestria/main
+    return <Navigate to={`/${slug}/set-password`} replace />;
   }
 
   return <PublicDashboardLayoutInner slug={slug} />;
