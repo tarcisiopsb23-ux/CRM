@@ -29,8 +29,8 @@ BEGIN
       split_part(COALESCE(u.raw_user_meta_data->>'real_email', u.email), '@', 1)
     ),
     CASE
-      WHEN u.raw_user_meta_data->>'client_id' IS NOT NULL THEN 'viewer'
-      ELSE 'member'
+      WHEN u.raw_user_meta_data->>'client_id' IS NOT NULL THEN 'viewer'::public.user_role
+      ELSE 'member'::public.user_role
     END
   FROM auth.users u
   WHERE NOT EXISTS (
