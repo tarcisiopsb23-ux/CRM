@@ -133,16 +133,15 @@ serve(async (req) => {
     }
 
     if (!organizationId) {
-      // Usa a RPC que respeita o modo single-tenant (migration 148)
-      // — retorna a organização existente ou cria a primeira
-      const { data: orgId, error: orgErr } = await adminClient
-        .rpc("get_or_create_organization", {
-          p_name: `${fullName}'s Organization`,
-          p_slug: null,
-        });
-      if (orgErr) throw new Error("Falha ao vincular organização: " + orgErr.message);
-      organizationId = orgId as string;
-      role = "owner";
+      // Sempre usa a organização existente da agência (single-tenant)
+      const { data: orgRow, error: orgErr } = await adminClient
+        .from("organizations")
+        .select("id")
+        .limit(1)
+        .single();
+      if (orgErr || !orgRow) throw new Error("Organização da agência não encontrada.");
+      organizationId = orgRow.id as string;
+      role = "member"; // usuários externos não são owner da agência
     }
 
     const insertPayload = {
