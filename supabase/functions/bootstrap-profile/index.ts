@@ -133,16 +133,15 @@ serve(async (req) => {
     }
 
     if (!organizationId) {
-      const uidPrefix = user.id.slice(0, 8);
-      const slugBase = emailPrefix.toLowerCase().replace(/[^a-z0-9]/g, "") || "org";
-      const slug = `${slugBase}-${uidPrefix}`;
-      const { data: org, error: orgErr } = await adminClient
-        .from("organizations")
-        .insert({ name: `${fullName}'s Organization`, slug })
-        .select("id")
-        .single();
-      if (orgErr) throw orgErr;
-      organizationId = org.id as string;
+      // Usa a RPC que respeita o modo single-tenant (migration 148)
+      // — retorna a organização existente ou cria a primeira
+      const { data: orgId, error: orgErr } = await adminClient
+        .rpc("get_or_create_organization", {
+          p_name: `${fullName}'s Organization`,
+          p_slug: null,
+        });
+      if (orgErr) throw new Error("Falha ao vincular organização: " + orgErr.message);
+      organizationId = orgId as string;
       role = "owner";
     }
 
