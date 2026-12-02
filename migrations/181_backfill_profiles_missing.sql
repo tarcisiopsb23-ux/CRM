@@ -19,7 +19,7 @@ BEGIN
   END IF;
 
   -- Cria profiles para auth.users sem profile ainda
-  INSERT INTO public.profiles (id, organization_id, full_name, role)
+  INSERT INTO public.profiles (id, organization_id, full_name, email, role)
   SELECT
     u.id,
     v_org_id,
@@ -28,6 +28,7 @@ BEGIN
       u.raw_user_meta_data->>'name',
       split_part(COALESCE(u.raw_user_meta_data->>'real_email', u.email), '@', 1)
     ),
+    COALESCE(u.raw_user_meta_data->>'real_email', u.email, u.id::text),
     CASE
       WHEN u.raw_user_meta_data->>'client_id' IS NOT NULL THEN 'viewer'::public.user_role
       ELSE 'member'::public.user_role
