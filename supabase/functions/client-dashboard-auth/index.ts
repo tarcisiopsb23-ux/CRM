@@ -71,13 +71,13 @@ async function handleRequest(req: Request): Promise<Response> {
       : (async () => {
           const { data, error } = await admin
             .from("dashboard_users")
-            .select("client_slug, client_name, client_company")
+            .select("client_slug, client_id")
             .eq("real_email", emailNorm)
             .eq("active", true)
             .limit(10);
           if (error || !data || data.length === 0) return { slugNorm: "", notFound: true,  multiple: false, clients: [] };
           if (data.length === 1) return { slugNorm: String(data[0].client_slug).toLowerCase(), notFound: false, multiple: false, clients: [] };
-          // Múltiplos — buscar logos
+          // Múltiplos — buscar logos e nomes via clients
           const slugs = data.map(d => String(d.client_slug).toLowerCase());
           const { data: clientRows } = await admin
             .from("clients")
@@ -88,7 +88,7 @@ async function handleRequest(req: Request): Promise<Response> {
             const branding = row?.branding as Record<string,string> | null;
             return {
               slug: String(d.client_slug).toLowerCase(),
-              name: (row?.company ?? row?.name ?? d.client_name ?? d.client_slug) as string,
+              name: (row?.company ?? row?.name ?? d.client_slug) as string,
               logo_url: branding?.logo_url ?? null,
             };
           });
@@ -142,7 +142,6 @@ async function handleRequest(req: Request): Promise<Response> {
   const loginKey   = `${emailNorm}::${slugNorm}`;
   const emailLocal = emailNorm.split("@")[0]; // "cantinhodochurrascoto" de "cantinhodochurrascoto@gmail.com"
 
-<<<<<<< HEAD
   // Recalcula o e-mail interno com o mesmo algoritmo de crm-manage-user (FNV-1a 32-bit)
   const trySignIn = async (): Promise<{ ok: boolean; session?: Record<string,string>; userId?: string }> => {
     const raw      = `${emailNorm}::${slugNorm}`;
@@ -156,12 +155,6 @@ async function handleRequest(req: Request): Promise<Response> {
     const internalEmailV4 = `${slugSafe}.${ehash8}@c8.internal`;
 
     const emailLocalClean = emailNorm.split("@")[0].replace(/[^a-z0-9]/g, "");
-=======
-  // Formatos de email interno a tentar (em ordem):
-  //   1. email::slug@c8.internal  — usuários criados pela migration SQL original
-  //   2. emaillocal_slug@c8.internal — usuários criados via admin API (sem :: no email)
-  const trySignIn = async (): Promise<{ ok: boolean; session?: Record<string,string>; userId?: string; userMetadata?: Record<string, unknown> }> => {
->>>>>>> maestria/main
     const formats = [
       internalEmailV4,                                 // padrão atual v4 (FNV-1a)
       `${loginKey}@c8.internal`,                       // legado SQL
@@ -237,7 +230,6 @@ async function handleRequest(req: Request): Promise<Response> {
     // Caso contrário: continua — a RPC irá vincular auth_user_id no fire-and-forget abaixo.
   }
 
-<<<<<<< HEAD
   // ── Fase 3: verificar metadados do usuário (force_password_change / expiração) ─
   const { data: authUserData, error: authUserErr } = await admin.auth.admin.getUserById(signInRes.userId!);
   if (authUserErr) {
@@ -261,23 +253,6 @@ async function handleRequest(req: Request): Promise<Response> {
 
   // Fire-and-forget: last_seen + rate limit clear
   admin.rpc("update_dashboard_user_last_seen", { p_auth_user_id: signInRes.userId }).then(() => {});
-=======
-  // Verificar se senha temporária expirou
-  const userMeta = signInRes.userMetadata ?? {};
-  const tempExpiresAt = userMeta.temp_password_expires_at as string | null | undefined;
-  if (tempExpiresAt && new Date(tempExpiresAt) < new Date()) {
-    return json({ error: "Senha temporária expirada. Solicite um novo convite." }, 401);
-  }
-
-  const forcePasswordChange = !!(userMeta.force_password_change);
-
-  // Fire-and-forget: last_seen + vincula auth_user_id se ainda NULL (backfill 178) + limpa rate limit
-  const realEmail = (duRow?.real_email as string | null) ?? null;
-  admin.rpc("update_dashboard_user_last_seen", {
-    p_auth_user_id: signInRes.userId,
-    p_real_email: realEmail,
-  }).then(() => {});
->>>>>>> maestria/main
   admin.from("dashboard_login_attempts").delete().eq("rate_key", rateKey).then(() => {});
 
   // Garante organization_id — usa du.organization_id, com fallback em clients.organization_id
