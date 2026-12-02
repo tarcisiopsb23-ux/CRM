@@ -265,6 +265,8 @@ async function handleRequest(req: Request): Promise<Response> {
     return (data as { organization_id: string } | null)?.organization_id ?? null;
   })();
 
+  const forcePasswordChange = !!(meta.force_password_change);
+
   return json({
     session: signInRes.session,
     force_password_change: forcePasswordChange,
@@ -287,8 +289,7 @@ async function handleRequest(req: Request): Promise<Response> {
       client_supabase_anon_key: null,
       migration_completed:  duRow.migration_completed  ?? true,
     },
-    slug:                 slugNorm,
-    mode:                 "bank_a",
-    force_password_change: !!meta.force_password_change,
+    slug: slugNorm,
+    mode: "bank_a",
   });
 }
