@@ -1,0 +1,7 @@
+{
+  "task_id": "task-omni-impl",
+  "task_description": "Implement the omnichannel contact-management modal (ContactSheet) in C8 Control's OmnichannelInboxPage; add an event_type Switch + handoff/outbound/resolved branches to the 3 n8n agent workflows (WhatsApp/Instagram/Facebook) in CRM; create the n8n summary workflow; and add omniSummaryWebhookUrl to N8nConfig in both repos. Commits land on origin main per the user's explicit authorization.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002"],
+  "blocked_reason": null
+}

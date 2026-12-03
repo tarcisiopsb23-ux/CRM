@@ -2,19 +2,21 @@
  * Edge Function: c8-reset-password
  * Projeto: Maestr.ia
  *
- * Reseta ou cria a senha do usuário principal de um cliente
- * diretamente no auth.users do Banco B daquele cliente.
- * Envia e-mail com senha temporária via Resend.
+ * Reseta/cria a senha do usuário principal de um tenant no Banco A.
+ * Também funciona como "reenvio de convite" quando resend_invite=true.
  *
- * Não usa mais CRM_URL, CRM_API_KEY.
+ * Busca o usuário em dashboard_users filtrando por client_id,
+ * atualiza a senha via auth.admin, envia e-mail via Resend e
+ * seta invite_pending = true em dashboard_users.
  *
- * Secrets necessários:
- *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY — Banco A (injetados automaticamente)
- *   RESEND_API_KEY, RESEND_FROM_EMAIL       — e-mail
- *   APP_URL                                 — base URL do dashboard
+ * Secrets (todos injetados automaticamente no Supabase):
+ *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ *   RESEND_API_KEY, RESEND_FROM_EMAIL (opcional)
+ *   C8_CONTROL_URL / APP_URL (URL base do dashboard)
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getEmailTemplate } from "../_shared/emailTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,21 +25,31 @@ const corsHeaders = {
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
-    status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 }
 
 function generateTempPassword(): string {
-  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
-  const groups = 3; const groupLen = 4;
-  let pwd = "";
-  const bytes = new Uint8Array(groups * groupLen);
-  crypto.getRandomValues(bytes);
-  for (let g = 0; g < groups; g++) {
-    if (g > 0) pwd += "-";
-    for (let i = 0; i < groupLen; i++) pwd += chars[bytes[g * groupLen + i] % chars.length];
-  }
-  return pwd;
+  // Formato: Xxxx-9999-!xxx — garante maiúscula, número e símbolo para políticas de senha forte
+  const lower  = "abcdefghjkmnpqrstuvwxyz";
+  const upper  = "ABCDEFGHJKMNPQRSTUVWXYZ";
+  const digits = "23456789";
+  const syms   = "!@#$";
+
+  const rand = (chars: string) => chars[Math.floor(Math.random() * chars.length)];
+  const randBytes = (chars: string, n: number) => {
+    const bytes = new Uint8Array(n);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes).map(b => chars[b % chars.length]).join("");
+  };
+
+  // Garantir pelo menos 1 de cada categoria obrigatória
+  const part1 = rand(upper) + randBytes(lower, 3);   // Xxxx
+  const part2 = randBytes(digits, 4);                 // 9999
+  const part3 = rand(syms) + randBytes(lower, 3);     // !xxx
+
+  return `${part1}-${part2}-${part3}`;
 }
 
 Deno.serve(async (req: Request) => {
@@ -47,130 +59,197 @@ Deno.serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return json({ error: "Não autorizado" }, 401);
 
-    const maestriaAdmin = createClient(
+    const adminClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { auth: { persistSession: false } }
     );
 
+    // Validate caller
     const jwt = authHeader.replace("Bearer ", "").trim();
-    const { data: { user: caller }, error: jwtErr } = await maestriaAdmin.auth.getUser(jwt);
+    const { data: { user: caller }, error: jwtErr } = await adminClient.auth.getUser(jwt);
     if (jwtErr || !caller) return json({ error: "Sessão inválida" }, 401);
 
-    const { data: profile } = await maestriaAdmin
-      .from("profiles").select("role, organization_id").eq("id", caller.id).single();
+    const { data: profile } = await adminClient
+      .from("profiles")
+      .select("role, organization_id")
+      .eq("id", caller.id)
+      .single();
     if (!["owner", "admin"].includes(profile?.role ?? ""))
       return json({ error: "Apenas owner/admin" }, 403);
 
     const body = await req.json() as {
-      client_id: string;
-      email: string;
-      client_name?: string;
+      tenant_id?: string;
+      user_id?: string;
+      email?: string;
+      resend_invite?: boolean;
     };
 
-    const { client_id, email } = body;
-    if (!client_id) return json({ error: "client_id é obrigatório" }, 400);
-    if (!email?.includes("@")) return json({ error: "E-mail inválido" }, 400);
+    const { tenant_id, user_id, resend_invite } = body;
+    if (!tenant_id && !user_id) return json({ error: "tenant_id ou user_id é obrigatório" }, 400);
 
-    // ── Busca credenciais do Banco B ──────────────────────────────────────────
-    const { data: clientRow, error: clientErr } = await maestriaAdmin
+    // ── Busca o usuário alvo ──────────────────────────────────────────────────
+    let dashboardUser: { id: string; auth_user_id: string | null; real_email: string | null; login_key: string | null; client_id: string } | null = null;
+
+    if (user_id) {
+      // Busca por auth_user_id individual
+      const { data, error: duErr } = await adminClient
+        .from("dashboard_users")
+        .select("id, auth_user_id, real_email, login_key, client_id")
+        .eq("auth_user_id", user_id)
+        .maybeSingle();
+      if (duErr || !data?.auth_user_id) {
+        return json({ error: "Usuário não encontrado em dashboard_users." }, 404);
+      }
+      dashboardUser = data;
+    } else {
+      // Busca o usuário do tenant.
+      // Quando body.email está presente (ex: reset de usuário secundário sem auth_user_id),
+      // filtra por real_email para não atingir o usuário principal por engano.
+      let tenantQuery = adminClient
+        .from("dashboard_users")
+        .select("id, auth_user_id, real_email, login_key, client_id")
+        .eq("client_id", tenant_id!)
+        .eq("is_support", false);
+      if (body.email) {
+        tenantQuery = tenantQuery.eq("real_email", body.email);
+      } else {
+        // Sem e-mail específico: pega o primeiro (usuário principal) por ordem de criação
+        tenantQuery = tenantQuery.order("created_at", { ascending: true }).limit(1);
+      }
+      const { data, error: duErr } = await tenantQuery.maybeSingle();
+      if (duErr || !data) {
+        return json({ error: "Usuário principal não encontrado em dashboard_users. Provisione o tenant primeiro." }, 404);
+      }
+
+      // Se auth_user_id é NULL, tentar localizar ou criar o usuário em auth.users
+      if (!data.auth_user_id) {
+        const slug = data.login_key?.split('::')[1] ?? 'tenant';
+        const internalEmail = `${data.real_email}::${slug}@c8.internal`;
+        console.log("[c8-reset-password] auth_user_id NULL, buscando em auth.users:", internalEmail);
+
+        // Busca via Admin API (listUsers com filtro por email)
+        let existingUserId: string | null = null;
+        try {
+          const { data: { users }, error: listErr } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
+          if (!listErr && users) {
+            const found = users.find(u => u.email === internalEmail || u.email === data.real_email);
+            if (found) existingUserId = found.id;
+          }
+        } catch (e) {
+          console.error("[c8-reset-password] Erro ao buscar auth.users:", e);
+        }
+
+        if (existingUserId) {
+          console.log("[c8-reset-password] Usuário encontrado em auth.users:", existingUserId);
+          await adminClient.from('dashboard_users').update({ auth_user_id: existingUserId }).eq('id', data.id);
+          data.auth_user_id = existingUserId;
+        } else {
+          console.log("[c8-reset-password] Criando novo usuário em auth.users:", internalEmail);
+          const { data: newUser, error: createErr } = await adminClient.auth.admin.createUser({
+            email: internalEmail,
+            password: crypto.randomUUID().replace(/-/g, '').slice(0, 16) + 'Aa1!',
+            email_confirm: true,
+            user_metadata: { real_email: data.real_email, client_id: data.client_id }
+          });
+          if (createErr || !newUser?.user) {
+            console.error("[c8-reset-password] Falha ao criar auth user:", createErr);
+            return json({ error: 'Falha ao criar usuário: ' + (createErr?.message ?? 'erro desconhecido') }, 500);
+          }
+          await adminClient.from('dashboard_users').update({ auth_user_id: newUser.user.id }).eq('id', data.id);
+          data.auth_user_id = newUser.user.id;
+          console.log("[c8-reset-password] Novo usuário criado:", newUser.user.id);
+        }
+      }
+
+      dashboardUser = data;
+    }
+
+    const resolvedTenantId = tenant_id ?? dashboardUser!.client_id;
+
+    // Fetch client info
+    const { data: clientRow, error: clientErr } = await adminClient
       .from("clients")
-      .select("name, company, dashboard_slug, client_supabase_url, client_supabase_service_key")
-      .eq("id", client_id)
+      .select("name, company, dashboard_slug")
+      .eq("id", resolvedTenantId)
       .maybeSingle();
 
     if (clientErr || !clientRow) return json({ error: "Cliente não encontrado" }, 404);
 
-    const bankBUrl = (clientRow as Record<string, unknown>).client_supabase_url as string | null;
-    const bankBKey = (clientRow as Record<string, unknown>).client_supabase_service_key as string | null;
-
-    if (!bankBUrl || !bankBKey)
-      return json({ error: `Cliente "${clientRow.name}" sem Banco B configurado.` }, 400);
-
-    const bankBAdmin = createClient(bankBUrl, bankBKey, { auth: { persistSession: false } });
+    const displayName = clientRow.company ?? clientRow.name ?? resolvedTenantId;
+    const slug = clientRow.dashboard_slug as string | null;
+    const c8Base = (Deno.env.get("C8_CONTROL_URL") ?? Deno.env.get("APP_URL") ?? "https://app.c8control.com.br").replace(/\/$/, "");
+    const loginUrl = slug
+      ? `${c8Base}/${slug}/login`
+      : c8Base;
 
     const tempPassword = generateTempPassword();
-    const displayName  = body.client_name ?? clientRow.company ?? clientRow.name ?? email.split("@")[0];
+    const userEmail = dashboardUser!.real_email ?? body.email ?? dashboardUser!.login_key?.split("::")?.[0] ?? "";
 
-    // ── Localiza usuário no Banco B ───────────────────────────────────────────
-    const { data: usersPage } = await bankBAdmin.auth.admin.listUsers({ perPage: 1000 });
-    const existing = usersPage?.users?.find(
-      (u: { email?: string }) => u.email?.toLowerCase() === email.toLowerCase()
-    );
+    console.log("[c8-reset-password] Atualizando senha para auth_user_id:", dashboardUser!.auth_user_id, "email:", userEmail);
 
-    let isNewUser: boolean;
-
-    if (existing) {
-      const { error: updateErr } = await bankBAdmin.auth.admin.updateUserById(existing.id, {
-        password: tempPassword,
-        ban_duration: "none",
-        user_metadata: {
-          ...existing.user_metadata,
-          force_password_change:    true,
-          temp_password_expires_at: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
-        },
-      });
-      if (updateErr) return json({ error: `Erro ao atualizar senha: ${updateErr.message}` }, 500);
-      isNewUser = false;
-    } else {
-      // Usuário não existe — cria novo
-      const { error: createErr } = await bankBAdmin.auth.admin.createUser({
-        email:         email.toLowerCase(),
-        password:      tempPassword,
-        email_confirm: true,
-        user_metadata: {
-          full_name:                displayName,
-          client_id,
-          role:                     "owner",
-          force_password_change:    true,
-          temp_password_expires_at: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
-        },
-      });
-      if (createErr) return json({ error: `Erro ao criar usuário: ${createErr.message}` }, 500);
-      isNewUser = true;
+    // Update password via auth.admin — also set temp_password_expires_at
+    const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+    const { error: updateErr } = await adminClient.auth.admin.updateUserById(dashboardUser!.auth_user_id!, {
+      password: tempPassword,
+      user_metadata: {
+        force_password_change: true,
+        temp_password_expires_at: expiresAt,
+      },
+    });
+    if (updateErr) {
+      console.error("[c8-reset-password] Erro updateUserById:", updateErr);
+      return json({ error: `Erro ao atualizar senha: ${updateErr.message}` }, 500);
     }
 
-    // ── Atualiza status no Banco A ────────────────────────────────────────────
-    await maestriaAdmin
-      .from("crm_client_plans")
-      .update({ provisioning_status: isNewUser ? "confirmed" : "sent" })
-      .eq("client_id", client_id);
+    console.log("[c8-reset-password] Senha atualizada. Enviando e-mail para:", userEmail);
 
-    // ── E-mail via Resend ─────────────────────────────────────────────────────
+    // Set invite_pending = true in dashboard_users
+    await adminClient
+      .from("dashboard_users")
+      .update({ invite_pending: true })
+      .eq("id", dashboardUser!.id);
+
+    // Update provisioning_status in crm_client_plans (only when acting on tenant level)
+    if (!user_id) {
+      await adminClient
+        .from("crm_client_plans")
+        .update({ provisioning_status: "sent" })
+        .eq("client_id", resolvedTenantId);
+    }
+
+    // Send email via Resend
     const resendKey = Deno.env.get("RESEND_API_KEY");
-    // Remetente sempre no domínio c8control.com.br
     const fromEmail = Deno.env.get("C8_FROM_EMAIL") ?? "noreply@c8control.com.br";
-    const slug      = (clientRow as Record<string, unknown>).dashboard_slug as string | null;
-    const c8Base    = (Deno.env.get("C8_CONTROL_URL") ?? Deno.env.get("APP_URL") ?? "https://app.c8control.com.br").replace(/\/$/, "");
-    const loginUrl  = slug ? `${c8Base}/${slug}` : c8Base;
 
     if (!resendKey) {
-      return json({ success: true, is_new_user: isNewUser, temp_password: tempPassword,
-        warning: "RESEND_API_KEY não configurado — e-mail não enviado." });
+      return json({
+        success: true,
+        temp_password: tempPassword,
+        warning: "RESEND_API_KEY não configurado — e-mail não enviado.",
+      });
     }
 
-    // Tenta buscar template customizado do banco; fallback para HTML inline
-    const { getEmailTemplate } = await import("../_shared/emailTemplate.ts");
-    const { data: callerProfile } = await maestriaAdmin
-      .from("profiles").select("organization_id").eq("id", caller.id).single();
-    const orgId = callerProfile?.organization_id;
+    const orgId = profile?.organization_id;
+    const tplSlug = resend_invite ? "tenant_welcome" : "password_reset";
+    const tpl = orgId
+      ? await getEmailTemplate(adminClient, orgId, tplSlug, {
+          client_name: displayName,
+          user_email: userEmail,
+          temp_password: tempPassword,
+          dashboard_url: loginUrl,
+        })
+      : null;
 
-    const tplSlug = isNewUser ? "tenant_welcome" : "password_reset";
-    const tpl = orgId ? await getEmailTemplate(maestriaAdmin, orgId, tplSlug, {
-      client_name:   displayName,
-      user_email:    email,
-      temp_password: tempPassword,
-      dashboard_url: loginUrl,
-    }) : null;
-
+    const isInvite = !!resend_invite;
     const emailHtml = tpl?.html ?? `
       <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px">
-        <h2 style="color:#7c3aed">${isNewUser ? "Bem-vindo ao C8 Control!" : "Nova senha temporária"}</h2>
-        <p>Olá, <strong>${displayName}</strong>!</p>
+        <h2 style="color:#7c3aed">${isInvite ? "Bem-vindo ao C8 Control!" : "Nova senha temporária"}</h2>
+        <p>Olá! Acesse o dashboard de <strong>${displayName}</strong>.</p>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:20px;margin:20px 0">
           <p style="margin:6px 0"><strong>URL:</strong> <a href="${loginUrl}" style="color:#7c3aed">${loginUrl}</a></p>
-          <p style="margin:6px 0"><strong>E-mail:</strong> ${email}</p>
-          <p style="margin:12px 0 6px 0"><strong>Senha temporária:</strong></p>
+          <p style="margin:6px 0"><strong>E-mail:</strong> ${userEmail}</p>
+          <p style="margin:12px 0 6px 0"><strong>Senha temporária (válida por 72h):</strong></p>
           <div style="background:#ede9fe;border:1px solid #c4b5fd;border-radius:6px;padding:12px;text-align:center">
             <span style="font-family:monospace;font-size:22px;font-weight:bold;color:#5b21b6;letter-spacing:2px">${tempPassword}</span>
           </div>
@@ -181,27 +260,36 @@ Deno.serve(async (req: Request) => {
         </div>
       </div>`;
 
-    const emailSubject = tpl?.subject ?? (isNewUser ? "Seu acesso ao C8 Control está pronto!" : "Nova senha temporária — C8 Control");
+    const emailSubject = tpl?.subject ?? (isInvite
+      ? `Seu acesso ao ${displayName} está pronto!`
+      : `Nova senha temporária — ${displayName}`);
 
     const emailRes = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: fromEmail, to: [email], subject: emailSubject, html: emailHtml }),
+      body: JSON.stringify({ from: fromEmail, to: [userEmail], subject: emailSubject, html: emailHtml }),
     });
 
     if (!emailRes.ok) {
       const errBody = await emailRes.text();
-      return json({ success: true, is_new_user: isNewUser, temp_password: tempPassword,
-        warning: `Senha ${isNewUser ? "criada" : "atualizada"} mas e-mail não enviado (Resend: ${errBody}).` });
+      return json({
+        success: true,
+        temp_password: tempPassword,
+        warning: `Senha atualizada mas e-mail não enviado (Resend: ${errBody}).`,
+      });
     }
 
     return json({
-      success: true, is_new_user: isNewUser,
-      message: isNewUser ? `Usuário criado e e-mail enviado para ${email}` : `Nova senha enviada para ${email}`,
+      success: true,
+      message: isInvite
+        ? `Convite reenviado para ${userEmail}`
+        : `Nova senha temporária enviada para ${userEmail}`,
     });
 
   } catch (err) {
-    console.error("[c8-reset-password]", err);
-    return json({ error: `Erro interno: ${String(err)}` }, 500);
+    const msg = err instanceof Error ? err.message : String(err);
+    const stack = err instanceof Error ? err.stack : undefined;
+    console.error("[c8-reset-password] ERRO:", msg, stack);
+    return json({ error: `Erro interno: ${msg}` }, 500);
   }
 });

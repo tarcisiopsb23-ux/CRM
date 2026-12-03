@@ -358,13 +358,12 @@ Deno.serve(async (req) => {
         p_display_name:     event.sender_name ?? null,
         p_username:         event.sender_name ?? null,
       }).then(({ data: omniResult }) => {
-        // Migration 149 alterou retorno de UUID para JSONB { contact_id, identity_id, ... }
-        const omniContactId = (omniResult as any)?.contact_id ?? (omniResult as string | null);
+        const omniContactId = (omniResult as { contact_id: string } | null)?.contact_id ?? null;
         if (omniContactId && conversationId) {
           // Vincula omni_contact_id à conversa quando ela for criada
           admin.rpc("link_conversation_omni_contact", {
             p_conversation_id: conversationId,
-            p_omni_contact_id: omniContactId as string,
+            p_omni_contact_id: omniContactId,
           }).catch(() => {});
         }
       }).catch(() => {});
@@ -461,6 +460,7 @@ Deno.serve(async (req) => {
           method:  "POST",
           headers: { "Content-Type": "application/json" },
           body:    JSON.stringify({
+            source:             'client',
             client_id:          clientId,
             organization_id:    orgId,
             meta_connection_id: conn.id,

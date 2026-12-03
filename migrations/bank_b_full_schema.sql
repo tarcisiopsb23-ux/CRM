@@ -1,4 +1,34 @@
+<<<<<<< HEAD
 ﻿
+=======
+-- ============================================================
+-- BANCO B — Schema Completo do Cliente
+-- Arquivo único, idempotente (pode rodar múltiplas vezes sem erro)
+--
+-- Executar via n8n em TODOS os clientes ao modificar este arquivo,
+-- ou automaticamente quando um novo cliente preencher os campos
+-- client_supabase_url e client_supabase_anon_key no Banco A.
+--
+-- Cobertura:
+--   • Controle de versão (schema_migrations)
+--   • Usuários do dashboard (crm_users)
+--   • CRM: contatos, produtos, pipeline, negociações
+--   • WhatsApp: sessões (metadados; token fica no VPS)
+--   • Conteúdo IA: eventos, promoções, sugestões, avisos
+--   • IA: lembretes rápidos
+--   • Cobranças do cliente (client_charges)
+--   • Configurações gerais (ai_settings) — todos os campos
+--   • RLS em todas as tabelas
+--   • Triggers de updated_at e sincronização auth.users → crm_users
+--   • RPC segura para salvar chave Asaas
+--   • RPC exec_sql para provisionamento remoto via Edge Function
+--   • Agency Bot Configs: tabelas e RPC do bot da agência
+--   • Seed de estágios padrão do pipeline
+-- ============================================================
+
+-- ── 0. Controle de versão ─────────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.schema_migrations (
   version    TEXT        PRIMARY KEY,
   applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -10,6 +40,11 @@ DROP POLICY IF EXISTS "write_migrations" ON public.schema_migrations;
 CREATE POLICY "read_migrations"  ON public.schema_migrations FOR SELECT USING (true);
 CREATE POLICY "write_migrations" ON public.schema_migrations FOR INSERT TO authenticated WITH CHECK (true);
 
+<<<<<<< HEAD
+=======
+-- ── 1. Usuários do dashboard ──────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.crm_users (
   id           UUID        PRIMARY KEY,
   client_id    TEXT        NOT NULL,
@@ -25,6 +60,11 @@ CREATE TABLE IF NOT EXISTS public.crm_users (
 );
 CREATE INDEX IF NOT EXISTS idx_crm_users_client_id ON public.crm_users(client_id);
 
+<<<<<<< HEAD
+=======
+-- ── 2. Contatos do CRM ────────────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.crm_contacts (
   id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   client_id  TEXT        NOT NULL,
@@ -41,6 +81,11 @@ CREATE TABLE IF NOT EXISTS public.crm_contacts (
 CREATE INDEX IF NOT EXISTS idx_crm_contacts_client_id ON public.crm_contacts(client_id);
 CREATE INDEX IF NOT EXISTS idx_crm_contacts_phone     ON public.crm_contacts(phone);
 
+<<<<<<< HEAD
+=======
+-- ── 3. Produtos e serviços ────────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.crm_products (
   id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   client_id   TEXT        NOT NULL,
@@ -54,6 +99,11 @@ CREATE TABLE IF NOT EXISTS public.crm_products (
 );
 CREATE INDEX IF NOT EXISTS idx_crm_products_client_id ON public.crm_products(client_id);
 
+<<<<<<< HEAD
+=======
+-- ── 4. Etapas do pipeline de vendas ──────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.crm_pipeline_stages (
   id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   client_id  TEXT        NOT NULL,
@@ -64,6 +114,11 @@ CREATE TABLE IF NOT EXISTS public.crm_pipeline_stages (
 );
 CREATE INDEX IF NOT EXISTS idx_crm_pipeline_client_id ON public.crm_pipeline_stages(client_id, "order");
 
+<<<<<<< HEAD
+=======
+-- ── 5. Negociações (deals) ────────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.crm_deals (
   id                  UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   client_id           TEXT        NOT NULL,
@@ -83,6 +138,11 @@ CREATE INDEX IF NOT EXISTS idx_crm_deals_client_id ON public.crm_deals(client_id
 CREATE INDEX IF NOT EXISTS idx_crm_deals_stage_id  ON public.crm_deals(stage_id);
 CREATE INDEX IF NOT EXISTS idx_crm_deals_status    ON public.crm_deals(status);
 
+<<<<<<< HEAD
+=======
+-- ── 6. Sessões WhatsApp ───────────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.crm_whatsapp_sessions (
   id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   client_id       TEXT        NOT NULL,
@@ -97,6 +157,11 @@ CREATE TABLE IF NOT EXISTS public.crm_whatsapp_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_crm_whatsapp_client_id ON public.crm_whatsapp_sessions(client_id);
 
+<<<<<<< HEAD
+=======
+-- ── 7. Tabelas de Conteúdo IA ─────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.ai_events (
   id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   client_id   TEXT        NOT NULL,
@@ -114,6 +179,49 @@ CREATE TABLE IF NOT EXISTS public.ai_events (
 CREATE INDEX IF NOT EXISTS idx_ai_events_client_id ON public.ai_events(client_id);
 CREATE INDEX IF NOT EXISTS idx_ai_events_date      ON public.ai_events(date);
 
+<<<<<<< HEAD
+=======
+CREATE TABLE IF NOT EXISTS public.ai_promotions (
+  id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  title       TEXT        NOT NULL,
+  description TEXT,
+  validity    TEXT,
+  type        TEXT,
+  rules       TEXT,
+  status      TEXT        NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_ai_promotions_status ON public.ai_promotions(status);
+
+CREATE TABLE IF NOT EXISTS public.ai_suggestions (
+  id          UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+  name        TEXT          NOT NULL,
+  description TEXT,
+  price       NUMERIC(10,2),
+  image_url   TEXT,
+  rules       TEXT,
+  status      TEXT          NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at  TIMESTAMPTZ   NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ   NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_ai_suggestions_status ON public.ai_suggestions(status);
+
+CREATE TABLE IF NOT EXISTS public.ai_notices (
+  id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  message     TEXT        NOT NULL,
+  priority    TEXT        NOT NULL DEFAULT 'baixa' CHECK (priority IN ('alta','média','baixa')),
+  validity    TEXT,
+  rules       TEXT,
+  status      TEXT        NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_ai_notices_status ON public.ai_notices(status);
+
+-- ── 8. Lembretes rápidos ──────────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.ai_reminders (
   id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   client_id  TEXT        NOT NULL,
@@ -127,6 +235,11 @@ CREATE TABLE IF NOT EXISTS public.ai_reminders (
 CREATE INDEX IF NOT EXISTS idx_ai_reminders_client_id ON public.ai_reminders(client_id);
 CREATE INDEX IF NOT EXISTS idx_ai_reminders_due_date  ON public.ai_reminders(due_date) WHERE NOT completed;
 
+<<<<<<< HEAD
+=======
+-- ── 9. Cobranças do cliente ───────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.client_charges (
   id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
   client_id       TEXT          NOT NULL,
@@ -160,6 +273,11 @@ CREATE INDEX IF NOT EXISTS idx_client_charges_status    ON public.client_charges
 CREATE INDEX IF NOT EXISTS idx_client_charges_due_date  ON public.client_charges(due_date);
 CREATE INDEX IF NOT EXISTS idx_client_charges_asaas_id  ON public.client_charges(asaas_id);
 
+<<<<<<< HEAD
+=======
+-- ── 10. Configurações do agente (ai_settings) ────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE TABLE IF NOT EXISTS public.ai_settings (
   id                   UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   establishment_name   TEXT,
@@ -193,6 +311,100 @@ CREATE OR REPLACE VIEW public.ai_settings_safe WITH (security_invoker = true) AS
     pix_enabled, boleto_enabled, credit_card_enabled, updated_at, created_at
   FROM public.ai_settings;
 
+<<<<<<< HEAD
+=======
+-- ── 11. Agency Bot Configs ────────────────────────────────────────────────────
+-- Configurações do bot de atendimento da própria agência
+-- (leads que chegam nos canais da agência: WhatsApp, Instagram, Facebook)
+
+CREATE TABLE IF NOT EXISTS public.agency_bot_configs (
+  id                          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id             UUID        NOT NULL,
+  agent_name                  TEXT,
+  agent_role                  TEXT,
+  agent_description           TEXT,
+  tone                        TEXT,
+  formality                   TEXT,
+  use_emojis                  BOOLEAN     DEFAULT false,
+  response_length             TEXT,
+  objective                   TEXT,
+  instructions                TEXT,
+  behavior_use_knowledge      BOOLEAN     DEFAULT true,
+  behavior_collect_data       BOOLEAN     DEFAULT false,
+  behavior_handoff            BOOLEAN     DEFAULT true,
+  handoff_keywords            TEXT[],
+  handoff_after_mins          INTEGER     DEFAULT 5,
+  is_active                   BOOLEAN     DEFAULT true,
+  auto_assign                 BOOLEAN     DEFAULT false,
+  fallback_assign_after_mins  INTEGER     DEFAULT 2,
+  created_at                  TIMESTAMPTZ DEFAULT now(),
+  updated_at                  TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT agency_bot_configs_org_unique UNIQUE (organization_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.agency_channel_configs (
+  id                      UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id         UUID        NOT NULL,
+  channel_type            TEXT        NOT NULL CHECK (channel_type IN (
+                            'whatsapp','instagram_dm','instagram_comment',
+                            'facebook_dm','facebook_comment'
+                          )),
+  agent_name              TEXT,
+  agent_role              TEXT,
+  agent_description       TEXT,
+  tone                    TEXT,
+  formality               TEXT,
+  use_emojis              BOOLEAN,
+  response_length         TEXT,
+  objective               TEXT,
+  instructions            TEXT,
+  behavior_use_knowledge  BOOLEAN,
+  behavior_collect_data   BOOLEAN,
+  behavior_handoff        BOOLEAN,
+  handoff_keywords        TEXT[],
+  handoff_after_mins      INTEGER,
+  behavior_create_opportunity  BOOLEAN DEFAULT false,
+  respond_outside_hours        BOOLEAN DEFAULT false,
+  outside_hours_message        TEXT,
+  is_enabled              BOOLEAN     DEFAULT true,
+  created_at              TIMESTAMPTZ DEFAULT now(),
+  updated_at              TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT agency_channel_configs_org_channel_unique UNIQUE (organization_id, channel_type)
+);
+
+-- Campos de config independente por canal (padrão ChatbotAgentePage).
+-- Idempotente: garante as colunas em bancos já provisionados com versão anterior.
+ALTER TABLE public.agency_channel_configs
+  ADD COLUMN IF NOT EXISTS behavior_create_opportunity BOOLEAN DEFAULT false,
+  ADD COLUMN IF NOT EXISTS respond_outside_hours        BOOLEAN DEFAULT false,
+  ADD COLUMN IF NOT EXISTS outside_hours_message        TEXT;
+
+CREATE TABLE IF NOT EXISTS public.agency_knowledge_faqs (
+  id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id UUID        NOT NULL,
+  question        TEXT        NOT NULL,
+  answer          TEXT        NOT NULL,
+  category        TEXT,
+  priority        INTEGER     DEFAULT 0,
+  active          BOOLEAN     DEFAULT true,
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  updated_at      TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.agency_knowledge_policies (
+  id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id UUID        NOT NULL,
+  title           TEXT        NOT NULL,
+  content         TEXT        NOT NULL,
+  policy_type     TEXT,
+  active          BOOLEAN     DEFAULT true,
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  updated_at      TIMESTAMPTZ DEFAULT now()
+);
+
+-- ── 12. RLS ───────────────────────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 DO $rls$
 DECLARE t TEXT;
 BEGIN
@@ -209,6 +421,37 @@ BEGIN
   END LOOP;
 END $rls$;
 
+<<<<<<< HEAD
+=======
+-- RLS das tabelas de agency bot (sem get_user_organization_id no Banco B —
+-- acesso autenticado total, mesma política das demais tabelas operacionais)
+DO $rls_agency$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'agency_bot_configs',
+    'agency_channel_configs',
+    'agency_knowledge_faqs',
+    'agency_knowledge_policies'
+  ] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS "authenticated_access" ON public.%I', t);
+    EXECUTE format('CREATE POLICY "authenticated_access" ON public.%I FOR ALL TO authenticated USING (true) WITH CHECK (true)', t);
+    EXECUTE format('DROP POLICY IF EXISTS "no_anon_access" ON public.%I', t);
+    EXECUTE format('CREATE POLICY "no_anon_access" ON public.%I FOR ALL TO anon USING (false)', t);
+  END LOOP;
+END $rls_agency$;
+
+-- ── 13. GRANTs ────────────────────────────────────────────────────────────────
+
+GRANT ALL ON public.agency_bot_configs        TO authenticated, service_role;
+GRANT ALL ON public.agency_channel_configs    TO authenticated, service_role;
+GRANT ALL ON public.agency_knowledge_faqs     TO authenticated, service_role;
+GRANT ALL ON public.agency_knowledge_policies TO authenticated, service_role;
+
+-- ── 14. Trigger updated_at ────────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at = now(); RETURN NEW; END; $$;
 
@@ -218,6 +461,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'crm_users','crm_contacts','crm_products','crm_deals',
     'crm_whatsapp_sessions','ai_reminders','ai_settings',
+<<<<<<< HEAD
     'ai_events','client_charges'
   ] LOOP
     EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_updated_at ON public.%I', t, t);
@@ -225,6 +469,21 @@ BEGIN
   END LOOP;
 END $trg$;
 
+=======
+    'ai_events','client_charges',
+    'agency_bot_configs','agency_channel_configs',
+    'agency_knowledge_faqs','agency_knowledge_policies'
+  ] LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_updated_at ON public.%I', t, t);
+    EXECUTE format(
+      'CREATE TRIGGER trg_%s_updated_at BEFORE UPDATE ON public.%I
+       FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()', t, t);
+  END LOOP;
+END $trg$;
+
+-- ── 15. Trigger auth.users → crm_users ───────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE OR REPLACE FUNCTION public.sync_auth_user_to_crm()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_client_id TEXT; v_role TEXT; v_full_name TEXT;
@@ -246,15 +505,23 @@ DO $auth_trg1$
 BEGIN
   BEGIN
     DROP TRIGGER IF EXISTS trg_sync_auth_user ON auth.users;
+<<<<<<< HEAD
   EXCEPTION WHEN insufficient_privilege OR others THEN
     NULL;
+=======
+  EXCEPTION WHEN insufficient_privilege OR others THEN NULL;
+>>>>>>> maestria/main
   END;
   BEGIN
     CREATE TRIGGER trg_sync_auth_user
       AFTER INSERT OR UPDATE OF email, raw_user_meta_data, raw_app_meta_data ON auth.users
       FOR EACH ROW EXECUTE FUNCTION public.sync_auth_user_to_crm();
+<<<<<<< HEAD
   EXCEPTION WHEN duplicate_object OR insufficient_privilege OR others THEN
     NULL;
+=======
+  EXCEPTION WHEN duplicate_object OR insufficient_privilege OR others THEN NULL;
+>>>>>>> maestria/main
   END;
 END $auth_trg1$;
 
@@ -271,18 +538,31 @@ DO $auth_trg2$
 BEGIN
   BEGIN
     DROP TRIGGER IF EXISTS trg_crm_user_last_seen ON auth.users;
+<<<<<<< HEAD
   EXCEPTION WHEN insufficient_privilege OR others THEN
     NULL;
+=======
+  EXCEPTION WHEN insufficient_privilege OR others THEN NULL;
+>>>>>>> maestria/main
   END;
   BEGIN
     CREATE TRIGGER trg_crm_user_last_seen
       AFTER UPDATE OF last_sign_in_at ON auth.users
       FOR EACH ROW EXECUTE FUNCTION public.update_crm_user_last_seen();
+<<<<<<< HEAD
   EXCEPTION WHEN duplicate_object OR insufficient_privilege OR others THEN
     NULL;
   END;
 END $auth_trg2$;
 
+=======
+  EXCEPTION WHEN duplicate_object OR insufficient_privilege OR others THEN NULL;
+  END;
+END $auth_trg2$;
+
+-- ── 16. RPC: save_asaas_settings ─────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE OR REPLACE FUNCTION public.save_asaas_settings(
   p_asaas_api_key TEXT DEFAULT NULL,
   p_pix_enabled BOOLEAN DEFAULT true,
@@ -310,6 +590,11 @@ BEGIN
     (SELECT asaas_api_key_set FROM public.ai_settings WHERE id=v_id));
 END; $$;
 
+<<<<<<< HEAD
+=======
+-- ── 17. RPC: exec_sql ─────────────────────────────────────────────────────────
+
+>>>>>>> maestria/main
 CREATE OR REPLACE FUNCTION public.exec_sql(sql_query TEXT)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
@@ -323,6 +608,7 @@ REVOKE ALL ON FUNCTION public.exec_sql(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.exec_sql(TEXT) FROM anon;
 REVOKE ALL ON FUNCTION public.exec_sql(TEXT) FROM authenticated;
 
+<<<<<<< HEAD
 -- ── Upgrades incrementais (aplicados em bancos legados a cada execução) ────────
 -- Cada bloco é idempotente e corrige estruturas de versões anteriores do schema.
 
@@ -332,10 +618,67 @@ ALTER TABLE public.ai_events ADD COLUMN IF NOT EXISTS rules       TEXT;
 ALTER TABLE public.ai_events ADD COLUMN IF NOT EXISTS updated_at  TIMESTAMPTZ NOT NULL DEFAULT now();
 
 -- v3.1: ai_events — converte coluna time de TIME para TEXT se ainda for TIME
+=======
+-- ── 18. RPC: get_agency_bot_context ──────────────────────────────────────────
+
+CREATE OR REPLACE FUNCTION public.get_agency_bot_context(p_organization_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_base     JSONB;
+  v_channels JSONB;
+  v_faqs     JSONB;
+  v_policies JSONB;
+BEGIN
+  SELECT to_jsonb(abc.*)
+    INTO v_base
+    FROM public.agency_bot_configs abc
+   WHERE abc.organization_id = p_organization_id;
+
+  SELECT jsonb_agg(to_jsonb(acc.*))
+    INTO v_channels
+    FROM public.agency_channel_configs acc
+   WHERE acc.organization_id = p_organization_id;
+
+  SELECT jsonb_agg(to_jsonb(akf.*))
+    INTO v_faqs
+    FROM public.agency_knowledge_faqs akf
+   WHERE akf.organization_id = p_organization_id
+     AND akf.active = true;
+
+  SELECT jsonb_agg(to_jsonb(akp.*))
+    INTO v_policies
+    FROM public.agency_knowledge_policies akp
+   WHERE akp.organization_id = p_organization_id
+     AND akp.active = true;
+
+  RETURN jsonb_build_object(
+    'base_config',     COALESCE(v_base,     '{}'),
+    'channel_configs', COALESCE(v_channels, '[]'),
+    'faqs',            COALESCE(v_faqs,     '[]'),
+    'policies',        COALESCE(v_policies, '[]')
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_agency_bot_context(UUID) TO authenticated, service_role;
+
+-- ── 19. Upgrades incrementais (idempotência para bancos legados) ──────────────
+
+-- ai_events: adiciona colunas novas se não existirem
+ALTER TABLE public.ai_events ADD COLUMN IF NOT EXISTS client_id  TEXT;
+ALTER TABLE public.ai_events ADD COLUMN IF NOT EXISTS rules      TEXT;
+ALTER TABLE public.ai_events ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+-- ai_events: converte coluna time de TIME para TEXT se ainda for TIME
+>>>>>>> maestria/main
 DO $$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
+<<<<<<< HEAD
     WHERE table_schema = 'public'
       AND table_name   = 'ai_events'
       AND column_name  = 'time'
@@ -347,12 +690,26 @@ BEGIN
 END $$;
 
 -- v3.1: ai_events — migra valores legados do enum type
+=======
+    WHERE table_schema = 'public' AND table_name = 'ai_events'
+      AND column_name = 'time' AND data_type = 'time without time zone'
+  ) THEN
+    ALTER TABLE public.ai_events ALTER COLUMN time TYPE TEXT USING to_char(time, 'HH24:MI');
+  END IF;
+END $$;
+
+-- ai_events: migra valores legados do enum type
+>>>>>>> maestria/main
 UPDATE public.ai_events SET type = 'musica_ao_vivo' WHERE type = 'schedule';
 UPDATE public.ai_events SET type = 'dia_especial'   WHERE type = 'event';
 UPDATE public.ai_events SET type = 'musica_ao_vivo'
   WHERE type IS NULL OR type NOT IN ('musica_ao_vivo','dia_especial');
 
+<<<<<<< HEAD
 -- v3.1: ai_events — remove constraint antiga e recria com novos valores
+=======
+-- ai_events: remove constraint antiga e recria com novos valores
+>>>>>>> maestria/main
 DO $$
 DECLARE v_constraint TEXT;
 BEGIN
@@ -372,19 +729,30 @@ ALTER TABLE public.ai_events
   ADD CONSTRAINT ai_events_type_check
   CHECK (type IN ('musica_ao_vivo','dia_especial'));
 
+<<<<<<< HEAD
 -- v3.1: ai_events — recria índices que dependem de client_id
 CREATE INDEX IF NOT EXISTS idx_ai_events_client_id ON public.ai_events(client_id);
 
 -- v3.1: client_charges — garante colunas se tabela já existir sem algumas delas
+=======
+CREATE INDEX IF NOT EXISTS idx_ai_events_client_id ON public.ai_events(client_id);
+
+-- client_charges: garante colunas se tabela já existir sem algumas delas
+>>>>>>> maestria/main
 ALTER TABLE public.client_charges ADD COLUMN IF NOT EXISTS notes        TEXT;
 ALTER TABLE public.client_charges ADD COLUMN IF NOT EXISTS metadata     JSONB DEFAULT '{}';
 ALTER TABLE public.client_charges ADD COLUMN IF NOT EXISTS external_ref TEXT;
 
+<<<<<<< HEAD
 -- v3.2: tabelas IA — adiciona coluna rules se não existir
+=======
+-- tabelas IA: adiciona coluna rules se não existir
+>>>>>>> maestria/main
 ALTER TABLE public.ai_promotions  ADD COLUMN IF NOT EXISTS rules TEXT;
 ALTER TABLE public.ai_suggestions ADD COLUMN IF NOT EXISTS rules TEXT;
 ALTER TABLE public.ai_notices     ADD COLUMN IF NOT EXISTS rules TEXT;
 
+<<<<<<< HEAD
 INSERT INTO public.schema_migrations (version)
 VALUES ('bank_b_full_schema_v3')
 ON CONFLICT (version) DO NOTHING;
@@ -442,3 +810,26 @@ CREATE TRIGGER trg_organic_posts_updated_at
 INSERT INTO public.schema_migrations (version)
 VALUES ('bank_b_full_schema_v4')
 ON CONFLICT (version) DO NOTHING;
+=======
+-- ── 20. Seed: estágios padrão do pipeline ─────────────────────────────────────
+
+DO $seed$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.crm_pipeline_stages LIMIT 1) THEN
+    INSERT INTO public.crm_pipeline_stages (client_id, name, "order", color) VALUES
+      ('__pending__', 'Leads',        0, '#6366f1'),
+      ('__pending__', 'Qualificados', 1, '#3b82f6'),
+      ('__pending__', 'Proposta',     2, '#f59e0b'),
+      ('__pending__', 'Negociação',   3, '#ec4899'),
+      ('__pending__', 'Ganhos',       4, '#10b981');
+  END IF;
+END $seed$;
+
+-- ── 21. Versões aplicadas ─────────────────────────────────────────────────────
+
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_full_schema_v3')   ON CONFLICT (version) DO NOTHING;
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_upgrade_v3_1')     ON CONFLICT (version) DO NOTHING;
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_upgrade_v3_2')     ON CONFLICT (version) DO NOTHING;
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_full_schema_v4')   ON CONFLICT (version) DO NOTHING;
+INSERT INTO public.schema_migrations (version) VALUES ('bank_b_full_schema_v5')   ON CONFLICT (version) DO NOTHING;
+>>>>>>> maestria/main

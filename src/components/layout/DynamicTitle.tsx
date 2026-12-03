@@ -7,7 +7,7 @@ export function DynamicTitle() {
 
   useEffect(() => {
     if (organization?.name) {
-      document.title = `${organization.name} - Maestr.IA`;
+      document.title = `${organization.name} - Chatbot`;
     }
   }, [organization?.name]);
 

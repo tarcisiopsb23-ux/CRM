@@ -1,0 +1,27 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "surviving-maestria-strings",
+      "label": "Surviving \"Maestr.IA\" strings",
+      "severity": "minor",
+      "description": "DynamicTitle.tsx still sets document.title to '… - Maestr.IA' and AppSidebar.tsx still shows 'Maestr.IA' as the fallback org name. Both are user-visible. Update both strings to 'Chatbot' (or the product's new canonical name) in the same branch.",
+      "confidence": "confirmed",
+      "files": [
+        "src/components/layout/DynamicTitle.tsx",
+        "src/components/layout/AppSidebar.tsx"
+      ]
+    },
+    {
+      "id": "over-fetch-in-chatbot-canais",
+      "label": "Over-fetch in ChatbotCanaisPage",
+      "severity": "minor",
+      "description": "useMetaConnections() without externalClientId fetches all non-disconnected connections (including client-owned ones) and then filters in JS with c.client_id === null. The displayed data is correct but the over-fetch is unnecessary. Pass a sentinel or add a query-level client_id IS NULL filter to avoid sending unnecessary rows over the wire.",
+      "confidence": "confirmed",
+      "files": [
+        "src/pages/maestria/ChatbotCanaisPage.tsx"
+      ]
+    }
+  ],
+  "reviewDoc": "c:\\automacoes\\CRM\\.agents\\tasks\\chatbot-rename-run\\review.md"
+}

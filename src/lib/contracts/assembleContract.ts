@@ -844,8 +844,6 @@ export function assembleContract(
     consultor: '',
     cronograma: '',
     cronograma_pagamento: buildScheduleHtml(contract.payment_schedule ?? []),
-    /** @deprecated Use {{vencimento}} — mantido para retrocompatibilidade */
-    primeiro_pagamento: formatDate(contract.first_payment_due_date),
 
     // ── Bloco de assinaturas dinâmico ─────────────────────────────────────
     bloco_assinaturas: buildSignatureBlockHtml({

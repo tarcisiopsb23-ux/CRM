@@ -66,6 +66,8 @@ export interface MetaConnectionSafe {
   whatsapp_display_phone_number: string | null;
   ad_account_id: string | null;
   catalog_id: string | null;
+  pixel_id: string | null;
+  capi_token_set: boolean;
   token_is_set: boolean;
   token_preview: string | null;
   token_type: string | null;

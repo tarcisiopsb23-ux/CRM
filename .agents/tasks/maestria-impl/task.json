@@ -1,0 +1,7 @@
+{
+  "task_id": "task-maestria-config-panel",
+  "task_description": "Build the Maestr.IA configuration panel in the CRM sidebar: Bot Config, Knowledge Base, Flow Builder, WhatsApp Templates, Quick Replies — role-gated to manager/admin/owner.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

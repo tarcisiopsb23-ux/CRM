@@ -31,23 +31,40 @@ export function filterInvoices(invoices: Invoice[], filters: InvoiceFilters): In
 // ── Hook: pagamentos pagos sem nota fiscal ────────────────────────────────────
 
 /**
- * Retorna pagamentos com status='pago' que ainda não possuem um Invoice ativo
+ * Retorna pagamentos (pagos OU pendentes) que ainda não possuem um Invoice ativo
  * (status diferente de 'rejeitada' e 'cancelada') vinculado.
- * Inclui dados do cliente para exibição na lista de pendentes.
+ * Inclui dados do cliente para exibição na lista de pendentes de NF.
+ *
+ * @param from - Data inicial do filtro de período (ISO string YYYY-MM-DD), opcional.
+ * @param to   - Data final do filtro de período (ISO string YYYY-MM-DD), opcional.
+ *               Para pagamentos pagos: filtra por paid_at.
+ *               Para pagamentos pendentes: filtra por due_date.
  */
-export function usePendingPayments(organizationId: string | undefined) {
+export function usePendingPayments(
+  organizationId: string | undefined,
+  from?: string,
+  to?: string
+) {
   return useQuery({
-    queryKey: ["payments_pending_invoice", organizationId],
+    queryKey: ["payments_pending_invoice", organizationId, from, to],
     queryFn: async () => {
       if (!organizationId) return [];
 
-      // Busca todos os pagamentos pagos com dados do cliente
-      const { data: payments, error: paymentsError } = await supabase
+      // Busca pagamentos pagos E pendentes (não cancelados) com dados do cliente
+      let q = supabase
         .from("payments")
         .select("*, clients(id, name, company, document)")
         .eq("organization_id", organizationId)
-        .eq("status", "pago")
-        .order("paid_at", { ascending: false });
+        .not("status", "eq", "cancelado")
+        .order("due_date", { ascending: true });
+
+      // Aplica filtro de período:
+      // pagos → paid_at ou due_date; pendentes → due_date
+      // Usamos due_date como denominador comum (sempre preenchido)
+      if (from) q = q.gte("due_date", from);
+      if (to)   q = q.lte("due_date", to);
+
+      const { data: payments, error: paymentsError } = await q;
 
       if (paymentsError) throw paymentsError;
       if (!payments?.length) return [];
@@ -93,19 +110,38 @@ export function useInvoices(
         .eq("organization_id", organizationId)
         .order("created_at", { ascending: false });
 
-      if (filters?.status)           q = q.eq("status", filters.status);
-      if (filters?.competencia)      q = q.eq("competencia", filters.competencia);
-      if (filters?.client_id)        q = q.eq("client_id", filters.client_id);
-      if (filters?.contract_id)      q = q.eq("contract_id", filters.contract_id);
-      if (filters?.payment_id)       q = q.eq("payment_id", filters.payment_id);
-      if (filters?.due_date_from)    q = q.gte("due_date", filters.due_date_from);
-      if (filters?.due_date_to)      q = q.lte("due_date", filters.due_date_to);
+      if (filters?.status)              q = q.eq("status", filters.status);
+      if (filters?.competencia)          q = q.eq("competencia", filters.competencia);
+      if (filters?.competencia_from)     q = q.gte("competencia", filters.competencia_from);
+      if (filters?.competencia_to)       q = q.lte("competencia", filters.competencia_to);
+      if (filters?.client_id)            q = q.eq("client_id", filters.client_id);
+      if (filters?.contract_id)          q = q.eq("contract_id", filters.contract_id);
+      if (filters?.payment_id)           q = q.eq("payment_id", filters.payment_id);
+      if (filters?.due_date_from)        q = q.gte("due_date", filters.due_date_from);
+      if (filters?.due_date_to)          q = q.lte("due_date", filters.due_date_to);
 
       const { data, error } = await q;
       if (error) throw error;
-      return (data ?? []) as Invoice[];
+      // Normaliza status 'autorizada' (gravado pelo webhook Notaas e pelo n8n legado)
+      // para 'emitida' que é o status reconhecido pelo frontend.
+      // Também normaliza 'processando' com pdf_url preenchido — a nota foi emitida
+      // mas o n8n atualizou apenas o pdf_url sem atualizar o status.
+      return (data ?? []).map((inv) => {
+        if (inv.status === "autorizada") return { ...inv, status: "emitida" as const };
+        if (inv.status === "processando" && inv.pdf_url) return { ...inv, status: "emitida" as const };
+        return inv;
+      }) as Invoice[];
     },
     enabled: !!organizationId,
+    // Polling automático a cada 15s quando houver notas em processando/aguardando.
+    // Garante que o status é atualizado assim que o n8n gravar no banco.
+    refetchInterval: (query) => {
+      const data = query.state.data as Invoice[] | undefined;
+      const hasProcessing = (data ?? []).some(
+        (inv) => inv.status === "processando" || inv.status === "aguardando"
+      );
+      return hasProcessing ? 15_000 : false;
+    },
   });
 
   // ── Mutation: emissão de NFS-e ────────────────────────────────────────────
@@ -151,6 +187,24 @@ export function useInvoices(
 
       // 3. Cria registro com status 'processando' — já aparece como "Enviada" na UI
       // O n8n confirma ou rejeita a partir daqui
+
+      // Resolve due_date: usa o vencimento do pagamento vinculado, ou fallback para competência
+      let invoiceDueDate: string | null = null;
+      if (formData.payment_id) {
+        const { data: paymentRow } = await supabase
+          .from("payments")
+          .select("due_date")
+          .eq("id", formData.payment_id)
+          .single();
+        if (paymentRow?.due_date) {
+          invoiceDueDate = String(paymentRow.due_date);
+        }
+      }
+      if (!invoiceDueDate && formData.competencia) {
+        // competencia = "YYYY-MM" → usar dia 1 como proxy
+        invoiceDueDate = `${formData.competencia}-01`;
+      }
+
       const { data: invoice, error: insertError } = await supabase
         .from("invoices")
         .insert({
@@ -165,6 +219,7 @@ export function useInvoices(
           codigo_servico:    formData.codigo_servico,
           descricao_servico: formData.descricao_servico,
           competencia:       formData.competencia,
+          due_date:          invoiceDueDate,
           tomador_nome:      client.company || client.name,
           tomador_cnpj_cpf:  client.document,
           tomador_email:     client.email,
@@ -181,7 +236,7 @@ export function useInvoices(
 
       if (n8nUrl) {
         try {
-          await fetch(n8nUrl, {
+          const n8nRes = await fetch(n8nUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -212,13 +267,19 @@ export function useInvoices(
             }),
             signal: AbortSignal.timeout(30_000),
           });
-        } catch (n8nErr) {
-          // n8n indisponível — invoice fica em 'pendente', usuário pode tentar sync depois
-          console.warn("[useInvoices] Falha ao acionar n8n (best-effort):", n8nErr);
-        }
 
-        // Retorna o invoice como está no banco — o n8n atualizará o status de forma assíncrona
-        return invoice as Invoice;
+          if (n8nRes.ok) {
+            // n8n recebeu com sucesso — retorna invoice em processando,
+            // o n8n atualizará o status de forma assíncrona
+            return invoice as Invoice;
+          }
+          // n8n respondeu não-2xx → cai no fallback direto abaixo
+          console.warn("[useInvoices] n8n respondeu", n8nRes.status, "— tentando emissão direta");
+        } catch (n8nErr) {
+          // timeout ou erro de rede → cai no fallback direto abaixo
+          console.warn("[useInvoices] Falha ao acionar n8n:", n8nErr, "— tentando emissão direta");
+        }
+        // Fallthrough intencional: n8n falhou, tenta emissão direta abaixo
       }
 
       // 5. Fallback: Notaas diretamente (sem n8n configurado)

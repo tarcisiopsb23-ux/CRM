@@ -1,0 +1,15 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "B1",
+      "item": 5,
+      "file": "src/pages/PublicDashboardLoginPage.tsx",
+      "line": 195,
+      "description": "navigate() path does not match registered route",
+      "detail": "After a successful login with force_password_change=true, the code calls navigate(`/${resolvedSlug}/set-password`). No such route is registered; the route is at /public/dashboard/:slug/set-password (App.tsx line 198). The C8ControlDomainRouter rewrites paths only when the hostname is app.c8control.com.br. On the main app domain the navigation lands on a blank/404 page, so the entire forced-password-change redirect flow is broken in production.",
+      "correction": "Change line 195 to: navigate(`/public/dashboard/${resolvedSlug}/set-password`, { replace: true });"
+    }
+  ],
+  "reviewDoc": "c:/automacoes/CRM/.agents/tasks/c8control-corrections/review.md"
+}

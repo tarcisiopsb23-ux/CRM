@@ -3,7 +3,7 @@
  * Tipos TypeScript para o módulo Fiscal NFS-e (integração Notaas)
  */
 
-export type InvoiceStatus = 'pendente' | 'processando' | 'aguardando' | 'emitida' | 'rejeitada' | 'cancelada' | 'cancelamento_pendente' | 'cancelamento_erro';
+export type InvoiceStatus = 'pendente' | 'processando' | 'aguardando' | 'emitida' | 'autorizada' | 'rejeitada' | 'cancelada' | 'cancelamento_pendente' | 'cancelamento_erro';
 export type InvoiceType = 'nfse' | 'nfe' | 'nfce';
 
 export interface Invoice {
@@ -124,6 +124,8 @@ export interface InvoiceEmitFormData {
 export interface InvoiceFilters {
   status?: InvoiceStatus;
   competencia?: string;
+  competencia_from?: string; // YYYY-MM — filtra competencia >= competencia_from
+  competencia_to?: string;   // YYYY-MM — filtra competencia <= competencia_to
   client_id?: string;
   contract_id?: string;
   payment_id?: string;
