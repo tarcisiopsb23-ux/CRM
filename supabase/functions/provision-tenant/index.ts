@@ -2,27 +2,27 @@
  * Edge Function: provision-tenant
  *
  * Gerenciamento completo de tenants no C8 Control.
- * Chamada pelo módulo gerencial do Maestr.ia.
+ * Chamada pelo m�dulo gerencial do Maestr.ia.
  *
- * Mapeamento de campos Maestr.ia → C8 Control (clients):
- *   client_id            → id, tenant_id
- *   clients.name         → name
- *   clients.company      → company
- *   clients.document     → cnpj
- *   clients.phone        → phone
- *   clients.email        → email
- *   clients.name         → primary_contact  (nome do contato principal)
- *   address_street+city+state+zip → address (concatenado)
- *   contract_start       → contract_start_date
- *   subscription_status  → client_status    (mapeado: active→ativo, etc.)
- *   (gerado do nome)     → dashboard_slug
+ * Mapeamento de campos Maestr.ia ? C8 Control (clients):
+ *   client_id            ? id, tenant_id
+ *   clients.name         ? name
+ *   clients.company      ? company
+ *   clients.document     ? cnpj
+ *   clients.phone        ? phone
+ *   clients.email        ? email
+ *   clients.name         ? primary_contact  (nome do contato principal)
+ *   address_street+city+state+zip ? address (concatenado)
+ *   contract_start       ? contract_start_date
+ *   subscription_status  ? client_status    (mapeado: active?ativo, etc.)
+ *   (gerado do nome)     ? dashboard_slug
  *
- * Actions disponíveis (campo `action` no body):
- *   "provision"    — upsert tenant + criar/vincular usuário admin
- *   "sync-client"  — upsert apenas do registro em clients (sem usuário)
- *   "delete-tenant"— remove tenant completo (clients, tenant_users, auth users)
+ * Actions dispon�veis (campo `action` no body):
+ *   "provision"    � upsert tenant + criar/vincular usu�rio admin
+ *   "sync-client"  � upsert apenas do registro em clients (sem usu�rio)
+ *   "delete-tenant"� remove tenant completo (clients, tenant_users, auth users)
  *
- * Autenticação: header x-crm-api-key
+ * Autentica��o: header x-crm-api-key
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -68,7 +68,7 @@ function mapClientStatus(subscriptionStatus?: string): string | null {
   return map[subscriptionStatus.toLowerCase()] ?? "ativo";
 }
 
-/** Concatena os campos de endereço vindos do Maestr.ia */
+/** Concatena os campos de endere�o vindos do Maestr.ia */
 function buildAddress(body: Record<string, string | undefined>): string | null {
   const parts = [
     body.address_street,
@@ -82,23 +82,23 @@ function buildAddress(body: Record<string, string | undefined>): string | null {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
-  // ── Auth ───────────────────────────────────────────────────────────────────
+  // -- Auth -------------------------------------------------------------------
   const apiKey = req.headers.get("x-crm-api-key");
   if (!apiKey || apiKey !== Deno.env.get("CRM_API_KEY")) {
-    return jsonResponse({ error: "Não autorizado" }, 401);
+    return jsonResponse({ error: "N�o autorizado" }, 401);
   }
 
-  // ── Parse body ─────────────────────────────────────────────────────────────
+  // -- Parse body -------------------------------------------------------------
   let raw: Record<string, any>;
   try {
     raw = await req.json();
   } catch {
-    return jsonResponse({ error: "Body JSON inválido" }, 400);
+    return jsonResponse({ error: "Body JSON inv�lido" }, 400);
   }
 
   const action = (raw.action ?? "provision") as string;
 
-  // ── Mapeamento de campos: Maestr.ia → C8 Control ──────────────────────────
+  // -- Mapeamento de campos: Maestr.ia ? C8 Control --------------------------
   //
   // O Maestr.ia pode enviar tanto os nomes antigos quanto os novos.
   // Campos com fallback: aceita o nome C8 Control ou o nome Maestr.ia.
@@ -118,16 +118,16 @@ Deno.serve(async (req) => {
   // Telefone
   const phone = (raw.phone ?? null)?.toString().trim() || null;
 
-  // E-mail do cliente (não do admin)
+  // E-mail do cliente (n�o do admin)
   const clientEmail = (raw.email ?? null)?.toString().trim() || null;
 
-  // Contato principal: Maestr.ia usa o próprio nome do cliente
+  // Contato principal: Maestr.ia usa o pr�prio nome do cliente
   const primaryContact = (raw.primary_contact ?? raw.contact_name ?? tenantName) || null;
 
-  // Endereço: suporta campos separados (address_street, address_city, etc.) ou campo único
+  // Endere�o: suporta campos separados (address_street, address_city, etc.) ou campo �nico
   const address = buildAddress(raw);
 
-  // Data de início do contrato: Maestr.ia envia como `contract_start`
+  // Data de in�cio do contrato: Maestr.ia envia como `contract_start`
   const contractStartDate = (raw.contract_start_date ?? raw.contract_start ?? null);
 
   // Status: Maestr.ia envia `subscription_status`
@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
   const faviconUrl = raw.favicon_url ?? null;
   const isSupport  = raw.is_support === true;
 
-  // Campos de usuário admin
+  // Campos de usu�rio admin
   const adminEmail    = (raw.admin_email ?? "")?.toString().trim();
   const adminPassword = (raw.admin_password ?? "")?.toString().trim();
 
@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
   );
 
-  // ── Helper: monta payload completo para upsert em clients ─────────────────
+  // -- Helper: monta payload completo para upsert em clients -----------------
   function buildClientPayload(id: string, name: string, dashSlug: string): Record<string, unknown> {
     const payload: Record<string, unknown> = {
       id,
@@ -186,12 +186,12 @@ Deno.serve(async (req) => {
     return payload;
   }
 
-  // ══════════════════════════════════════════════════════════════════════════
+  // --------------------------------------------------------------------------
   // ACTION: delete-tenant
-  // ══════════════════════════════════════════════════════════════════════════
+  // --------------------------------------------------------------------------
   if (action === "delete-tenant") {
     if (!tenantId) {
-      return jsonResponse({ error: "tenant_id (ou client_id) é obrigatório para delete-tenant" }, 400);
+      return jsonResponse({ error: "tenant_id (ou client_id) � obrigat�rio para delete-tenant" }, 400);
     }
 
     const { data: tenantUsers } = await supabase
@@ -210,7 +210,7 @@ Deno.serve(async (req) => {
     const deletedUsers: string[] = [];
     const skippedUsers: string[] = [];
     for (const tu of tenantUsers ?? []) {
-      // Verificar se o usuário pertence a outro tenant (não deletado acima)
+      // Verificar se o usu�rio pertence a outro tenant (n�o deletado acima)
       const { count } = await supabase
         .from("tenant_users")
         .select("*", { count: "exact", head: true })
@@ -240,16 +240,16 @@ Deno.serve(async (req) => {
     });
   }
 
-  // ══════════════════════════════════════════════════════════════════════════
+  // --------------------------------------------------------------------------
   // ACTION: sync-client
-  // Upsert apenas do registro em clients (sem criar usuário)
-  // ══════════════════════════════════════════════════════════════════════════
+  // Upsert apenas do registro em clients (sem criar usu�rio)
+  // --------------------------------------------------------------------------
   if (action === "sync-client") {
     if (!tenantId) {
-      return jsonResponse({ error: "tenant_id (ou client_id) é obrigatório para sync-client" }, 400);
+      return jsonResponse({ error: "tenant_id (ou client_id) � obrigat�rio para sync-client" }, 400);
     }
     if (!tenantName) {
-      return jsonResponse({ error: "tenant_name (ou name) é obrigatório para sync-client" }, 400);
+      return jsonResponse({ error: "tenant_name (ou name) � obrigat�rio para sync-client" }, 400);
     }
 
     const { data: existing } = await supabase
@@ -273,23 +273,23 @@ Deno.serve(async (req) => {
     }, wasExisting ? 200 : 201);
   }
 
-  // ══════════════════════════════════════════════════════════════════════════
+  // --------------------------------------------------------------------------
   // ACTION: provision (default)
-  // Upsert do tenant + criar/vincular usuário admin
-  // ══════════════════════════════════════════════════════════════════════════
+  // Upsert do tenant + criar/vincular usu�rio admin
+  // --------------------------------------------------------------------------
   if (!adminEmail || !isValidEmail(adminEmail)) {
-    return jsonResponse({ error: "admin_email inválido ou ausente" }, 400);
+    return jsonResponse({ error: "admin_email inv�lido ou ausente" }, 400);
   }
 
-  // ── Caso A: tenant_id fornecido ────────────────────────────────────────────
+  // -- Caso A: tenant_id fornecido --------------------------------------------
   if (tenantId) {
     const { data: existingClient } = await supabase
       .from("clients").select("id, name").eq("tenant_id", tenantId).maybeSingle();
 
-    // Se não existe → criar via upsert com todos os campos
+    // Se n�o existe ? criar via upsert com todos os campos
     if (!existingClient) {
       if (!tenantName) {
-        return jsonResponse({ error: "tenant_name (ou name) é obrigatório para criar tenant" }, 400);
+        return jsonResponse({ error: "tenant_name (ou name) � obrigat�rio para criar tenant" }, 400);
       }
       const dashSlug = slug || generateSlug(tenantName);
       const { error: upsertErr } = await supabase
@@ -302,15 +302,15 @@ Deno.serve(async (req) => {
       }
       console.log(`[provision-tenant] Tenant criado via upsert: ${tenantId}`);
     } else if (tenantName) {
-      // Já existe → atualizar campos recebidos
+      // J� existe ? atualizar campos recebidos
       const dashSlug = slug || generateSlug(tenantName);
       await supabase
         .from("clients")
         .upsert(buildClientPayload(tenantId, tenantName, dashSlug), { onConflict: "id" });
     }
 
-    // Resolver usuário admin
-    // Usuário principal é sempre admin. Suporte é owner.
+    // Resolver usu�rio admin
+    // Usu�rio principal � sempre admin. Suporte � owner.
     const userRole = isSupport ? "owner" : "admin";
     let userId: string;
 
@@ -329,7 +329,7 @@ Deno.serve(async (req) => {
         updatePayload.password = adminPassword;
       }
       await supabase.auth.admin.updateUserById(userId, updatePayload as any);
-      console.log(`[provision-tenant] Usuário existente atualizado/desbloqueado: ${userId}`);
+      console.log(`[provision-tenant] Usu�rio existente atualizado/desbloqueado: ${userId}`);
     } else {
       const { data: userData, error: userErr } = await supabase.auth.admin.createUser({
         email:         adminEmail,
@@ -344,33 +344,33 @@ Deno.serve(async (req) => {
 
       if (userErr || !userData?.user) {
         return jsonResponse({
-          error: `Erro ao criar usuário: ${userErr?.message ?? "desconhecido"}`,
+          error: `Erro ao criar usu�rio: ${userErr?.message ?? "desconhecido"}`,
         }, 500);
       }
       userId = userData.user.id;
     }
 
-    // Registrar em tenant_users — tanto admin quanto agency (suporte)
+    // Registrar em tenant_users � tanto admin quanto agency (suporte)
     await supabase.from("tenant_users").upsert(
       { user_id: userId, tenant_id: tenantId, role: userRole },
       { onConflict: "user_id,tenant_id" }
     );
 
     const tenantWasCreated = !existingClient;
-    console.log(`[provision-tenant] provision OK — tenant ${tenantWasCreated ? "criado" : "atualizado"}: ${tenantId} | user: ${userId}`);
+    console.log(`[provision-tenant] provision OK � tenant ${tenantWasCreated ? "criado" : "atualizado"}: ${tenantId} | user: ${userId}`);
     return jsonResponse({
       tenant_id: tenantId,
       user_id:   userId,
       email:     adminEmail,
       message:   tenantWasCreated
-        ? "Tenant criado no C8 Control e usuário admin provisionado."
-        : "Tenant atualizado e usuário vinculado.",
+        ? "Tenant criado no C8 Control e usu�rio admin provisionado."
+        : "Tenant atualizado e usu�rio vinculado.",
     }, 201);
   }
 
-  // ── Caso B: sem tenant_id — novo tenant com UUID gerado pelo banco ─────────
+  // -- Caso B: sem tenant_id � novo tenant com UUID gerado pelo banco ---------
   if (!tenantName) {
-    return jsonResponse({ error: "tenant_name (ou name) é obrigatório para criar novo tenant" }, 400);
+    return jsonResponse({ error: "tenant_name (ou name) � obrigat�rio para criar novo tenant" }, 400);
   }
 
   const dashboardSlug = slug || generateSlug(tenantName);
@@ -395,7 +395,7 @@ Deno.serve(async (req) => {
     const isDuplicate = clientErr?.message?.includes("duplicate") || clientErr?.message?.includes("unique");
     return jsonResponse({
       error: isDuplicate
-        ? `Slug '${dashboardSlug}' já existe. Informe um slug diferente.`
+        ? `Slug '${dashboardSlug}' j� existe. Informe um slug diferente.`
         : "Erro ao criar tenant",
     }, isDuplicate ? 409 : 500);
   }
@@ -406,7 +406,7 @@ Deno.serve(async (req) => {
   await supabase.from("clients")
     .upsert(buildClientPayload(newTenantId, tenantName, dashboardSlug), { onConflict: "id" });
 
-  // Criar usuário admin
+  // Criar usu�rio admin
   const createUserPayload: Record<string, unknown> = {
     email:         adminEmail,
     email_confirm: true,
@@ -428,8 +428,8 @@ Deno.serve(async (req) => {
                         userErr?.message?.toLowerCase().includes("already exists");
     return jsonResponse({
       error: isDuplicate
-        ? `E-mail '${adminEmail}' já está cadastrado no C8 Control.`
-        : `Erro ao criar usuário: ${userErr?.message ?? "desconhecido"}`,
+        ? `E-mail '${adminEmail}' j� est� cadastrado no C8 Control.`
+        : `Erro ao criar usu�rio: ${userErr?.message ?? "desconhecido"}`,
     }, isDuplicate ? 409 : 500);
   }
 
@@ -442,7 +442,7 @@ Deno.serve(async (req) => {
   if (tuErr) {
     await supabase.auth.admin.deleteUser(userId);
     await supabase.from("clients").delete().eq("id", newTenantId);
-    return jsonResponse({ error: "Erro ao registrar usuário no tenant" }, 500);
+    return jsonResponse({ error: "Erro ao registrar usu�rio no tenant" }, 500);
   }
 
   if (!adminPassword) {
@@ -460,7 +460,7 @@ Deno.serve(async (req) => {
     email:     adminEmail,
     slug:      dashboardSlug,
     message:   adminPassword
-      ? "Tenant provisionado. Usuário pode fazer login com a senha fornecida."
+      ? "Tenant provisionado. Usu�rio pode fazer login com a senha fornecida."
       : "Tenant provisionado. Magic link enviado para o e-mail do admin.",
   }, 201);
 });

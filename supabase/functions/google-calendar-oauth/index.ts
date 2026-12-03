@@ -1,4 +1,4 @@
-/**
+﻿/**
  * google-calendar-oauth
  *
  * Edge Function para o fluxo OAuth2 do Google Calendar.

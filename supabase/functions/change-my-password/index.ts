@@ -1,4 +1,4 @@
-/**
+﻿/**
  * change-my-password
  *
  * Altera a senha do dashboard_user autenticado no Banco A.

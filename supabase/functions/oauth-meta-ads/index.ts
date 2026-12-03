@@ -1,4 +1,4 @@
-/**
+﻿/**
  * oauth-meta-ads — T-3.5
  *
  * Edge Function para fluxo OAuth do Meta Ads.

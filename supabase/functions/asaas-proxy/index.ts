@@ -1,4 +1,4 @@
-/**
+﻿/**
  * asaas-proxy — Edge Function
  *
  * Proxy para a API do Asaas. Necessário porque o IP do servidor n8n

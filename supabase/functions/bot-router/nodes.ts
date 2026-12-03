@@ -1,4 +1,4 @@
-// ── nodes.ts — Execução de nós individuais do fluxo ─────────────────────────
+﻿// ── nodes.ts — Execução de nós individuais do fluxo ─────────────────────────
 
 import type {
   FlowNode,

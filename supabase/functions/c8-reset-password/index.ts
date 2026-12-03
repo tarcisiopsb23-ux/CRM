@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: c8-reset-password
  * Projeto: Maestr.ia
  *

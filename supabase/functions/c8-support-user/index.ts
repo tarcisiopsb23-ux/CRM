@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: c8-support-user  (Banco A — multi-tenant v2)
  *
  * Gerencia o usuário de suporte da agência para cada cliente do C8 Control.

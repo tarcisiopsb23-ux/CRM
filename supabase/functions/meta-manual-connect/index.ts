@@ -1,4 +1,4 @@
-/**
+﻿/**
  * meta-manual-connect — v2
  *
  * Salva/atualiza conexões Meta manuais na tabela meta_connections.

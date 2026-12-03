@@ -1,4 +1,4 @@
-/**
+﻿/**
  * notaas-emit — Edge Function
  *
  * Proxy server-side para a API Notaas (emissão e cancelamento de NFS-e).

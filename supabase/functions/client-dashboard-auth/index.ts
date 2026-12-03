@@ -1,4 +1,4 @@
-/**
+﻿/**
  * client-dashboard-auth — v4 (reescrito limpo)
  *
  * Fluxo:
@@ -67,17 +67,32 @@ async function handleRequest(req: Request): Promise<Response> {
   const [slugRes, rateRes] = await Promise.all([
 
     hasSlug
-      ? Promise.resolve({ slugNorm: slugGiven, notFound: false, multiple: false })
+      ? Promise.resolve({ slugNorm: slugGiven, notFound: false, multiple: false, clients: [] as {slug:string,name:string,logo_url:string|null}[] })
       : (async () => {
           const { data, error } = await admin
             .from("dashboard_users")
-            .select("client_slug")
+            .select("client_slug, client_id")
             .eq("real_email", emailNorm)
             .eq("active", true)
-            .limit(2);
-          if (error || !data || data.length === 0) return { slugNorm: "", notFound: true,  multiple: false };
-          if (data.length > 1)                     return { slugNorm: "", notFound: false, multiple: true  };
-          return { slugNorm: String(data[0].client_slug).toLowerCase(), notFound: false, multiple: false };
+            .limit(10);
+          if (error || !data || data.length === 0) return { slugNorm: "", notFound: true,  multiple: false, clients: [] };
+          if (data.length === 1) return { slugNorm: String(data[0].client_slug).toLowerCase(), notFound: false, multiple: false, clients: [] };
+          // Múltiplos — buscar logos e nomes via clients
+          const slugs = data.map(d => String(d.client_slug).toLowerCase());
+          const { data: clientRows } = await admin
+            .from("clients")
+            .select("dashboard_slug, name, company, branding")
+            .in("dashboard_slug", slugs);
+          const clients = data.map(d => {
+            const row = clientRows?.find(c => c.dashboard_slug === d.client_slug);
+            const branding = row?.branding as Record<string,string> | null;
+            return {
+              slug: String(d.client_slug).toLowerCase(),
+              name: (row?.company ?? row?.name ?? d.client_slug) as string,
+              logo_url: branding?.logo_url ?? null,
+            };
+          });
+          return { slugNorm: "", notFound: false, multiple: true, clients };
         })(),
 
     (async () => {
@@ -92,7 +107,7 @@ async function handleRequest(req: Request): Promise<Response> {
   ]);
 
   if (slugRes.notFound) return json({ error: "E-mail ou senha inválidos" }, 401);
-  if (slugRes.multiple)  return json({ error: "Múltiplos clientes encontrados. Informe o cliente desejado.", multiple: true }, 409);
+  if (slugRes.multiple)  return json({ clients: slugRes.clients, multiple: true }, 200);
 
   const slugNorm = slugRes.slugNorm;
   const rateKey  = `${clientIp}:${slugNorm}`;
@@ -166,7 +181,7 @@ async function handleRequest(req: Request): Promise<Response> {
           return { ok: false };
         }
         if (!r.ok) { console.log("[auth] signIn", r.status, "on fmt", fmt.slice(-30)); return { ok: false }; }
-        const d = await r.json() as Record<string, unknown>;
+        const d = await r.json() as Record<string, any>;
         console.log("[auth] signIn OK fmt:", fmt.includes("::") ? "::" : "_");
         return {
           ok: true,
@@ -177,6 +192,7 @@ async function handleRequest(req: Request): Promise<Response> {
             token_type:    d.token_type    as string,
           },
           userId: (d.user as Record<string,string>)?.id,
+          userMetadata: ((d.user as Record<string, any>)?.user_metadata ?? {}) as Record<string, unknown>,
         };
       } catch (e: unknown) {
         clearTimeout(timer);
@@ -204,8 +220,14 @@ async function handleRequest(req: Request): Promise<Response> {
   const duRow  = (duRows[0] ?? null) as Record<string, unknown> | null;
 
   if (!duRow?.auth_user_id) {
-    await recordFailure();
-    return json({ error: "E-mail ou senha inválidos" }, 401);
+    // Usuário do backfill 178: auth_user_id ainda não vinculado.
+    // Permitir login e vincular auth_user_id agora via RPC (migration 179).
+    // Se duRow não existe de forma alguma, bloquear.
+    if (!duRow) {
+      await recordFailure();
+      return json({ error: "E-mail ou senha inválidos" }, 401);
+    }
+    // Caso contrário: continua — a RPC irá vincular auth_user_id no fire-and-forget abaixo.
   }
 
   // ── Fase 3: verificar metadados do usuário (force_password_change / expiração) ─
@@ -233,8 +255,21 @@ async function handleRequest(req: Request): Promise<Response> {
   admin.rpc("update_dashboard_user_last_seen", { p_auth_user_id: signInRes.userId }).then(() => {});
   admin.from("dashboard_login_attempts").delete().eq("rate_key", rateKey).then(() => {});
 
+  // Garante organization_id — usa du.organization_id, com fallback em clients.organization_id
+  const orgId = (duRow.organization_id as string | null) ?? await (async () => {
+    const { data } = await admin
+      .from("clients")
+      .select("organization_id")
+      .eq("id", duRow.client_id as string)
+      .single();
+    return (data as { organization_id: string } | null)?.organization_id ?? null;
+  })();
+
+  const forcePasswordChange = !!(meta.force_password_change);
+
   return json({
     session: signInRes.session,
+    force_password_change: forcePasswordChange,
     user: {
       id:        signInRes.userId ?? "",
       email:     emailNorm,
@@ -243,7 +278,7 @@ async function handleRequest(req: Request): Promise<Response> {
     },
     client_info: {
       id:                   duRow.client_id,
-      organization_id:      duRow.organization_id,
+      organization_id:      orgId,
       name:                 duRow.client_name,
       company:              duRow.client_company,
       show_ia_content:      duRow.show_ia_content     ?? false,
@@ -254,8 +289,7 @@ async function handleRequest(req: Request): Promise<Response> {
       client_supabase_anon_key: null,
       migration_completed:  duRow.migration_completed  ?? true,
     },
-    slug:                 slugNorm,
-    mode:                 "bank_a",
-    force_password_change: !!meta.force_password_change,
+    slug: slugNorm,
+    mode: "bank_a",
   });
 }

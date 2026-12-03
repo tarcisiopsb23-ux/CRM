@@ -1,4 +1,4 @@
-/**
+﻿/**
  * meta-credential-provider — v2
  *
  * Camada unificada de resolução de credencial Meta por connection_id.

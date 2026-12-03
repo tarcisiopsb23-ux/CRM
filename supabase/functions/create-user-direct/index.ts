@@ -1,4 +1,4 @@
-// Edge Function: cria usuário diretamente (sem token/convite)
+﻿// Edge Function: cria usuário diretamente (sem token/convite)
 // Admin preenche email, nome e opcionalmente senha na aba Colaboradores.
 // Sem senha: gera token de set-password e retorna link para o admin enviar.
 

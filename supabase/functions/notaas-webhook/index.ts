@@ -1,4 +1,4 @@
-/**
+﻿/**
  * notaas-webhook — Edge Function
  *
  * Recebe e processa eventos de webhook enviados pela plataforma Notaas.

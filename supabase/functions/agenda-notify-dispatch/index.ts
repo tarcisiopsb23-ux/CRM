@@ -1,4 +1,4 @@
-/**
+﻿/**
  * agenda-notify-dispatch
  *
  * Dispatcher unificado de notificações de agendamento.

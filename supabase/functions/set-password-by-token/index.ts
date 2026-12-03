@@ -1,4 +1,4 @@
-// Edge Function: colaborador define sua senha usando token de convite
+﻿// Edge Function: colaborador define sua senha usando token de convite
 // Não requer autenticação — o token é a prova de identidade
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";

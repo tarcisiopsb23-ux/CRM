@@ -1,4 +1,4 @@
-/**
+﻿/**
  * dispatch-webhook — Edge Function
  *
  * Dispara webhooks genéricos com assinatura HMAC-SHA256 de forma server-side.

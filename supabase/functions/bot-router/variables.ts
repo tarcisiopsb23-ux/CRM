@@ -1,4 +1,4 @@
-// ── variables.ts — Resolução de variáveis de template ────────────────────────
+﻿// ── variables.ts — Resolução de variáveis de template ────────────────────────
 
 import type { ContactData } from './types.ts';
 

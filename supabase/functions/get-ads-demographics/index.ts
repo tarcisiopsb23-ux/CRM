@@ -1,4 +1,4 @@
-/**
+﻿/**
  * get-ads-demographics — v1
  *
  * Busca dados demográficos de campanhas (Meta + Google Ads) e persiste

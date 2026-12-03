@@ -1,4 +1,4 @@
-/**
+﻿/**
  * bot-router
  *
  * Edge Function que recebe eventos do n8n e decide se executa um fluxo

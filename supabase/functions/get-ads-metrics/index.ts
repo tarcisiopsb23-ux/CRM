@@ -1,4 +1,4 @@
-/**
+﻿/**
  * get-ads-metrics — v2
  *
  * Busca Meta Ads Insights para contas conectadas de uma organização.

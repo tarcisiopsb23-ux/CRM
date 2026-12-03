@@ -1,4 +1,4 @@
-// Edge Function: convida usuário por e-mail
+﻿// Edge Function: convida usuário por e-mail
 // Gera token, envia link por e-mail (Resend). Token válido por 24h.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";

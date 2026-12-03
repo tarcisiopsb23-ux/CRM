@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: payment-card
  *
  * Gerencia cartões salvos para cobrança recorrente.

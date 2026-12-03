@@ -1,4 +1,4 @@
-/**
+﻿/**
  * content-upload-asset
  *
  * Recebe um arquivo de mídia, salva no bucket temporário 'content-staging',

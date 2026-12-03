@@ -1,4 +1,4 @@
-// ── router.ts — Orquestração principal do bot-router ─────────────────────────
+﻿// ── router.ts — Orquestração principal do bot-router ─────────────────────────
 //
 // Fluxo de execução:
 //   1. Valida campos obrigatórios do request

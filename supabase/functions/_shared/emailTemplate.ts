@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Helper compartilhado: busca e renderiza template de e-mail
  *
  * Fluxo:

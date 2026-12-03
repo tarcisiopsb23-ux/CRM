@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: get-client-credentials
  *
  * Retorna as credenciais sensíveis (service_key, email, password) de um cliente

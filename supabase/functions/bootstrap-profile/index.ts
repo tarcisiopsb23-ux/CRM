@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+﻿import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 function getCorsHeaders(req: Request) {
@@ -133,17 +133,15 @@ serve(async (req) => {
     }
 
     if (!organizationId) {
-      const uidPrefix = user.id.slice(0, 8);
-      const slugBase = emailPrefix.toLowerCase().replace(/[^a-z0-9]/g, "") || "org";
-      const slug = `${slugBase}-${uidPrefix}`;
-      const { data: org, error: orgErr } = await adminClient
+      // Sempre usa a organização existente da agência (single-tenant)
+      const { data: orgRow, error: orgErr } = await adminClient
         .from("organizations")
-        .insert({ name: `${fullName}'s Organization`, slug })
         .select("id")
+        .limit(1)
         .single();
-      if (orgErr) throw orgErr;
-      organizationId = org.id as string;
-      role = "owner";
+      if (orgErr || !orgRow) throw new Error("Organização da agência não encontrada.");
+      organizationId = orgRow.id as string;
+      role = "member"; // usuários externos não são owner da agência
     }
 
     const insertPayload = {

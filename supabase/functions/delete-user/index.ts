@@ -1,4 +1,4 @@
-// Edge Function: desativa colaborador (soft delete — is_active = false)
+﻿// Edge Function: desativa colaborador (soft delete — is_active = false)
 // REGRA: nunca apagar dados. Apenas desativa o profile.
 // Admin/owner podem reativar depois via useProfiles.activate.
 

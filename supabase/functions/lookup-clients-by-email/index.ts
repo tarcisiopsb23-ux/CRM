@@ -1,4 +1,4 @@
-/**
+﻿/**
  * lookup-clients-by-email
  *
  * Dado um e-mail real, retorna a lista de clientes do C8 Control

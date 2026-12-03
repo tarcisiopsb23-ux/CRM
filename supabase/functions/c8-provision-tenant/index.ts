@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: c8-provision-tenant
  * Projeto: Maestr.ia
  *

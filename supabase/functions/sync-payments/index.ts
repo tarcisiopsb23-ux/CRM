@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: sync-payments
  *
  * Recebe dados de pagamento do Maestr.IA, n8n ou webhook de gateway

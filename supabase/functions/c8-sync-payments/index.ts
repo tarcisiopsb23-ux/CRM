@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: c8-sync-payments
  * Projeto: Maestr.ia
  *

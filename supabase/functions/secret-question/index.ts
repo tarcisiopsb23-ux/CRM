@@ -1,22 +1,22 @@
 ﻿/**
  * Edge Function: secret-question
  *
- * Gerencia pergunta secreta para recuperação de senha sem e-mail.
+ * Gerencia pergunta secreta para recupera��o de senha sem e-mail.
  *
  * Actions:
- *   get-question  — retorna a pergunta secreta do usuário pelo e-mail (sem autenticação)
- *   verify-answer — verifica a resposta e, se correta, gera um OTP de reset de senha
- *   save          — salva/atualiza pergunta e hash da resposta (requer JWT autenticado)
+ *   get-question  � retorna a pergunta secreta do usu�rio pelo e-mail (sem autentica��o)
+ *   verify-answer � verifica a resposta e, se correta, gera um OTP de reset de senha
+ *   save          � salva/atualiza pergunta e hash da resposta (requer JWT autenticado)
  *
- * Segurança:
- *   - A resposta NUNCA é armazenada em texto puro — apenas SHA-256 normalizado
- *   - get-question e verify-answer são públicos (sem JWT) pois são usados no login
- *   - save requer JWT válido do próprio usuário
- *   - verify-answer tem rate limit implícito via Supabase (sem brute force fácil)
+ * Seguran�a:
+ *   - A resposta NUNCA � armazenada em texto puro � apenas SHA-256 normalizado
+ *   - get-question e verify-answer s�o p�blicos (sem JWT) pois s�o usados no login
+ *   - save requer JWT v�lido do pr�prio usu�rio
+ *   - verify-answer tem rate limit impl�cito via Supabase (sem brute force f�cil)
  *
  * Armazenamento: user_metadata do Supabase Auth
- *   secret_question:      string  — texto da pergunta
- *   secret_answer_hash:   string  — SHA-256 hex da resposta normalizada (lowercase + trim)
+ *   secret_question:      string  � texto da pergunta
+ *   secret_answer_hash:   string  � SHA-256 hex da resposta normalizada (lowercase + trim)
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -61,21 +61,21 @@ Deno.serve(async (req) => {
   try {
     body = await req.json();
   } catch {
-    return jsonResponse({ error: "Body JSON inválido" }, 400);
+    return jsonResponse({ error: "Body JSON inv�lido" }, 400);
   }
 
   const { action } = body;
 
-  // ── get-question: retorna a pergunta pelo e-mail ──────────────────────────
+  // -- get-question: retorna a pergunta pelo e-mail --------------------------
   if (action === "get-question") {
     const { email } = body;
-    if (!email?.trim()) return jsonResponse({ error: "email é obrigatório" }, 400);
+    if (!email?.trim()) return jsonResponse({ error: "email � obrigat�rio" }, 400);
 
     const { data: users } = await supabase.auth.admin.listUsers();
     const user = users?.users?.find(u => u.email?.toLowerCase() === email.trim().toLowerCase());
 
     if (!user) {
-      // Não revelar se o e-mail existe ou não
+      // N�o revelar se o e-mail existe ou n�o
       return jsonResponse({ has_question: false });
     }
 
@@ -85,11 +85,11 @@ Deno.serve(async (req) => {
     return jsonResponse({ has_question: true, question });
   }
 
-  // ── verify-answer: verifica resposta e gera link de reset ─────────────────
+  // -- verify-answer: verifica resposta e gera link de reset -----------------
   if (action === "verify-answer") {
     const { email, answer, slug } = body;
     if (!email?.trim() || !answer?.trim()) {
-      return jsonResponse({ error: "email e answer são obrigatórios" }, 400);
+      return jsonResponse({ error: "email e answer s�o obrigat�rios" }, 400);
     }
 
     const { data: users } = await supabase.auth.admin.listUsers();
@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
     const storedHash = user.user_metadata?.secret_answer_hash ?? null;
     if (!storedHash) return jsonResponse({ error: "Resposta incorreta." }, 401);
 
-    // Hash calculado no frontend (Web Crypto) e também aqui para verificação
+    // Hash calculado no frontend (Web Crypto) e tamb�m aqui para verifica��o
     const inputHash = await sha256hex(normalizeAnswer(answer));
 
     if (inputHash !== storedHash) {
@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
 
     if (linkErr || !linkData?.properties?.action_link) {
       console.error("[secret-question] generateLink error:", linkErr?.message);
-      return jsonResponse({ error: "Erro ao gerar link de recuperação" }, 500);
+      return jsonResponse({ error: "Erro ao gerar link de recupera��o" }, 500);
     }
 
     return jsonResponse({
@@ -130,10 +130,10 @@ Deno.serve(async (req) => {
     });
   }
 
-  // ── save: não mais necessário — frontend salva via supabaseAuth.updateUser ──
+  // -- save: n�o mais necess�rio � frontend salva via supabaseAuth.updateUser --
   if (action === "save") {
     return jsonResponse({ error: "Use supabaseAuth.auth.updateUser para salvar a pergunta secreta." }, 400);
   }
 
-  return jsonResponse({ error: `action inválida: ${action}` }, 400);
+  return jsonResponse({ error: `action inv�lida: ${action}` }, 400);
 });

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * meta-review-proxy
  *
  * Proxy seguro para chamadas à Meta Graph API durante testes de App Review.

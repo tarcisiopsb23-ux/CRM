@@ -1,4 +1,4 @@
-import {
+﻿import {
   createContext,
   useCallback,
   useContext,
@@ -84,56 +84,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null;
       }
 
-      console.log("[Auth] Perfil não encontrado, tentando criar organização e perfil...");
-      const orgSlug = user.email?.split('@')[0]?.replace(/[^a-z0-9]/g, '') || 'org';
-      const uniqueSlug = `${orgSlug}-${uid.slice(0, 5)}`;
-      
-      let orgId: string | undefined;
+      console.log("[Auth] Perfil não encontrado, tentando criar via bootstrap-profile...");
 
-      // Tenta inserir a organização
-      const { data: org, error: orgError } = await supabase
-        .from('organizations')
-        .insert({ name: `${orgSlug.toUpperCase()} Org`, slug: uniqueSlug })
-        .select('id')
-        .maybeSingle();
+      // Chama a edge function bootstrap-profile que sempre usa a org existente da agência
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      if (!currentSession) return null;
 
-      if (org?.id) {
-        orgId = org.id;
-      } else if (orgError?.message.includes("duplicate")) {
-        // Se já existe uma organização com esse slug, tenta buscar o ID dela
-        const { data: existingOrg } = await supabase
-          .from('organizations')
-          .select('id')
-          .eq('slug', uniqueSlug)
-          .maybeSingle();
-        orgId = existingOrg?.id;
+      const edgeUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      const res = await fetch(`${edgeUrl}/functions/v1/bootstrap-profile`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${currentSession.access_token}`,
+        },
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error ?? `bootstrap-profile retornou ${res.status}`);
       }
 
-      if (!orgId) {
-        console.error("[Auth] Erro ao criar/buscar organização:", orgError);
-        throw new Error(`Falha ao vincular organização: ${orgError?.message || 'Erro desconhecido'}`);
-      }
+      const { profile: newProfile } = await res.json();
+      if (!newProfile) throw new Error("bootstrap-profile não retornou perfil.");
 
-      // 4. Cria o perfil vinculado
-      console.log("[Auth] Criando perfil vinculado à organização:", orgId);
-      const { data: newProfile, error: createError } = await supabase
-        .from('profiles')
-        .insert({
-          id: uid,
-          organization_id: orgId,
-          full_name: user.user_metadata?.full_name || user.email?.split('@')[0],
-          email: user.email!,
-          role: 'owner'
-        })
-        .select('*, organization:organizations(*)')
-        .maybeSingle();
-
-      if (createError || !newProfile) {
-        console.error("[Auth] Erro ao criar perfil:", createError);
-        throw new Error(`Falha ao criar perfil de usuário: ${createError?.message || 'Erro desconhecido'}`);
-      }
-
-      console.log("[Auth] Novo perfil criado com sucesso.");
+      console.log("[Auth] Perfil criado com sucesso via bootstrap-profile.");
       setProfile(newProfile as Profile);
       setError(null);
       return newProfile as Profile;

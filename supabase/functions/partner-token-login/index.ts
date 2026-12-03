@@ -1,4 +1,4 @@
-/**
+﻿/**
  * partner-token-login
  *
  * Faz o login automático do parceiro via token de convite recebido por e-mail.

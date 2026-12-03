@@ -1,4 +1,4 @@
-/**
+﻿/**
  * trigger-ads-sync — v1
  *
  * Wrapper seguro chamado pelo frontend com JWT do usuário.

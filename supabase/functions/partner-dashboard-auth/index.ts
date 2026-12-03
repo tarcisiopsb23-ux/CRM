@@ -1,4 +1,4 @@
-/**
+﻿/**
  * partner-dashboard-auth
  *
  * Autenticação do Portal Parceiro (parceiro.c8control.com.br).

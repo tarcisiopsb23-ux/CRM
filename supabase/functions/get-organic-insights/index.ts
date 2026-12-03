@@ -1,4 +1,4 @@
-/**
+﻿/**
  * get-organic-insights — v1
  *
  * Busca métricas orgânicas de Facebook Pages e Instagram Business Accounts

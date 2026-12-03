@@ -1,4 +1,4 @@
-/**
+﻿/**
  * send-agenda-email
  *
  * Envia notificações de agendamento por e-mail via Resend.

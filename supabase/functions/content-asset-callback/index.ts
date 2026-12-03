@@ -1,4 +1,4 @@
-/**
+﻿/**
  * content-asset-callback
  *
  * Chamada pelo n8n após concluir o upload externo (Drive ou Vimeo).

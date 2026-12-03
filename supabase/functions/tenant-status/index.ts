@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: tenant-status
  *
  * Consulta o Maestr.ia via crm-tenant-api e atualiza o cache local

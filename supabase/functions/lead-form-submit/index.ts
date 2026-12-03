@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: lead-form-submit
  *
  * Processa submissões de formulários de captura de leads.

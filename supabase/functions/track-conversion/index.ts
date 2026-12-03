@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: track-conversion
  *
  * API de Conversões server-side — recebe eventos do browser (ou de outras

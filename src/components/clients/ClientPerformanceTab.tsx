@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useClientReports } from "@/hooks/useHubPerformance";
 import { usePartnershipImpact, fmtImpact, isLowerBetterImpact } from "@/hooks/usePartnershipImpact";
@@ -6,11 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line,
   CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, Cell,
+  PieChart, Pie,
 } from "recharts";
 import {
   Activity, ArrowDown, ArrowUp, BarChart3, Briefcase, Calendar,
   CheckCircle2, DollarSign, Info, MessageCircle,
-  MousePointer2, PieChart, Target, TrendingUp, Users, Zap,
+  MousePointer2, PieChart as PieChartIcon, Target, TrendingUp, Users, Zap,
 } from "lucide-react";
 import {
   Tooltip as ShadcnTooltip, TooltipContent, TooltipProvider, TooltipTrigger,
@@ -31,6 +32,7 @@ import { useClientConversationKpis } from "@/hooks/useClientConversationKpis";
 import { ConversationKpiDashboard } from "@/components/whatsapp/ConversationKpiDashboard";
 import { fmtKpiValue } from "@/lib/formatters";
 import { supabase } from "@/lib/supabase";
+import { useCampaignDemographics } from "@/hooks/useCampaignDemographics";
 
 const isLowerBetter = (name: string) => /cac|cpa|cpl|cpc|cpm|custo/i.test(name);
 
@@ -199,6 +201,9 @@ function CampaignDetailModal({ campaign, onClose }: { campaign: any; onClose: ()
   );
 }
 const KPI_COLORS = ["#10b981","#2D8CC7","#f59e0b","#a855f7","#f43f5e","#06b6d4","#e879f9","#34d399"];
+const DEMO_COLORS   = ["#6366f1","#10b981","#f59e0b","#f43f5e","#2D8CC7","#a855f7"];
+const HEATMAP_DAYS  = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const HEATMAP_HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 type Period = "7d" | "30d" | "month" | "90d" | "180d" | "1y" | "custom";
 
@@ -277,6 +282,10 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
   const conversationKpis = useClientConversationKpis(organizationId, clientId, dateRange);
 
   const totals = useMemo(() => {
+<<<<<<< HEAD
+=======
+    // Usa daily_metrics quando disponível; fallback para campaign_data quando vazia
+>>>>>>> maestria/main
     const source = dailyMetrics.length > 0 ? dailyMetrics : null;
     if (source) {
       return source.reduce((acc, curr) => ({
@@ -288,7 +297,11 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
         clicks:      acc.clicks      + (curr.total_clicks      || curr.clicks      || 0),
       }), { spend: 0, leads: 0, sales: 0, revenue: 0, impressions: 0, clicks: 0 });
     }
+<<<<<<< HEAD
     // Fallback: agrega de campaign_data quando daily_metrics estiver vazia
+=======
+    // Fallback: agrega de campaign_data (granularidade por campanha × dia)
+>>>>>>> maestria/main
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((campaignDataQuery.data ?? []) as any[]).reduce((acc, curr) => ({
       spend:       acc.spend       + (curr.spend       || 0),
@@ -432,6 +445,9 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
 
   const isLoading = dailyMetricsQuery.isLoading;
 
+  const { aggregated: demographics, hasData: hasDemographicsData } =
+    useCampaignDemographics(organizationId, clientId, dateRange);
+
   if (isLoading) return (
     <div className="flex items-center justify-center p-12">
       <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -502,7 +518,7 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
             <MetricCard label="Vendas" value={totals.sales} icon={<Target className="h-5 w-5 text-emerald-500" />} info="Total de vendas atribuídas às campanhas no período." />
             <MetricCard label="Conversão" value={`${conversionRate}%`} icon={<CheckCircle2 className="h-5 w-5 text-emerald-600" />} info={`Taxa de conversão: ${conversionLabel}.`} />
             <MetricCard label="Faturamento Est." value={`R$ ${totals.revenue.toLocaleString("pt-BR")}`} icon={<TrendingUp className="h-5 w-5 text-white" />} info="Receita estimada gerada pelas vendas atribuídas às campanhas." highlight />
-            <MetricCard label="ROAS" value={`${roas}x`} icon={<PieChart className="h-5 w-5 text-orange-500" />} info="Retorno sobre investimento em anúncios (faturamento ÷ investimento)." />
+            <MetricCard label="ROAS" value={`${roas}x`} icon={<PieChartIcon className="h-5 w-5 text-orange-500" />} info="Retorno sobre investimento em anúncios (faturamento ÷ investimento)." />
           </div>
         </div>
 
@@ -955,6 +971,263 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
             </CardContent>
           </Card>
         )}
+
+        {/* ── AUDIÊNCIA & DEMOGRÁFICOS ── */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <SectionTitle icon={<Users className="h-4 w-4 text-indigo-500" />} label="Audiência & Demográficos" />
+            <InfoTooltip text="Dados demográficos agregados das campanhas: faixa etária, gênero, dispositivo, localização e mapa de calor de engajamento por dia/hora. Quando não há dados de hora, o heatmap é estimado distribuindo os cliques do dia pelas horas comerciais (8h–20h)." />
+          </div>
+
+          {!hasDemographicsData ? (
+            <div className="flex flex-col items-center justify-center py-10 gap-3 text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+              <Users className="h-8 w-8 opacity-20" />
+              <p className="text-sm text-center">Sem dados demográficos para o período selecionado.</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+
+              {/* Row 1: Age bar chart + Gender donut + Device donut */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                {/* Age bar chart */}
+                <Card className="lg:col-span-1 border-none shadow-sm ring-1 ring-slate-200">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-bold text-slate-700">Faixa Etária</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {demographics.byAge.length === 0 || demographics.byAge.every(r => r.impressions === 0) ? (
+                      <div className="flex flex-col items-center justify-center h-[220px] text-slate-400 gap-2">
+                        <BarChart3 className="h-6 w-6 opacity-30" />
+                        <p className="text-xs italic">Sem dados de faixa etária.</p>
+                      </div>
+                    ) : (
+                    <ResponsiveContainer width="100%" height={220}>
+                      <BarChart
+                        data={demographics.byAge}
+                        layout="vertical"
+                        margin={{ top: 0, right: 16, left: 8, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                        <XAxis type="number" axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 11 }} />
+                        <YAxis type="category" dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 11 }} width={72} />
+                        <Tooltip
+                          contentStyle={{ backgroundColor: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px" }}
+                          itemStyle={{ color: "#1e293b", fontSize: "12px", fontWeight: "bold" }}
+                        />
+                        <Bar dataKey="impressions" name="Impressões" fill="#6366f1" radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="clicks" name="Cliques" fill="#10b981" radius={[0, 4, 4, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Gender donut */}
+                <Card className="border-none shadow-sm ring-1 ring-slate-200">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-bold text-slate-700">Gênero</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col items-center">
+                    {demographics.byGender.length === 0 || demographics.byGender.every(g => g.value === 0) ? (
+                      <div className="flex flex-col items-center justify-center h-[160px] text-slate-400 gap-2">
+                        <PieChart className="h-6 w-6 opacity-30" />
+                        <p className="text-xs italic">Sem dados de gênero.</p>
+                      </div>
+                    ) : (
+                    <ResponsiveContainer width="100%" height={160}>
+                      <PieChart>
+                        <Pie data={demographics.byGender} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3}>
+                          {demographics.byGender.map((_e, idx) => (
+                            <Cell key={idx} fill={DEMO_COLORS[idx % DEMO_COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px" }} itemStyle={{ color: "#1e293b", fontSize: "12px", fontWeight: "bold" }} formatter={(value: number) => [value.toLocaleString("pt-BR"), "Impressões"]} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    )}
+                    <div className="flex flex-wrap justify-center gap-3 mt-2">
+                      {demographics.byGender.map((g, idx) => (
+                        <div key={g.label} className="flex items-center gap-1.5">
+                          <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: DEMO_COLORS[idx % DEMO_COLORS.length] }} />
+                          <span className="text-[11px] font-bold text-slate-600">{g.label}</span>
+                          <span className="text-[11px] text-slate-400">{g.value.toLocaleString("pt-BR")}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Device donut */}
+                <Card className="border-none shadow-sm ring-1 ring-slate-200">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-bold text-slate-700">Dispositivo</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col items-center">
+                    {demographics.byDevice.length === 0 || demographics.byDevice.every(d => d.value === 0) ? (
+                      <div className="flex flex-col items-center justify-center h-[160px] text-slate-400 gap-2">
+                        <PieChart className="h-6 w-6 opacity-30" />
+                        <p className="text-xs italic">Sem dados de dispositivo.</p>
+                      </div>
+                    ) : (
+                    <ResponsiveContainer width="100%" height={160}>
+                      <PieChart>
+                        <Pie data={demographics.byDevice} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3}>
+                          {demographics.byDevice.map((_e, idx) => (
+                            <Cell key={idx} fill={DEMO_COLORS[idx % DEMO_COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px" }} itemStyle={{ color: "#1e293b", fontSize: "12px", fontWeight: "bold" }} formatter={(value: number) => [value.toLocaleString("pt-BR"), "Impressões"]} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    )}
+                    <div className="flex flex-wrap justify-center gap-3 mt-2">
+                      {demographics.byDevice.map((d, idx) => (
+                        <div key={d.label} className="flex items-center gap-1.5">
+                          <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: DEMO_COLORS[idx % DEMO_COLORS.length] }} />
+                          <span className="text-[11px] font-bold text-slate-600">{d.label}</span>
+                          <span className="text-[11px] text-slate-400">{d.value.toLocaleString("pt-BR")}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Row 2: Location table + Heatmap */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                {/* Location top-10 table */}
+                <Card className="border-none shadow-sm ring-1 ring-slate-200">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-bold text-slate-700">Top 10 Localidades</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="overflow-auto" style={{ maxHeight: "280px" }}>
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="bg-slate-50">
+                            <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500">Cidade</TableHead>
+                            <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500">Estado</TableHead>
+                            <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500 text-right">Cliques</TableHead>
+                            <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500 text-right">Conversões</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {demographics.byLocation.slice(0, 10).map((loc, idx) => (
+                            <TableRow key={idx} className="hover:bg-slate-50">
+                              <TableCell className="font-bold text-slate-700 text-sm">{loc.city || "—"}</TableCell>
+                              <TableCell className="text-slate-500 text-sm">{loc.state || "—"}</TableCell>
+                              <TableCell className="text-right text-slate-600 text-sm font-medium">{loc.clicks.toLocaleString("pt-BR")}</TableCell>
+                              <TableCell className="text-right text-slate-600 text-sm font-medium">{loc.conversions.toLocaleString("pt-BR")}</TableCell>
+                            </TableRow>
+                          ))}
+                          {demographics.byLocation.length === 0 && (
+                            <TableRow>
+                              <TableCell colSpan={4} className="py-8 text-center text-slate-400 text-sm italic">
+                                Sem dados de localização.
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Heatmap: day × hour */}
+                <Card className="border-none shadow-sm ring-1 ring-slate-200">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm font-bold text-slate-700">
+                        Mapa de Calor — Engajamento
+                      </CardTitle>
+                      {!demographics.hasHourData && (
+                        <span className="flex items-center gap-1 text-[10px] text-amber-600 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 font-medium">
+                          <Info className="h-3 w-3 shrink-0" />
+                          Estimado por dia
+                        </span>
+                      )}
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    {(() => {
+                      const heatLookup = new Map<string, number>();
+                      let maxVal = 0;
+                      for (const cell of demographics.heatmap) {
+                        const key = `${cell.day}_${cell.hour}`;
+                        heatLookup.set(key, cell.value);
+                        if (cell.value > maxVal) maxVal = cell.value;
+                      }
+                      const visibleHours = HEATMAP_HOURS.filter(h => h >= 7 && h <= 23);
+                      return (
+                        <div className="overflow-x-auto">
+                          <div
+                            className="grid gap-0.5"
+                            style={{
+                              gridTemplateColumns: `36px repeat(${visibleHours.length}, minmax(0, 1fr))`,
+                            }}
+                          >
+                            {/* Header row: hour labels */}
+                            <div />
+                            {visibleHours.map(h => (
+                              <div key={h} className="text-center text-[9px] font-bold text-slate-400 pb-1">
+                                {h}h
+                              </div>
+                            ))}
+                            {/* Data rows: one per day */}
+                            {HEATMAP_DAYS.map((dayLabel, dayIdx) => (
+                              <React.Fragment key={dayLabel}>
+                                <div className="text-[10px] font-bold text-slate-500 flex items-center pr-1">
+                                  {dayLabel}
+                                </div>
+                                {visibleHours.map(hour => {
+                                  const val = heatLookup.get(`${dayIdx}_${hour}`) ?? 0;
+                                  const intensity = maxVal > 0 ? val / maxVal : 0;
+                                  const bg = intensity === 0
+                                    ? "bg-slate-100"
+                                    : intensity < 0.25
+                                    ? "bg-indigo-100"
+                                    : intensity < 0.5
+                                    ? "bg-indigo-300"
+                                    : intensity < 0.75
+                                    ? "bg-indigo-500"
+                                    : "bg-indigo-700";
+                                  return (
+                                    <ShadcnTooltip key={`${dayIdx}_${hour}`}>
+                                      <TooltipTrigger asChild>
+                                        <div
+                                          className={`h-5 rounded-sm cursor-default ${bg}`}
+                                          aria-label={`${dayLabel} ${hour}h: ${val} cliques`}
+                                        />
+                                      </TooltipTrigger>
+                                      <TooltipContent className="text-[11px] bg-slate-900 border-slate-800 text-white">
+                                        {dayLabel} {hour}h — {val.toLocaleString("pt-BR")} cliques
+                                      </TooltipContent>
+                                    </ShadcnTooltip>
+                                  );
+                                })}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                          {/* Legend */}
+                          <div className="flex items-center justify-end gap-2 mt-3">
+                            <span className="text-[10px] text-slate-400">Menos</span>
+                            {["bg-slate-100", "bg-indigo-100", "bg-indigo-300", "bg-indigo-500", "bg-indigo-700"].map(c => (
+                              <div key={c} className={`h-3 w-5 rounded-sm ${c}`} />
+                            ))}
+                            <span className="text-[10px] text-slate-400">Mais</span>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </CardContent>
+                </Card>
+              </div>
+
+            </div>
+          )}
+        </div>
 
         </div>
         )} {/* fim activeTab === "performance" */}

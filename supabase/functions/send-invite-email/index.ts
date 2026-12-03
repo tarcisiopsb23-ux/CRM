@@ -1,4 +1,4 @@
-// Edge Function: envia e-mail de convite para colaborador definir sua senha
+﻿// Edge Function: envia e-mail de convite para colaborador definir sua senha
 // Chamada após criar colaborador sem senha no AddCollaboratorModal
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";

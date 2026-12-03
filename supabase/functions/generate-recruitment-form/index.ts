@@ -1,4 +1,4 @@
-/**
+﻿/**
  * generate-recruitment-form — Edge Function
  *
  * Recebe título, descrição e requisitos de uma vaga e usa a OpenAI para

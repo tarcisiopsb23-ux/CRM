@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: crm-data-api
  *
  * API segura para o Maestr.IA consultar dados do C8 Control.

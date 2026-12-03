@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Asaas Integration Edge Function
  * 
  * Integração com N8N para geração de cobranças Asaas

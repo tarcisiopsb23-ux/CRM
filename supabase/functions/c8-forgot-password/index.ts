@@ -1,44 +1,44 @@
 ﻿/**
  * c8-forgot-password
  *
- * Endpoint público para recuperação de senha do C8 Control.
+ * Endpoint p�blico para recupera��o de senha do C8 Control.
  *
  * Fluxo:
  * 1. Valida e-mail
  * 2. Rate limiting por IP e por e-mail
  * 3. Detecta modo admin (Authorization header com role owner/admin)
- * 4. Quando slug está presente: busca apenas em dashboard_users (Profile 1) —
- *    evita duplicação de e-mail para quem é usuário em ambos os perfis.
- * 5. Quando slug está ausente: busca em auth.users direto (Profile 2 — Maestria)
- * 6. Envia e-mail via Resend com HTML inline (link de recuperação)
+ * 4. Quando slug est� presente: busca apenas em dashboard_users (Profile 1) �
+ *    evita duplica��o de e-mail para quem � usu�rio em ambos os perfis.
+ * 5. Quando slug est� ausente: busca em auth.users direto (Profile 2 � Maestria)
+ * 6. Envia e-mail via Resend com HTML inline (link de recupera��o)
  *
- * Segurança:
- * - Resposta anônima sempre genérica (não revela existência do e-mail)
+ * Seguran�a:
+ * - Resposta an�nima sempre gen�rica (n�o revela exist�ncia do e-mail)
  * - Nunca loga o recovery link no console (exceto warn quando Resend falha)
  * - Rate limiting dual: por IP e por e-mail
  *
  * NOTE FOR DEPLOY:
- * - Add C8_CRM_URL secret to Supabase (URL pública do CRM/Maestria)
+ * - Add C8_CRM_URL secret to Supabase (URL p�blica do CRM/Maestria)
  * - Add C8_CONTROL_URL/redefine-senha* to Supabase Auth Redirect URL allow-list
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// ── CORS ──────────────────────────────────────────────────────────────────────
+// -- CORS ----------------------------------------------------------------------
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// ── Env ───────────────────────────────────────────────────────────────────────
+// -- Env -----------------------------------------------------------------------
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const C8_FROM_EMAIL  = Deno.env.get("C8_FROM_EMAIL") ?? "noreply@c8control.com.br";
 const C8_CONTROL_URL = (Deno.env.get("C8_CONTROL_URL") ?? "https://app.c8control.com.br").replace(/\/$/, "");
 const C8_CRM_URL     = (Deno.env.get("C8_CRM_URL") ?? "").replace(/\/$/, "");
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// -- Helpers -------------------------------------------------------------------
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -60,7 +60,7 @@ function buildProfile2RedirectTo(): string {
 
 const GENERIC_SUCCESS = {
   success: true,
-  message: "Se o e-mail estiver cadastrado, você receberá o link de redefinição.",
+  message: "Se o e-mail estiver cadastrado, voc� receber� o link de redefini��o.",
 };
 
 const RATE_LIMIT_WINDOW = 60; // segundos
@@ -68,20 +68,20 @@ const RATE_LIMIT_WINDOW = 60; // segundos
 serve(async (req) => {
   // 1. OPTIONS
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
-  if (req.method !== "POST") return json({ error: "Método não permitido" }, 405);
+  if (req.method !== "POST") return json({ error: "M�todo n�o permitido" }, 405);
 
   try {
     // 2. Parse body
     let body: { email?: string; slug?: string };
     try { body = await req.json(); }
-    catch { return json({ error: "Corpo da requisição inválido" }, 400); }
+    catch { return json({ error: "Corpo da requisi��o inv�lido" }, 400); }
 
     const emailRaw = (body.email ?? "").trim().toLowerCase();
     const slugParam = (body.slug ?? "").trim() || undefined;
 
     // Validate email
     if (!emailRaw || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailRaw) || emailRaw.length > 254) {
-      return json({ error: "E-mail inválido" }, 400);
+      return json({ error: "E-mail inv�lido" }, 400);
     }
     const emailNorm = emailRaw;
 
@@ -92,7 +92,7 @@ serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // 4. Rate limiting — dual key
+    // 4. Rate limiting � dual key
     const clientIp = getClientIp(req);
     const now      = Math.floor(Date.now() / 1000);
 
@@ -131,7 +131,7 @@ serve(async (req) => {
     const emailOk = await checkRateLimit(`forgot_email:${emailNorm}`, 5);
 
     if (!ipOk || !emailOk) {
-      return json(GENERIC_SUCCESS); // Silent — do not reveal blocking
+      return json(GENERIC_SUCCESS); // Silent � do not reveal blocking
     }
 
     // 5. Detect admin mode
@@ -164,7 +164,7 @@ serve(async (req) => {
     };
     const targets: Target[] = [];
 
-    // ── Profile 2: CRM direct user (Maestria login) ───────────────────────────
+    // -- Profile 2: CRM direct user (Maestria login) ---------------------------
     // Only attempt Profile 2 when no slug is provided.
     // When a slug IS provided the request comes from a client dashboard login page,
     // meaning the user is a dashboard_user (Profile 1). Attempting Profile 2 as well
@@ -183,7 +183,7 @@ serve(async (req) => {
           if (!msg.includes("not found") && !msg.includes("user not found")) {
             console.error("[c8-forgot-password] generateLink profile2:", p2Err.message);
           }
-          // On "not found" or other error — continue to Profile 1
+          // On "not found" or other error � continue to Profile 1
         } else if (p2Data?.properties?.action_link) {
           // Resolve orgId
           let orgId: string | null = null;
@@ -220,8 +220,8 @@ serve(async (req) => {
       }
     }
 
-    // ── Profile 1: dashboard_users ────────────────────────────────────────────
-    // Fix 1: skip entirely when Profile 2 already found the user — same auth
+    // -- Profile 1: dashboard_users --------------------------------------------
+    // Fix 1: skip entirely when Profile 2 already found the user � same auth
     // account, sending twice would deliver two identical recovery emails.
     if (targets.length === 0) try {
       let query = admin
@@ -243,7 +243,7 @@ serve(async (req) => {
         const filtered = (rows as any[]).filter(r => r.clients?.c8_control_enabled !== false);
         const capped   = filtered.slice(0, 5);
         if (filtered.length > 5) {
-          console.warn("[c8-forgot-password] e-mail", emailNorm, "has", filtered.length, "accounts — capping at 5");
+          console.warn("[c8-forgot-password] e-mail", emailNorm, "has", filtered.length, "accounts � capping at 5");
         }
 
         for (const row of capped) {
@@ -292,7 +292,7 @@ serve(async (req) => {
     }
 
     // 8. Send emails
-    // Fix 2: always use inline HTML — no getEmailTemplate call.
+    // Fix 2: always use inline HTML � no getEmailTemplate call.
     // The password_reset template slug contains a temp-password template ({{temp_password}})
     // and there is no password_recovery slug. The inline HTML correctly shows the recovery
     // link button with ES6 template literals, so variable substitution is inherent (Fix 3).
@@ -300,21 +300,21 @@ serve(async (req) => {
     let warning: string | undefined;
 
     for (const target of targets) {
-      // Build HTML — inline only, recovery link button
+      // Build HTML � inline only, recovery link button
       const html = `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px">
-  <h2 style="color:#2D8CC7">Redefinição de senha — C8 Control</h2>
-  <p>Olá, <strong>${target.clientName}</strong>!</p>
-  <p>Clique no botão abaixo para redefinir sua senha (válido por 1 hora):</p>
+  <h2 style="color:#2D8CC7">Redefini��o de senha � C8 Control</h2>
+  <p>Ol�, <strong>${target.clientName}</strong>!</p>
+  <p>Clique no bot�o abaixo para redefinir sua senha (v�lido por 1 hora):</p>
   <div style="margin:24px 0;text-align:center">
     <a href="${target.link}" style="background:#2D8CC7;color:white;padding:14px 32px;text-decoration:none;border-radius:8px;font-weight:bold;font-size:15px;display:inline-block">Redefinir minha senha</a>
   </div>
-  <p style="color:#64748b;font-size:13px">Se você não solicitou a redefinição, ignore este e-mail.</p>
+  <p style="color:#64748b;font-size:13px">Se voc� n�o solicitou a redefini��o, ignore este e-mail.</p>
 </div>`;
-      const subject = 'Redefinição de senha — C8 Control';
+      const subject = 'Redefini��o de senha � C8 Control';
 
       if (!RESEND_API_KEY) {
         console.warn("[c8-forgot-password] LINK MANUAL para", target.realEmail, ":", target.link);
-        warning = "RESEND_API_KEY não configurada. E-mail não enviado.";
+        warning = "RESEND_API_KEY n�o configurada. E-mail n�o enviado.";
         continue;
       }
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * meta-manual-validate — v2
  *
  * Valida um access_token Meta e os IDs de ativos contra a Graph API real.

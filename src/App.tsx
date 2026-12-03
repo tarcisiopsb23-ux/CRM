@@ -37,7 +37,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { DynamicFavicon } from "@/components/layout/DynamicFavicon";
 import { DynamicTitle } from "@/components/layout/DynamicTitle";
 
-// ── Auth / Account ────────────────────────────────────────────────────────────
+// ÔöÇÔöÇ Auth / Account ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 import { LoginPage } from "@/pages/LoginPage";
 import { CompleteRegistrationPage } from "@/pages/CompleteRegistrationPage";
 import { SetPasswordPage } from "@/pages/SetPasswordPage";
@@ -48,7 +48,7 @@ import NotFound from "@/pages/NotFound";
 import BookingPage from "@/pages/BookingPage";
 import { OAuthCallbackPage } from "@/pages/OAuthCallbackPage";
 
-// ── Admin pages (eager — used by AppLayout shell) ────────────────────────────
+// ÔöÇÔöÇ Admin pages (eager ÔÇö used by AppLayout shell) ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 import { DashboardPage }      from "@/pages/DashboardPage";
 import { LeadsKanbanPage }    from "@/pages/LeadsKanbanPage";
 import ClientsPage            from "@/pages/ClientsPage";
@@ -76,7 +76,7 @@ import { TimeClockLockedPage } from "@/pages/TimeClockLockedPage";
 import { TimeclockEntryPage } from "@/pages/TimeclockEntryPage";
 import { PublicVagasRouter }  from "@/router/PublicVagasRouter";
 
-// ── Admin pages (lazy) ────────────────────────────────────────────────────────
+// ÔöÇÔöÇ Admin pages (lazy) ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 const PropostaEditorPage     = lazy(() => import("@/pages/PropostaEditorPage"));
 const PropostaWizardPage     = lazy(() => import("@/pages/PropostaWizardPage"));
 const PropostaDetalhesPage   = lazy(() => import("@/pages/PropostaDetalhesPage"));
@@ -84,7 +84,7 @@ const ContractTemplatePage   = lazy(() => import("@/pages/ContractTemplatePage")
 const ComercialDashboardPage = lazy(() => import("@/pages/ComercialDashboardPage"));
 const FlowBuilderPage        = lazy(() => import("@/pages/FlowBuilderPage"));
 
-// ── Admin — Content Operations ────────────────────────────────────────────────
+// ÔöÇÔöÇ Admin ÔÇö Content Operations ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 const ContentItensPage        = lazy(() => import("@/pages/content/ContentItensPage").then(m => ({ default: m.ContentItensPage })));
 const ContentItemDetailPage   = lazy(() => import("@/pages/content/ContentItemDetailPage").then(m => ({ default: m.ContentItemDetailPage })));
 const ContentCampanhasPage    = lazy(() => import("@/pages/content/ContentCampanhasPage").then(m => ({ default: m.ContentCampanhasPage })));
@@ -112,7 +112,7 @@ const PagesReadUserContentPage   = lazy(() => import("@/pages/meta-review/facebo
 const PagesManageMetadataPage    = lazy(() => import("@/pages/meta-review/facebook/PagesManageMetadataPage").then(m => ({ default: m.PagesManageMetadataPage })));
 const PagesManageEngagementPage  = lazy(() => import("@/pages/meta-review/facebook/PagesManageEngagementPage").then(m => ({ default: m.PagesManageEngagementPage })));
 const PagesMessagingPage         = lazy(() => import("@/pages/meta-review/facebook/PagesMessagingPage").then(m => ({ default: m.PagesMessagingPage })));
-// ── Meta App Review — Instagram (Fase B) ─────────────────────────────────────
+// ÔöÇÔöÇ Meta App Review ÔÇö Instagram (Fase B) ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 const InstagramFacebookLoginHubPage  = lazy(() => import("@/pages/meta-review/instagram/InstagramFacebookLoginHubPage").then(m => ({ default: m.InstagramFacebookLoginHubPage })));
 const InstagramBasicPage             = lazy(() => import("@/pages/meta-review/instagram/InstagramBasicPage").then(m => ({ default: m.InstagramBasicPage })));
 const InstagramManageCommentsPage    = lazy(() => import("@/pages/meta-review/instagram/InstagramManageCommentsPage").then(m => ({ default: m.InstagramManageCommentsPage })));
@@ -121,7 +121,7 @@ const InstagramLoginHubPage          = lazy(() => import("@/pages/meta-review/in
 const InstagramBusinessBasicPage     = lazy(() => import("@/pages/meta-review/instagram/InstagramBusinessBasicPage").then(m => ({ default: m.InstagramBusinessBasicPage })));
 const InstagramBusinessMessagesPage  = lazy(() => import("@/pages/meta-review/instagram/InstagramBusinessMessagesPage").then(m => ({ default: m.InstagramBusinessMessagesPage })));
 const InstagramBusinessCommentsPage  = lazy(() => import("@/pages/meta-review/instagram/InstagramBusinessCommentsPage").then(m => ({ default: m.InstagramBusinessCommentsPage })));
-// ── Meta App Review — Fase C ─────────────────────────────────────────────────
+// ÔöÇÔöÇ Meta App Review ÔÇö Fase C ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 const WhatsAppReviewHubPage  = lazy(() => import("@/pages/meta-review/whatsapp/WhatsAppReviewHubPage").then(m => ({ default: m.WhatsAppReviewHubPage })));
 const WhatsAppManagementPage = lazy(() => import("@/pages/meta-review/whatsapp/WhatsAppManagementPage").then(m => ({ default: m.WhatsAppManagementPage })));
 const WhatsAppMessagingPage  = lazy(() => import("@/pages/meta-review/whatsapp/WhatsAppMessagingPage").then(m => ({ default: m.WhatsAppMessagingPage })));
@@ -154,18 +154,18 @@ export default function App() {
               <UserPreferencesProvider>
                 <Routes>
 
-                  {/* ── Admin Login ── */}
+                  {/* ÔöÇÔöÇ Admin Login ÔöÇÔöÇ */}
                   <Route path="/admin/login" element={<LoginPage />} />
                   <Route path="/complete-registration" element={<CompleteRegistrationPage />} />
                   <Route path="/set-password" element={<SetPasswordPage />} />
                   <Route path="/redefine-senha" element={<SetPasswordPage />} />
                   <Route path="/profile-setup" element={<ProtectedRoute><ProfileSetupPage /></ProtectedRoute>} />
 
-                  {/* ── Timeclock ── */}
+                  {/* ÔöÇÔöÇ Timeclock ÔöÇÔöÇ */}
                   <Route path="/timeclock/entry"  element={<ProtectedRoute><TimeclockEntryPage /></ProtectedRoute>} />
                   <Route path="/timeclock/locked" element={<ProtectedRoute><TimeClockLockedPage /></ProtectedRoute>} />
 
-                  {/* ── Admin Shell (AppLayout) ── */}
+                  {/* ÔöÇÔöÇ Admin Shell (AppLayout) ÔöÇÔöÇ */}
                   <Route element={<ProtectedRoute><TimeclockGuard><AppLayout /></TimeclockGuard></ProtectedRoute>}>
                     <Route path="/timeclock/punch" element={<TimeClockPunchPage />} />
                     <Route path="/team/me"         element={<MyProfilePage />} />
@@ -202,16 +202,16 @@ export default function App() {
                       <Route path="/authorizations"      element={<AuthorizationsPage />} />
                       <Route path="/c8control"           element={<C8ControlPage />} />
                       <Route path="/settings"            element={<SettingsPage />} />
-                      {/* ── Flow Builder ── */}
+                      {/* ÔöÇÔöÇ Flow Builder ÔöÇÔöÇ */}
                       <Route path="/flow-builder"        element={<Suspense fallback={<PageLoader />}><FlowBuilderPage /></Suspense>} />
-                      {/* ── Comercial ── */}
+                      {/* ÔöÇÔöÇ Comercial ÔöÇÔöÇ */}
                       <Route path="/comercial/propostas"        element={<PropostasPage />} />
                       <Route path="/comercial/propostas/nova"   element={<Suspense fallback={<PageLoader />}><PropostaWizardPage /></Suspense>} />
                       <Route path="/comercial/propostas/:id"    element={<Suspense fallback={<PageLoader />}><PropostaEditorPage /></Suspense>} />
                       <Route path="/comercial/propostas/:id/detalhes" element={<Suspense fallback={<PageLoader />}><PropostaDetalhesPage /></Suspense>} />
                       <Route path="/comercial/dashboard"        element={<Suspense fallback={<PageLoader />}><ComercialDashboardPage /></Suspense>} />
                       <Route path="/comercial/configuracoes/contratos" element={<Suspense fallback={<PageLoader />}><ContractTemplatePage /></Suspense>} />
-                      {/* ── Content Operations (admin) ── */}
+                      {/* ÔöÇÔöÇ Content Operations (admin) ÔöÇÔöÇ */}
                       <Route path="/content"                   element={<Suspense fallback={<PageLoader />}><ContentIndexPage /></Suspense>} />
                       <Route path="/content/cliente/:clientId" element={<Suspense fallback={<PageLoader />}><ContentClientPage /></Suspense>} />
                       <Route path="/content/itens"             element={<Suspense fallback={<PageLoader />}><ContentItensPage /></Suspense>} />

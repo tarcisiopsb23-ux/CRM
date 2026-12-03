@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: payment-webhook
  *
  * Recebe webhooks de gateways de pagamento (Asaas e Stripe) e do n8n.

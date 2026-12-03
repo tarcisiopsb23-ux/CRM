@@ -34,18 +34,18 @@ Deno.serve(async (req) => {
     // Verificar JWT com assinatura
     const auth = req.headers.get("Authorization") ?? "";
     const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-    if (!token) return jsonResponse({ error: "Não autorizado" }, 401);
+    if (!token) return jsonResponse({ error: "N�o autorizado" }, 401);
 
     const jwtSecret = Deno.env.get("SAAS_JWT_SECRET") ?? "";
     let payload: { tenant_id?: string | null; role?: string };
     try {
       payload = await verifyJwt(token, jwtSecret);
     } catch {
-      return jsonResponse({ error: "Token inválido ou expirado" }, 401);
+      return jsonResponse({ error: "Token inv�lido ou expirado" }, 401);
     }
 
     const tenantId = payload.tenant_id ?? null;
-    if (!tenantId) return jsonResponse({ error: "tenant_id não encontrado no token" }, 401);
+    if (!tenantId) return jsonResponse({ error: "tenant_id n�o encontrado no token" }, 401);
 
     const { dateRange } = await req.json();
     if (!dateRange) throw new Error("Missing dateRange");

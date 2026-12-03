@@ -1,4 +1,4 @@
-/**
+﻿/**
  * send-message
  *
  * Envia mensagem via Meta Graph API para WhatsApp, Instagram DM ou Facebook DM.

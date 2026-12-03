@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: c8-sync-tenants
  * Projeto: Maestr.ia
  *
