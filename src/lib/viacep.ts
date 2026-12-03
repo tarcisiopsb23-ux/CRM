@@ -1,4 +1,4 @@
-﻿export interface ViaCEPResponse {
+export interface ViaCEPResponse {
   cep: string;
   logradouro: string;
   complemento: string;

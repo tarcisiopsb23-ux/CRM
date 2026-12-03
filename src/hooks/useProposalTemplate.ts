@@ -1,4 +1,4 @@
-﻿// src/hooks/useProposalTemplate.ts
+// src/hooks/useProposalTemplate.ts
 // CRUD do template padrão de propostas por organização.
 // A tabela proposal_templates tem UNIQUE (organization_id), então usamos
 // upsert para criar ou atualizar com uma única operação.

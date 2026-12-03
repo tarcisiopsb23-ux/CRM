@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentBriefingsPage — briefings e tarefas do cliente no C8 Control.
  */
 

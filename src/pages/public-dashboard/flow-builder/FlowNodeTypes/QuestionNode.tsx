@@ -1,4 +1,4 @@
-﻿// QuestionNode � pergunta que captura a resposta (laranja). Source padr�o + timeout.
+﻿// QuestionNode — pergunta que captura a resposta (laranja). Source padrão + timeout.
 import { HelpCircle } from "lucide-react";
 import { type NodeProps } from "@xyflow/react";
 import type { NodeData } from "../flowTypes";
@@ -18,7 +18,7 @@ export function QuestionNode(props: NodeProps) {
       {data.save_response_to ? (
         <p className="text-[10px] text-muted-foreground/70">Salva em: {data.save_response_to}</p>
       ) : (
-        <p className="text-[10px] text-muted-foreground/50 italic">resposta n�o salva</p>
+        <p className="text-[10px] text-muted-foreground/50 italic">resposta não salva</p>
       )}
     </NodeShell>
   );

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useLeadIntelligence
  *
  * Calcula o Lead Score com o modelo BANT + comportamento + decaimento temporal.
@@ -17,6 +17,10 @@ import { supabase } from "@/lib/supabase";
 import { useOrganization } from "@/hooks/useOrganization";
 import type { Client } from "@/types/crm";
 import type { Proposal } from "@/types/proposals";
+// TODO(tech-debt): TimelineItem and ChatMessage are imported from the deprecated
+// useOmnichannelChat hook. Once a Message→TimelineItem adapter is built (see
+// conversas-mock-removal-review.md issue #4 and #5), these imports should be
+// replaced with types from useOmnichannelInbox and this import removed.
 import type { TimelineItem, ChatMessage } from "@/hooks/useOmnichannelChat";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContractViewer — iframe WYSIWYG com divisão manual de páginas
  *
  * - splitIntoPages: divide o HTML em páginas usando offsetHeight no iframe

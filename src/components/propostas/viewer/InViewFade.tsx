@@ -1,4 +1,4 @@
-﻿/**
+/**
  * InViewFade — wrapper que anima filhos ao entrar na viewport.
  * CSS-only via IntersectionObserver + classes Tailwind, zero dependências externas.
  * Respeita `prefers-reduced-motion`.

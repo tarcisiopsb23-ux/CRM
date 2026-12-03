@@ -1,4 +1,4 @@
-﻿// ── FlowCanvas.tsx — canvas React Flow + paleta de nós (arrastar) ─────────────
+// ── FlowCanvas.tsx — canvas React Flow + paleta de nós (arrastar) ─────────────
 // Requer <ReactFlowProvider> no ancestral (usa useReactFlow para screenToFlowPosition).
 
 import type { Dispatch, SetStateAction } from "react";

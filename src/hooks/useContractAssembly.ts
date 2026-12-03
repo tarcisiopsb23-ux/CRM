@@ -1,4 +1,4 @@
-﻿// src/hooks/useContractAssembly.ts
+// src/hooks/useContractAssembly.ts
 // Orchestrates contract document assembly, the Review Modal lifecycle,
 // inline clause editing and final generation (webhook + generated_at).
 //

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useDistinctCampaignEventTypes
  * Busca os objective_metric_label distintos que chegaram na campaign_data de um cliente.
  * Usado para popular os selects de "O que conta como Lead" e "O que conta como Venda"

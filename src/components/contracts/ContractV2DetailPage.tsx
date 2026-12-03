@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContractV2DetailPage
  *
  * Tela de detalhe para contratos do novo sistema (contracts_v2).

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CurrencyInput
  * Input de valor monetário com máscara BRL (R$ 1.234,56).
  * - Exibe o valor formatado com separador de milhar e 2 casas decimais

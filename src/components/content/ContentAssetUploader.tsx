@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentAssetUploader
  *
  * Upload de assets para um item de conteúdo.

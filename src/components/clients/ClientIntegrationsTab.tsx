@@ -1,4 +1,4 @@
-﻿import { useClientIntegrations } from "@/hooks/useHubPerformance";
+import { useClientIntegrations } from "@/hooks/useHubPerformance";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";

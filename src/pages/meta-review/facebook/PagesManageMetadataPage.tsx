@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PagesManageMetadataPage — /meta-review/pages-manage-metadata
  * Permissão: pages_manage_metadata
  * Demonstra: inscrição de webhook — POST /{page-id}/subscribed_apps

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Tipos compartilhados para a Central de Meta App Review
  */
 

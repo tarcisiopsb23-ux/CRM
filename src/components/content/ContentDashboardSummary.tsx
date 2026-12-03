@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentDashboardSummary
  * Cards de sumário de conteúdo. Reutilizável na visão geral e no hub do cliente.
  */

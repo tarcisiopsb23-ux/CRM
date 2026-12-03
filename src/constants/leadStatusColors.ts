@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Color configuration for pre-qualification status fields.
  * Each entry maps a field value → { label, className (Tailwind bg+text) }
  */

@@ -1,4 +1,4 @@
-﻿// ── flowTypes.ts — tipos locais do Flow Builder ──────────────────────────────
+// ── flowTypes.ts — tipos locais do Flow Builder ──────────────────────────────
 // Espelho de supabase/functions/bot-router/types.ts (fora de src/).
 // Mantém semântica idêntica sem acoplamento por caminho relativo profundo.
 

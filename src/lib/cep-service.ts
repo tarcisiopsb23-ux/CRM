@@ -1,4 +1,4 @@
-﻿/**
+/**
  * cep-service
  *
  * Serviço desacoplado de consulta de CEP brasileiro.

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MetaConnectionsList
  *
  * Listagem de todas as conexões Meta da organização.

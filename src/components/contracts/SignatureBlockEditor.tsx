@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SignatureBlockEditor
  *
  * Editor do bloco de assinaturas usando tabela nativa TipTap.

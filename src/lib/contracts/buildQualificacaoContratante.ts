@@ -1,4 +1,4 @@
-﻿/**
+/**
  * buildQualificacaoContratante — monta o parágrafo de qualificação do
  * contratante conforme tipo de pessoa (PF/PJ), representantes legais
  * e procuradores.

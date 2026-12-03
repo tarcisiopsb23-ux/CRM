@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MetaReviewLayout
  *
  * Layout wrapper para todas as páginas da Central de Meta App Review.

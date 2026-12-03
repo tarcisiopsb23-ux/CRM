@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FacebookPagesHubPage — /meta-review/facebook
  *
  * GRUPO 2 — FACEBOOK PAGES

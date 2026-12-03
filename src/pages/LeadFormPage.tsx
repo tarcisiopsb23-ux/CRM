@@ -1,4 +1,4 @@
-﻿/**
+/**
  * LeadFormPage - Pagina publica de captura de leads
  * Rota: /form/:slug/:formSlug
  * Sem autenticacao. Suporta modo embed via ?embed=true

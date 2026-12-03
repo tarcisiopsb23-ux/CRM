@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FiscalPage.tsx — Módulo Fiscal NFS-e
  *
  * Abas: Pendentes | Processando | Autorizadas | Rejeitadas
@@ -38,7 +38,7 @@ import { CancellationTab } from "@/components/fiscal/CancellationTab";
 import { useOrganization } from "@/hooks/useOrganization";
 import { useModulePermission } from "@/hooks/usePermissions";
 import { useIntegration } from "@/hooks/useSettings";
-import { useInvoices } from "@/hooks/useInvoices";
+import { useInvoices, usePendingPayments } from "@/hooks/useInvoices";
 import { toast } from "sonner";
 import type { Invoice, NotaasConfig } from "@/types/fiscal";
 
@@ -204,19 +204,39 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
     ? { start: interval.from, end: interval.to }
     : null;
 
-  // Filtros de data para a query do Supabase (por due_date do pagamento)
+  // Filtros de data para a query do Supabase
+  // Usa competencia (YYYY-MM) pois due_date pode ser nulo em invoices mais antigas.
+  // O filtro por due_date é aplicado localmente após a query para não perder registros.
   const dateFilters = useMemo(() => {
     if (!interval) return {};
-    const fmt = (d: Date) => format(d, "yyyy-MM-dd");
+    const fmt = (d: Date) => format(d, "yyyy-MM");
     return {
-      due_date_from: fmt(interval.from),
-      due_date_to:   fmt(interval.to),
+      competencia_from: fmt(interval.from),
+      competencia_to:   fmt(interval.to),
     };
   }, [interval]);
 
   const { data: allInvoices = [], isLoading: loadingInvoices, refetch: refetchInvoices, sendInvoice, deleteInvoice, resetToPending, syncStatus } = useInvoices(organizationId, dateFilters);
+
+  // Pagamentos pagos sem invoice ativo — alimenta a aba Pendentes
+  // Filtro de período alinhado com o restante das abas (usa paid_at do pagamento)
+  const { data: pendingPayments = [], isLoading: loadingPendingPayments } = usePendingPayments(
+    organizationId,
+    interval ? format(interval.from, "yyyy-MM-dd") : undefined,
+    interval ? format(interval.to,   "yyyy-MM-dd") : undefined,
+  );
+
+  // Exclui notas canceladas/em cancelamento do fluxo principal.
+  // A CancellationTab tem query própria independente e não é afetada.
+  const CANCEL_STATUSES = new Set(["cancelada", "cancelamento_pendente", "cancelamento_erro"]);
+  const activeInvoices = useMemo(
+    () => allInvoices.filter((i) => !CANCEL_STATUSES.has(i.status)),
+    [allInvoices] // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const [emitModalOpen, setEmitModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Invoice | null>(null);
+  // Payment selecionado na aba Pendentes para pré-preencher o InvoiceEmitModal
+  const [pendingPaymentTarget, setPendingPaymentTarget] = useState<(typeof pendingPayments)[number] | null>(null);
 
   // Delete confirm dialog
   const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
@@ -230,30 +250,23 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
 
   // Notas emitidas sem PDF (já filtradas pelo período via query)
   const noPdfInvoices = useMemo(() =>
-    allInvoices.filter((i) => i.status === "emitida" && !i.pdf_url),
-    [allInvoices]
+    activeInvoices.filter((i) => i.status === "emitida" && !i.pdf_url),
+    [activeInvoices]
   );
 
   // ── Stats (já filtrados pelo período via query) ───────────────────────────
   const stats = useMemo(() => {
-    const pendentes   = allInvoices.filter((i) => i.status === "pendente");
-    const processando = allInvoices.filter((i) => i.status === "processando" || i.status === "aguardando");
-    const emitidas    = allInvoices.filter((i) => i.status === "emitida");
-    const rejeitadas  = allInvoices.filter((i) => i.status === "rejeitada" && !!i.notaas_id);
+    const processando = activeInvoices.filter((i) => i.status === "processando" || i.status === "aguardando");
+    const emitidas    = activeInvoices.filter((i) => i.status === "emitida");
+    const rejeitadas  = activeInvoices.filter((i) => i.status === "rejeitada" && !!i.notaas_id);
     return {
-      pendentes:    pendentes.length,
+      pendentes:    pendingPayments.length,
       processando:  processando.length,
       autorizadas:  emitidas.length,
       rejeitadas:   rejeitadas.length,
       totalEmitido: emitidas.reduce((s, i) => s + i.valor_servico, 0),
     };
-  }, [allInvoices]);
-
-  // ── Pendentes (já filtrados pelo período via query) ───────────────────────
-  const pendingInvoices = useMemo(() =>
-    allInvoices.filter((i) => i.status === "pendente"),
-    [allInvoices]
-  );
+  }, [activeInvoices, pendingPayments]);
 
   const handleSend = async (invoice: Invoice) => {
     setSendingId(invoice.id);
@@ -536,14 +549,14 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
 
         {/* ── Aba Pendentes ── */}
         <TabsContent value="pendentes" className="mt-4">
-          {loadingInvoices ? (
+          {loadingPendingPayments ? (
             <div className="flex items-center gap-2 p-6 text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
             </div>
-          ) : pendingInvoices.length === 0 ? (
+          ) : pendingPayments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground gap-2">
               <CheckCircle2 className="h-8 w-8 text-emerald-500" />
-              <p className="font-medium">Nenhuma nota pendente no período.</p>
+              <p className="font-medium">Nenhum lançamento aguardando emissão de NF.</p>
             </div>
           ) : (
             <div className="rounded-md border">
@@ -553,61 +566,45 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
                     <TableHead>Cliente</TableHead>
                     <TableHead>Competência</TableHead>
                     <TableHead className="text-right">Valor</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>Vencimento</TableHead>
                     <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pendingInvoices.map((inv) => (
-                    <TableRow key={inv.id}>
-                      <TableCell className="font-medium max-w-[180px] truncate" title={inv.tomador_nome ?? undefined}>
-                        {inv.tomador_nome ?? "—"}
-                      </TableCell>
-                      <TableCell>{fmtCompetencia(inv.competencia)}</TableCell>
-                      <TableCell className="text-right font-semibold">{fmtCurrency(inv.valor_servico)}</TableCell>
-                      <TableCell><InvoiceStatusBadge status={inv.status} /></TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {/* Enviar */}
-                          {canCreate && (
-                            <Button
-                              size="sm" variant="ghost"
-                              title="Enviar para emissão"
-                              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                              disabled={sendingId === inv.id}
-                              onClick={() => handleSend(inv)}
-                            >
-                              {sendingId === inv.id
-                                ? <Loader2 className="h-4 w-4 animate-spin" />
-                                : <FileCheck className="h-4 w-4" />}
-                            </Button>
-                          )}
-                          {/* Editar */}
-                          {canCreate && (
-                            <Button
-                              size="sm" variant="ghost"
-                              title="Editar nota"
-                              className="text-muted-foreground hover:text-foreground"
-                              onClick={() => setEditTarget(inv)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                          )}
-                          {/* Excluir */}
-                          {canDelete && (
-                            <Button
-                              size="sm" variant="ghost"
-                              title="Excluir nota"
-                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                              onClick={() => setDeleteTarget(inv)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {pendingPayments.map((p) => {
+                    const clientName = p.clients?.company ?? p.clients?.name ?? p.description;
+                    const competencia = p.paid_at
+                      ? format(parseISO(p.paid_at), "MM/yyyy", { locale: ptBR })
+                      : format(parseISO(p.due_date), "MM/yyyy", { locale: ptBR });
+                    return (
+                      <TableRow key={p.id}>
+                        <TableCell className="font-medium max-w-[180px] truncate" title={clientName}>
+                          {clientName}
+                        </TableCell>
+                        <TableCell>{competencia}</TableCell>
+                        <TableCell className="text-right font-semibold">{fmtCurrency(p.value)}</TableCell>
+                        <TableCell>{fmtDate(p.due_date)}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            {canCreate && (
+                              <Button
+                                size="sm" variant="ghost"
+                                title="Emitir NF para este lançamento"
+                                className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                onClick={() => {
+                                  setPendingPaymentTarget(p);
+                                  setEmitModalOpen(true);
+                                }}
+                              >
+                                <FileCheck className="h-4 w-4 mr-1" />
+                                Emitir NF
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
@@ -631,6 +628,7 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
             periodInterval={invoiceInterval}
             onRequestPdf={handleRequestPdf}
             requestingPdfId={requestingPdfId}
+            extraFilter={(inv) => !["cancelada", "cancelamento_pendente", "cancelamento_erro"].includes(inv.status)}
           />
         </TabsContent>
 
@@ -642,6 +640,7 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
             periodInterval={invoiceInterval}
             onRequestPdf={handleRequestPdf}
             requestingPdfId={requestingPdfId}
+            extraFilter={(inv) => !["cancelada", "cancelamento_pendente", "cancelamento_erro"].includes(inv.status)}
           />
         </TabsContent>
 
@@ -651,7 +650,7 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
             organizationId={organizationId}
             initialStatus="rejeitada"
             periodInterval={invoiceInterval}
-            extraFilter={(inv) => !!inv.notaas_id}
+            extraFilter={(inv) => !!inv.notaas_id && !["cancelada", "cancelamento_pendente", "cancelamento_erro"].includes(inv.status)}
           />
         </TabsContent>
 
@@ -766,12 +765,19 @@ export default function FiscalPage({ embedded = false }: { embedded?: boolean })
         </TabsContent>
       </Tabs>
 
-      {/* Modal emissão manual */}
+      {/* Modal emissão manual (inclui pré-preenchimento quando originado da aba Pendentes) */}
       {canCreate && (
         <InvoiceEmitModal
           open={emitModalOpen}
-          onOpenChange={setEmitModalOpen}
+          onOpenChange={(open) => {
+            setEmitModalOpen(open);
+            if (!open) setPendingPaymentTarget(null);
+          }}
           organizationId={organizationId}
+          defaultClientId={pendingPaymentTarget?.client_id}
+          defaultContractId={pendingPaymentTarget?.contract_id ?? undefined}
+          defaultPaymentId={pendingPaymentTarget?.id}
+          defaultValorServico={pendingPaymentTarget?.value}
         />
       )}
 

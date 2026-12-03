@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Funções de máscara para campos de entrada.
  * Uso: import { applyMask, MASKS } from "@/lib/masks"
  */

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Property-Based Tests — Módulo de Avaliação 360
  * Feature: avaliacao-360
  *

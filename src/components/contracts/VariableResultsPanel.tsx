@@ -1,4 +1,4 @@
-﻿/**
+/**
  * VariableResultsPanel
  *
  * Painel de registro e histórico de resultados variáveis de um contrato.

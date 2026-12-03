@@ -1,4 +1,4 @@
-﻿/**
+/**
  * InstagramBusinessCommentsPage — /meta-review/instagram-login/comments
  *
  * GRUPO 4 — INSTAGRAM LOGIN

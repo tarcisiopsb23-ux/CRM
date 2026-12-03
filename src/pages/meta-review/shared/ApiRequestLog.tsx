@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ApiRequestLog
  *
  * Painel que exibe as chamadas à Meta API registradas em meta_review_api_logs.

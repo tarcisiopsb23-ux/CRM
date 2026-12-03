@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useContentComments
  *
  * Comentários threaded em itens de conteúdo com Realtime.

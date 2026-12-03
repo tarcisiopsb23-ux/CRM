@@ -1,4 +1,4 @@
-﻿/**
+/**
  * NacionalidadeCombobox
  *
  * Campo de busca + seleção para nacionalidade.

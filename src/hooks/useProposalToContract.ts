@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useProposalToContract
  *
  * Hook que converte dados de uma proposta aprovada para os campos

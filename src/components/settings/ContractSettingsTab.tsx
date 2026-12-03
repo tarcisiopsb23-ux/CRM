@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContractSettingsTab
  * Aba de Contratos em Configurações.
  * Permite gerenciar:

@@ -1,4 +1,4 @@
-﻿export type EtapaKanban =
+export type EtapaKanban =
   | 'leads_recebidos'
   | 'qualificados'
   | 'contato_realizado'

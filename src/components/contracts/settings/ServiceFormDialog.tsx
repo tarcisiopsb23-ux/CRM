@@ -1,4 +1,4 @@
-﻿// src/components/contracts/settings/ServiceFormDialog.tsx
+// src/components/contracts/settings/ServiceFormDialog.tsx
 // Dialog for creating or editing a Service Catalog item.
 // Redesign v2: entregáveis com output_format (texto/numero), unit e text_value.
 // Sub-serviços removidos — toda configuração vive nos entregáveis.

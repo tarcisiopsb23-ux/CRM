@@ -1,4 +1,4 @@
-﻿import { FunnelChart } from "@/components/dashboard/FunnelChart";
+import { FunnelChart } from "@/components/dashboard/FunnelChart";
 import { GoalDonut } from "@/components/dashboard/GoalDonut";
 import { TeamRanking } from "@/components/dashboard/TeamRanking";
 import { FinancialSummary } from "@/components/dashboard/FinancialSummary";

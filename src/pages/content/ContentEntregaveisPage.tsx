@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentEntregaveisPage — entregáveis formais de conteúdo.
  * Geração de PDF via window.print() (padrão ContractViewer).
  */

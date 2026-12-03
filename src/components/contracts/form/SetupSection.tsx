@@ -1,4 +1,4 @@
-﻿// src/components/contracts/form/SetupSection.tsx
+// src/components/contracts/form/SetupSection.tsx
 // Seção de Setup / Taxa de Implantação no formulário de contrato.
 // Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 7.4
 

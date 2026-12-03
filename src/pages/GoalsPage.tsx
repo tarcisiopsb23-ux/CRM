@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useOrganization } from "@/hooks/useOrganization";
 import { useGoals, type GoalIndicator, type GoalPeriod } from "@/hooks/useGoalsCRUD";
 import { usePayments } from "@/hooks/useFinancial";

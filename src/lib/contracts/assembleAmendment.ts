@@ -1,4 +1,4 @@
-﻿/**
+/**
  * assembleAmendment
  *
  * Monta o HTML do documento de aditivo contratual a partir de:

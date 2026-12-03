@@ -1,4 +1,4 @@
-﻿/**
+/**
  * VariableContractSection
  *
  * Configura o componente variável de um contrato do tipo 'variavel'.

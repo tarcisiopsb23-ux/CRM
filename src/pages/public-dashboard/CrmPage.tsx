@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, Search, Upload, FileSpreadsheet, Pencil, Trash2,
   Loader2, Users, AlertCircle, CheckCircle2, Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";

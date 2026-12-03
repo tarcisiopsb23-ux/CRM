@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useAllClientsCampaigns
  * Agrega campaign_data de TODOS os clientes da organização.
  * Usado no Módulo Relatórios para visão consolidada.

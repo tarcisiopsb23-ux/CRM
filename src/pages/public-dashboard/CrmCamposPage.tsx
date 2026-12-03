@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CrmCamposPage — Configuração de Campos do CRM
  *
  * Mostra TODOS os campos de cada entidade:
@@ -333,9 +333,27 @@ export function CrmCamposPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <PageHeader
-        title="Campos"
-        description="Configure quais campos aparecem nos formulários de Clientes, Oportunidades e Produtos."
+        title="Configurações do CRM"
+        description="Gerencie funis, etapas, etapa de conversão e campos dos formulários de Clientes, Oportunidades e Produtos."
       />
+
+      {/* Seção: Funis e Etapas */}
+      {loading ? (
+        <div className="flex justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="rounded-xl border border-border bg-card/80 p-4">
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-4">
+            Funis, Etapas e Etapa de Conversão
+          </p>
+          <CrmSettingsPanel
+            crmData={crmData}
+            onRefresh={fetchData}
+            initialSection="pipeline"
+          />
+        </div>
+      )}
 
       {/* Abas de entidade */}
       <div className="flex gap-1 rounded-xl bg-muted/30 p-1 w-fit flex-wrap">

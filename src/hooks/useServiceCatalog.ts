@@ -1,4 +1,4 @@
-﻿// src/hooks/useServiceCatalog.ts
+// src/hooks/useServiceCatalog.ts
 // Requirements: 1.2, 1.6, 1.7, 1.8, 10.2
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

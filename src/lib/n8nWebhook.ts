@@ -1,4 +1,4 @@
-﻿/**
+/**
  * n8nWebhook.ts
  *
  * Utilitário centralizado para disparar webhooks do n8n.

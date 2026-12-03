@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ScreencastChecklist
  *
  * Checklist que valida se todos os requisitos foram atendidos antes

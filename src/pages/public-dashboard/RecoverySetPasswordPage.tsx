@@ -1,13 +1,23 @@
-﻿/**
+/**
  * RecoverySetPasswordPage
  *
  * Página de redefinição de senha acessada via link de recuperação.
+<<<<<<< HEAD
  * URL: /redefine-password?slug=<slug>&return_to=<url>&code=<pkce_code>
  *
  * Fluxo:
  * 1. Troca o code PKCE por sessão (ou usa sessão existente se não houver code)
  * 2. Exibe formulário para nova senha com validação das regras
  * 3. Atualiza senha via supabase.auth.updateUser
+=======
+ * URL: /public/dashboard/:slug/redefine-senha?return_to=<url>&code=<pkce_code>
+ *      (também aceita o formato legado sem slug: /redefine-password?slug=...)
+ *
+ * Fluxo:
+ * 1. Troca o code PKCE por sessão (ou usa sessão existente se não houver code)
+ * 2. Exibe formulário para nova senha + pergunta de segurança obrigatória
+ * 3. Atualiza senha e pergunta via supabase.auth.updateUser
+>>>>>>> maestria/main
  * 4. Redireciona para return_to (se válido) ou para /<slug>/login
  *
  * Segurança:
@@ -16,10 +26,24 @@
  */
 
 import { useState, useEffect } from "react";
+<<<<<<< HEAD
+=======
+import { useParams } from "react-router-dom";
+>>>>>>> maestria/main
 import { KeyRound, Eye, EyeOff, CheckCircle2, XCircle, Loader2, ShieldCheck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+<<<<<<< HEAD
+=======
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+>>>>>>> maestria/main
 import { supabase } from "@/lib/supabase";
 
 // Regras de validação da senha (mesmas do SetPasswordPage)
@@ -30,6 +54,27 @@ const RULES = [
   { id: "num",   label: "Pelo menos um número",           test: (p: string) => /\d/.test(p) },
 ];
 
+<<<<<<< HEAD
+=======
+const SECURITY_QUESTIONS = [
+  "Nome do seu primeiro animal de estimação?",
+  "Cidade onde você nasceu?",
+  "Nome da sua mãe?",
+  "Nome da escola primária?",
+  "Qual era o modelo do seu primeiro carro?",
+];
+
+async function sha256hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text)
+  );
+  return Array.from(new Uint8Array(buf))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+>>>>>>> maestria/main
 function isValidReturnTo(returnTo: string): boolean {
   if (!returnTo) return false;
   try {
@@ -46,13 +91,24 @@ function isValidReturnTo(returnTo: string): boolean {
 type PageState = "loading" | "ready" | "invalid_link" | "expired" | "success";
 
 export function RecoverySetPasswordPage() {
+<<<<<<< HEAD
   const params   = new URLSearchParams(window.location.search);
   const slug     = params.get("slug") ?? undefined;
+=======
+  // Suporta slug via route params (/public/dashboard/:slug/redefine-senha)
+  const { slug: slugParam } = useParams<{ slug?: string }>();
+  const params   = new URLSearchParams(window.location.search);
+  const slug     = slugParam ?? params.get("slug") ?? undefined;
+>>>>>>> maestria/main
   const returnTo = params.get("return_to") ?? undefined;
   const code     = params.get("code") ?? undefined;
 
   const validReturnTo = returnTo && isValidReturnTo(returnTo) ? returnTo : undefined;
+<<<<<<< HEAD
   const loginFallback = slug ? `/${slug}/login` : "/login";
+=======
+  const loginFallback = slug ? `/public/dashboard/${slug}/login` : "/login";
+>>>>>>> maestria/main
 
   const [pageState, setPageState] = useState<PageState>("loading");
   const [password,  setPassword]  = useState("");
@@ -62,6 +118,13 @@ export function RecoverySetPasswordPage() {
   const [loading,   setLoading]   = useState(false);
   const [error,     setError]     = useState<string | null>(null);
 
+<<<<<<< HEAD
+=======
+  // Pergunta de segurança
+  const [secQuestion, setSecQuestion] = useState("");
+  const [secAnswer,   setSecAnswer]   = useState("");
+
+>>>>>>> maestria/main
   // Força tema dark
   useEffect(() => {
     document.documentElement.classList.remove("light");
@@ -130,7 +193,12 @@ export function RecoverySetPasswordPage() {
   const rules          = RULES.map(r => ({ ...r, ok: r.test(password) }));
   const allRulesOk     = rules.every(r => r.ok);
   const passwordsMatch = password === confirm && confirm.length > 0;
+<<<<<<< HEAD
   const canSubmit      = allRulesOk && passwordsMatch && !loading;
+=======
+  const securityOk     = secQuestion.length > 0 && secAnswer.trim().length > 0;
+  const canSubmit      = allRulesOk && passwordsMatch && securityOk && !loading;
+>>>>>>> maestria/main
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,9 +207,23 @@ export function RecoverySetPasswordPage() {
     setLoading(true);
 
     try {
+<<<<<<< HEAD
       const { error: updateErr } = await supabase.auth.updateUser({
         password,
         data: { force_password_change: false },
+=======
+      // Calcula hash da resposta de segurança (NFD para remover acentos — deve coincidir com secret-question/verify-answer)
+      const normalizedAnswer = secAnswer.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const answerHash = await sha256hex(normalizedAnswer);
+
+      const { error: updateErr } = await supabase.auth.updateUser({
+        password,
+        data: {
+          force_password_change: false,
+          secret_question:    secQuestion,
+          secret_answer_hash: answerHash,
+        },
+>>>>>>> maestria/main
       });
 
       if (updateErr) {
@@ -331,6 +413,47 @@ export function RecoverySetPasswordPage() {
             </div>
           )}
 
+<<<<<<< HEAD
+=======
+          {/* Pergunta de segurança — obrigatória ao redefinir via recovery */}
+          <div className="space-y-3 pt-2 border-t border-slate-700">
+            <p className="text-slate-300 text-sm font-medium">Pergunta de segurança</p>
+            <p className="text-slate-500 text-xs">
+              Defina ou atualize sua pergunta de segurança.
+            </p>
+            <div className="space-y-1.5">
+              <Label htmlFor="sec-question" className="text-slate-400 text-xs">Pergunta</Label>
+              <Select value={secQuestion} onValueChange={setSecQuestion}>
+                <SelectTrigger
+                  id="sec-question"
+                  className="bg-[#1E293B] border-slate-700 text-white h-10"
+                >
+                  <SelectValue placeholder="Selecione uma pergunta..." />
+                </SelectTrigger>
+                <SelectContent className="bg-[#1E293B] border-slate-700">
+                  {SECURITY_QUESTIONS.map(q => (
+                    <SelectItem key={q} value={q} className="text-white hover:bg-slate-700">
+                      {q}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sec-answer" className="text-slate-400 text-xs">Resposta *</Label>
+              <Input
+                id="sec-answer"
+                type="text"
+                value={secAnswer}
+                onChange={e => setSecAnswer(e.target.value)}
+                placeholder="Digite sua resposta"
+                className="bg-[#1E293B] border-slate-700 text-white placeholder:text-slate-500"
+                autoComplete="off"
+              />
+            </div>
+          </div>
+
+>>>>>>> maestria/main
           {error && (
             <div className="bg-red-900/20 border border-red-800 rounded-lg px-3 py-2">
               <p className="text-xs text-red-400">{error}</p>

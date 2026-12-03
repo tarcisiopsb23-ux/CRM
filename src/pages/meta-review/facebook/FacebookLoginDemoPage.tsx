@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FacebookLoginDemoPage — /meta-review/facebook-login
  *
  * GRUPO 1 — FACEBOOK AUTHENTICATION

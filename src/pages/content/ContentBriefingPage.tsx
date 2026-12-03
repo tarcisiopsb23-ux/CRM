@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentBriefingPage — listagem e criação de briefings de conteúdo.
  */
 

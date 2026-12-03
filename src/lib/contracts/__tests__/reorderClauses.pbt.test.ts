@@ -1,4 +1,4 @@
-﻿// Feature: contract-system, Properties 4, 5
+// Feature: contract-system, Properties 4, 5
 // Validates: Requirements 2.3, 2.4
 import * as fc from 'fast-check';
 import { describe, it, expect } from 'vitest';

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Predicados de visibilidade das ações de conversa (Omnichannel Inbox).
  *
  * Funções puras usadas tanto pela lista (ConversationItem) quanto pelo

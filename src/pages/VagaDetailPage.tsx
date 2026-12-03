@@ -1,4 +1,4 @@
-﻿import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, MapPin, Briefcase, DollarSign, Loader2, AlertCircle } from "lucide-react";
 import { PublicLayout } from "@/layouts/PublicLayout";
 import { ApplicationForm } from "@/components/recruitment/ApplicationForm";

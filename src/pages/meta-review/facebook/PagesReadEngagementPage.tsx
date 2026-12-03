@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PagesReadEngagementPage — /meta-review/pages-read-engagement
  *
  * GRUPO 2 — FACEBOOK PAGES

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useOrganization } from "@/hooks/useOrganization";
@@ -11,6 +11,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useTeams, useTeamMembers } from "@/hooks/useTeams";
 import { usePermissionForScope } from "@/hooks/usePermissions";
+import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -106,6 +107,10 @@ const safeFormat = (date: string | Date | null | undefined, formatStr: string, o
 export default function FinancialPage() {
   const organizationId = useOrganization();
   const { pinProps, requirePin } = usePinConfirm();
+  // Instância dedicada para "Alterar lançamento pago" — exige segunda pessoa para manager/admin
+  const { pinProps: pinPropsAlterar, requirePin: requirePinAlterar } = usePinConfirm();
+  const { role } = useAuth();
+  const canAlterPaid = ["manager", "admin", "owner"].includes(role ?? "");
   const clientsQuery = useClients(organizationId);
   const suppliersQuery = useSuppliers(organizationId);
   const { data: clients = [] } = clientsQuery;
@@ -183,7 +188,22 @@ export default function FinancialPage() {
   const expenses = useSupplierExpenses(organizationId, { enabled: scopePermission.canView });
   const payrollExpenses = usePayrollExpenses(organizationId, { enabled: scopePermission.canView });
 
-  const receivables = (payments.data ?? []).filter((p) => p.status !== "pago" && p.status !== "cancelado");
+  const receivables = (payments.data ?? []).filter((p) => p.status !== "cancelado");
+
+  // Contas a receber filtradas pelo período selecionado (para a tab de listagem)
+  // Filtra por due_date (pendentes/vencidos) ou paid_at (pagos) dentro do período
+  // O array `receivables` sem filtro de status continua sendo usado nos KPIs do dashboard
+  const receivablesForPeriod = useMemo(() => {
+    return (payments.data ?? []).filter((p) => {
+      if (p.status === "cancelado") return false;
+      // Para pagamentos pagos, usa paid_at; para pendentes, usa due_date
+      const dateRef = p.status === "pago"
+        ? safeParseDate(p.paid_at ?? p.due_date)
+        : safeParseDate(p.due_date);
+      if (!isValidDate(dateRef)) return false;
+      return dateRef >= selectedRange.from && dateRef <= selectedRange.to;
+    });
+  }, [payments.data, selectedRange]);
   const payables = (expenses.data ?? []).filter((e) => e.status !== "pago" && e.status !== "cancelado");
   const pendingPayroll = (payrollExpenses.data ?? []).filter((pe) => pe.status !== "pago" && pe.status !== "cancelado");
 
@@ -382,12 +402,15 @@ export default function FinancialPage() {
       })
       .reduce((acc, pe) => acc + Number(pe.total_value ?? 0), 0);
 
-    const pendingReceivablesTotal = receivables.reduce((acc, p) => acc + Number(p.value ?? 0), 0);
+    const pendingReceivablesTotal = receivables
+      .filter((p) => p.status !== "pago")
+      .reduce((acc, p) => acc + Number(p.value ?? 0), 0);
     const pendingPayablesTotal = payables.reduce((acc, e) => acc + Number(e.value ?? 0), 0);
     const pendingPayrollTotal = pendingPayroll.reduce((acc, pe) => acc + Number(pe.total_value ?? 0), 0);
 
     const overdueReceivablesTotal = receivables
       .filter((p) => {
+        if (p.status === "pago") return false;
         const due = safeParseDate(p.due_date);
         return isValidDate(due) && due < today;
       })
@@ -1364,6 +1387,7 @@ export default function FinancialPage() {
               <CardContent className="space-y-2">
                 {(receivables
                   .filter((p) => {
+                    if (p.status === "pago") return false;
                     try { return parseISO(p.due_date) >= new Date(); } catch { return false; }
                   })
                   .slice()
@@ -1448,6 +1472,7 @@ export default function FinancialPage() {
               <CardContent className="space-y-2">
                 {receivables
                   .filter((p) => {
+                    if (p.status === "pago") return false;
                     try { return parseISO(p.due_date) < new Date(); } catch { return false; }
                   })
                   .slice()
@@ -1682,7 +1707,7 @@ export default function FinancialPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {receivables.map((p) => {
+                  {receivablesForPeriod.map((p) => {
                     const clientName =
                       (p as { clients?: { company?: string | null; name?: string | null } | null }).clients?.company
                       ?? (p as { clients?: { company?: string | null; name?: string | null } | null }).clients?.name
@@ -1695,25 +1720,71 @@ export default function FinancialPage() {
                       <TableRow key={p.id}>
                         <TableCell className="font-medium">{clientName}</TableCell>
                         <TableCell>{ct}</TableCell>
-                        <TableCell className={`text-right font-semibold ${overdue ? "text-red-500" : "text-emerald-600"}`}>
+                        <TableCell className={`text-right font-semibold ${
+                          p.status === "pago"
+                            ? "text-emerald-600"
+                            : overdue
+                              ? "text-red-500"
+                              : "text-foreground"
+                        }`}>
                           {formatCurrency(p.value)}
                         </TableCell>
                         <TableCell>{format(parseISO(p.due_date), "dd/MM/yyyy", { locale: ptBR })}</TableCell>
-                        <TableCell className="capitalize">{p.status}</TableCell>
+                        <TableCell className={
+                          p.status === "pago"
+                            ? "text-emerald-600 font-medium capitalize"
+                            : overdue
+                              ? "text-red-500 capitalize"
+                              : "capitalize"
+                        }>{p.status}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
-                            <Button size="sm" onClick={() => {
-                              setReceivePaymentId(p.id);
-                              setReceivePaymentTotal(p.value);
-                              setReceivePaymentDesc(p.description);
-                              setReceivePaymentClientId(p.client_id);
-                              setReceivePaymentContractId(p.contract_id ?? null);
-                              setReceiveValue(String(p.value));
-                              setReceiveDate(p.due_date ? p.due_date.substring(0, 10) : format(new Date(), "yyyy-MM-dd"));
-                            }} disabled={payments.registerPayment.isPending}>
-                              <Check className="h-4 w-4 mr-1" />
-                              Receber
-                            </Button>
+                            {p.status === "pago" ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={!canAlterPaid}
+                                title={canAlterPaid ? "Alterar lançamento recebido" : "Apenas manager, admin ou owner podem alterar"}
+                                onClick={() => {
+                                  requirePinAlterar(
+                                    "Alterar lançamento recebido",
+                                    "Este lançamento já foi recebido. Confirme seu PIN para editar.",
+                                    async () => {
+                                      setEditRow({
+                                        id: p.id,
+                                        type: "receita",
+                                        date: p.due_date,
+                                        category: "Receita",
+                                        description: p.description,
+                                        value: p.value,
+                                        status: p.status,
+                                      });
+                                      setEditForm({
+                                        description: p.description,
+                                        value: String(p.value),
+                                        due_date: p.due_date ? p.due_date.substring(0, 10) : "",
+                                      });
+                                    }
+                                  );
+                                }}
+                              >
+                                <Pencil className="h-4 w-4 mr-1" />
+                                Alterar
+                              </Button>
+                            ) : (
+                              <Button size="sm" onClick={() => {
+                                setReceivePaymentId(p.id);
+                                setReceivePaymentTotal(p.value);
+                                setReceivePaymentDesc(p.description);
+                                setReceivePaymentClientId(p.client_id);
+                                setReceivePaymentContractId(p.contract_id ?? null);
+                                setReceiveValue(String(p.value));
+                                setReceiveDate(p.due_date ? p.due_date.substring(0, 10) : format(new Date(), "yyyy-MM-dd"));
+                              }} disabled={payments.registerPayment.isPending}>
+                                <Check className="h-4 w-4 mr-1" />
+                                Receber
+                              </Button>
+                            )}
                             <Button
                               size="icon"
                               variant="ghost"
@@ -2790,6 +2861,8 @@ export default function FinancialPage() {
         </DialogContent>
       </Dialog>
       <PinAuthDialog {...pinProps} />
+      {/* Dialog de PIN para "Alterar lançamento pago" — manager/admin devem usar segunda pessoa */}
+      <PinAuthDialog {...pinPropsAlterar} requireSecondPerson />
     </div>
   );
 }

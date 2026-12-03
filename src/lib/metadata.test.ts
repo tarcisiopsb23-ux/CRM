@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Property-based tests for metadata serialization utilities.
  *
  * Validates: Requirements 13.1, 13.3, 13.4

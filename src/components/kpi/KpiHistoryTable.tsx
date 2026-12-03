@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Check, X, Pencil, Trash2, Plus } from "lucide-react";
 import { useClientKPIs, useClientKPIHistory } from "@/hooks/useClientKPIs";

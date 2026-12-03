@@ -1,4 +1,4 @@
-﻿import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
 import { format, subDays, startOfMonth, endOfMonth } from "date-fns";
 import { useClientConversationKpis } from "@/hooks/useClientConversationKpis";

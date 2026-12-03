@@ -1,4 +1,4 @@
-﻿// src/components/contracts/settings/TemplateStructureEditor.tsx
+// src/components/contracts/settings/TemplateStructureEditor.tsx
 // Formulário para editar a estrutura HTML de um template de contrato.
 // Inclui pré-visualização via assembleContract com dados fictícios.
 // Requirements: 4.1, 4.7

@@ -1,4 +1,4 @@
-﻿// src/components/propostas/wizard/wizardTypes.ts
+// src/components/propostas/wizard/wizardTypes.ts
 // Tipos e estado global do wizard de criação de propostas.
 
 import type { SectionKey, ScheduleConfig } from "@/types/proposals";

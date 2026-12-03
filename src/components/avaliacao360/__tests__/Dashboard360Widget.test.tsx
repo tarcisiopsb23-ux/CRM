@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Unit Tests — Dashboard360Widget
  * Task 13.4: Comportamento com dados mockados
  */

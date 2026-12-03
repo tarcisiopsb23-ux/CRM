@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useInactivityLogout
  *
  * Monitora atividade do usuário. Após TIMEOUT_MS de inatividade, faz signOut.

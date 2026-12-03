@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ClientContractsTab
  * Aba "Contratos" dentro do detail sheet de um cliente no C8 Control.
  * Lista contratos v2 (novo sistema) + contratos legados (tabela contracts).

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PendingAuthContext
  * Provider global que mantém o polling de autorização remota vivo
  * independente de navegação ou desmontagem do PinAuthDialog.

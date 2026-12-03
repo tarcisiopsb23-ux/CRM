@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useTabCounts
  *
  * Retorna contagens para os badges das abas do CRM:

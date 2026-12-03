@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { SettingsSection, SettingsInput } from "./SettingsSection";
 import { Button } from "@/components/ui/button";
 import { useIntegration } from "@/hooks/useSettings";
@@ -44,7 +44,6 @@ const FIELD_DEFS: {
   // C8 Control — lidos via useN8nConfig (integration_type='n8n') em useC8PendingActivation e C8TenantDetail
   { key: "c8ProvisionWebhookUrl",      label: "Webhook: Provisionar Cliente C8 Control",                                      placeholder: "https://n8n.dominio.com/webhook/c8-provision-client",       section: "c8" },
   { key: "c8UpdateSchemaWebhookUrl",   label: "Webhook: Atualizar Schema (todos os clientes ou um específico)",                placeholder: "https://n8n.dominio.com/webhook/c8-update-schemas",          section: "c8" },
-  { key: "c8ClientOpsWebhookUrl",      label: "Webhook: Operações no Banco do Cliente (test, reset senha, apply schema)",     placeholder: "https://n8n.dominio.com/webhook/c8-client-ops",              section: "c8" },
   { key: "c8SchemaRawUrl",             label: "URL Raw do Schema (bank_b_full_schema.sql — API do GitHub, não URL do browser)", placeholder: "https://api.github.com/repos/seu-usuario/seu-repo/contents/migrations/bank_b_full_schema.sql", section: "c8" },
   { key: "githubToken",                label: "GitHub Token (repositório privado — Personal Access Token com read:repo)",      placeholder: "ghp_...",                                                    section: "c8" },
   { key: "whatsappAgentWebhookUrl",   label: "Webhook: WhatsApp Agent (n8n_whatsapp_agent)",   placeholder: "https://seu-n8n.com/webhook/whatsapp-agent",  section: "chat" },
@@ -354,23 +353,13 @@ export function N8nSection() {
           </div>
         </div>
 
-        {/* Webhooks C8 Control */}
+        {/* Chat & Atendimento Omnichannel */}
         <div className="space-y-4">
-          <h4 className="text-xs font-black uppercase tracking-widest text-slate-500">Webhooks C8 Control</h4>
+          <h4 className="text-xs font-black uppercase tracking-widest text-slate-500">Chat & Atendimento Omnichannel</h4>
           <p className="text-[10px] text-slate-400 italic">
-            Webhooks dos workflows n8n para provisionamento e operações no Banco B dos clientes.
-            Importe os arquivos de <code>n8n-workflows/</code> no seu n8n e configure as URLs aqui.
+            URLs dos workflows n8n que processam mensagens recebidas por canal. Um único workflow por canal atende todos os clientes. A Edge Function <code>meta-webhook-client</code> roteia automaticamente para o webhook correto com base no canal da mensagem.
           </p>
-          <div className="rounded-md bg-amber-50 border border-amber-200 p-3 space-y-1">
-            <p className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">Variáveis necessárias no n8n</p>
-            <code className="block text-[10px] text-amber-700 font-mono mt-1">
-              SUPABASE_URL = URL da agência (Banco A)<br />
-              SUPABASE_SERVICE_KEY = Service Role Key do Banco A<br />
-              C8_SCHEMA_RAW_URL = URL raw do schema no GitHub<br />
-              GITHUB_TOKEN = ghp_... (read:repo)
-            </code>
-          </div>
-          {FIELD_DEFS.filter((f) => f.section === "c8").map(({ key, label, placeholder }) => (
+          {FIELD_DEFS.filter((f) => f.section === "chat").map(({ key, label, placeholder }) => (
             <SettingsInput key={key} label={label} value={v(key)} onChange={(val) => setValue(key, val)} placeholder={placeholder} />
           ))}
         </div>

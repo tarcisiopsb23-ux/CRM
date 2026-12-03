@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentApprovalHistoryLog — timeline do histórico de aprovações de um item.
  */
 

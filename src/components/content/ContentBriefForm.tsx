@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentBriefForm — formulário de criação de briefing.
  */
 
@@ -110,10 +110,10 @@ export function ContentBriefForm({ onSubmit, onCancel, loading = false }: Conten
         <FormField control={form.control} name="tone_of_voice" render={({ field }) => (
           <FormItem>
             <FormLabel>Tom de Voz</FormLabel>
-            <Select value={field.value ?? ""} onValueChange={v => field.onChange(v || undefined)}>
+            <Select value={field.value ?? "__none__"} onValueChange={v => field.onChange(v === "__none__" ? undefined : v)}>
               <FormControl><SelectTrigger><SelectValue placeholder="Selecione (opcional)" /></SelectTrigger></FormControl>
               <SelectContent>
-                <SelectItem value="">Não especificado</SelectItem>
+                <SelectItem value="__none__">Não especificado</SelectItem>
                 {TONES.map(t => <SelectItem key={t} value={t.toLowerCase()}>{t}</SelectItem>)}
               </SelectContent>
             </Select>

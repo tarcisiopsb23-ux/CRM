@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useMetaReviewOrg
  *
  * Retorna o organization_id no contexto das páginas de Meta App Review,

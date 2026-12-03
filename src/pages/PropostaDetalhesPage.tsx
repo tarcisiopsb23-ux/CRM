@@ -1,4 +1,4 @@
-﻿// src/pages/PropostaDetalhesPage.tsx
+// src/pages/PropostaDetalhesPage.tsx
 import { useParams, useNavigate } from "react-router-dom";
 import { Plus, Copy, Check, FileText, Edit, Trash2, Archive, ExternalLink, ArrowLeft } from "lucide-react";
 import { format, parseISO } from "date-fns";

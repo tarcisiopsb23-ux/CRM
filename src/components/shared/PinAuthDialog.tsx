@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PinAuthDialog
  * Dialog de autorização com duas opções:
  * 1. PIN local (8 dígitos) — para quem está presente
@@ -35,6 +35,12 @@ interface PinAuthDialogProps {
   module?: string;
   onConfirm: () => Promise<void> | void;
   loading?: boolean;
+  /**
+   * Quando true, oculta a aba "PIN Local" para roles manager e admin,
+   * forçando-os a usar "Autorização Remota". Owner mantém ambas as abas.
+   * Use para ações que exigem segunda pessoa (manager/admin não podem auto-confirmar).
+   */
+  requireSecondPerson?: boolean;
 }
 
 export function PinAuthDialog({
@@ -45,13 +51,19 @@ export function PinAuthDialog({
   module = "geral",
   onConfirm,
   loading = false,
+  requireSecondPerson = false,
 }: PinAuthDialogProps) {
   const { profile } = useAuth();
   const orgId = useOrganization();
   const { create: createAuth, cancel: cancelAuth } = usePendingAuthorizations();
   const { registerPendingAuth, clearPendingAuth } = usePendingAuthContext();
 
-  const hasRole = PIN_ROLES.includes(profile?.role ?? "");
+  // PIN_ROLES: quem pode usar PIN local em geral.
+  // requireSecondPerson: manager/admin devem obrigatoriamente usar autorização remota (segunda pessoa).
+  //   Somente owner pode auto-confirmar com PIN local quando requireSecondPerson=true.
+  const currentRole = profile?.role ?? "";
+  const hasRole = PIN_ROLES.includes(currentRole) &&
+    !(requireSecondPerson && (currentRole === "manager" || currentRole === "admin"));
 
   // PIN local state
   const [digits, setDigits] = useState<string[]>(Array(8).fill(""));
@@ -232,7 +244,9 @@ export function PinAuthDialog({
             {remoteStatus === "idle" && (
               <>
                 <p className="text-xs text-muted-foreground text-center">
-                  Envie uma solicitação para um gestor, admin ou proprietário aprovar remotamente. A solicitação expira em 30 minutos.
+                  {requireSecondPerson && (currentRole === "manager" || currentRole === "admin")
+                    ? "Esta ação requer aprovação de uma segunda pessoa (admin ou owner). Solicite a autorização remota."
+                    : "Envie uma solicitação para um gestor, admin ou proprietário aprovar remotamente. A solicitação expira em 30 minutos."}
                 </p>
                 {remoteError && (
                   <Alert variant="destructive">

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContractAmendmentModal
  *
  * Modal para criação e aplicação de aditivos contratuais.

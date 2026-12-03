@@ -3,6 +3,10 @@ FROM node:20-alpine AS build
 
 WORKDIR /app
 
+# Garante suporte a UTF-8 no ambiente de build
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
+
 # Build args injetados pelo EasyPanel
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY

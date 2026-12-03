@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useMetaReviewProxy
  *
  * Hook para executar chamadas à Meta API via Edge Function meta-review-proxy.

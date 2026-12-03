@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useCrmDealItems
  *
  * Hook para gestão dos itens de uma negociação (multi-produto).

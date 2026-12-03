@@ -1,4 +1,4 @@
-﻿// src/components/contracts/form/ServicesSelectorSection.tsx
+// src/components/contracts/form/ServicesSelectorSection.tsx
 // Seletor de serviços para o formulário de contrato.
 // Redesign v2: entregáveis com checkbox de inclusão, campos condicionais por
 // formato (texto/numero) e prazo configurável por entregável.

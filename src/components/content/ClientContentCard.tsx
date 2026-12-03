@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ClientContentCard — card de item de conteúdo para o portal do cliente.
  * Tema dark, design consistente com o C8 Control.
  * Exibe status de aprovação com ação rápida de aprovar/reprovar.

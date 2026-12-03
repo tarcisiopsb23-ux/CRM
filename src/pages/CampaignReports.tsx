@@ -1,4 +1,4 @@
-﻿import { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useCampaignData, type PeriodRange } from "@/hooks/useCampaignData";
 import { useOrganization } from "@/hooks/useOrganization";
 import { useSupplierExpenses } from "@/hooks/useFinancial";

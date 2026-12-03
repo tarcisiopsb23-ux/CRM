@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PixKeysSection
  * Gerenciamento de chaves PIX da organização.
  * Visível apenas para owner/admin (verificado via useAuth + RLS).

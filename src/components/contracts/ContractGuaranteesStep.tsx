@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContractGuaranteesStep
  *
  * Etapa do wizard de contrato para cadastro de garantias de resultado

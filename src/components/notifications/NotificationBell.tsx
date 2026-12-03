@@ -1,4 +1,4 @@
-﻿import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Bell, Flame, TrendingUp, Thermometer, Inbox, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {

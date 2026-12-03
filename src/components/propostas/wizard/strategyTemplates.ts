@@ -1,4 +1,4 @@
-﻿// src/components/propostas/wizard/strategyTemplates.ts
+// src/components/propostas/wizard/strategyTemplates.ts
 // Templates fixos de estratégia por produto.
 // Cada fase tem nome, descrição e ícone (nome de ícone Lucide) — todos imutáveis.
 // O closer só pode ativar/desativar fases (mín. 3 ativas).

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentAssetGallery
  *
  * Galeria de assets de um item de conteúdo.

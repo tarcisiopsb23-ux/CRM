@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SupportBannerSection
  *
  * Banner de sessão de suporte para ser incluído no topo de cada página,

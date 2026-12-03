@@ -1,4 +1,4 @@
-﻿// src/lib/contracts/schemas.ts
+// src/lib/contracts/schemas.ts
 // Zod validation schemas for the Contract System.
 // Requirements: 1.3, 1.4, 1.5, 2.2, 6.2, 6.6, 7.4
 

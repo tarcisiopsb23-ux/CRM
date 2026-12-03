@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ClientApprovalPanel — painel de aprovação/reprovação do cliente.
  * Exibido como Sheet lateral ao clicar em um item aguardando aprovação.
  */

@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { format, parseISO, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Clock, CheckCircle2, XCircle, Ban, KeyRound, Loader2, ShieldCheck } from "lucide-react";

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useWhatsAppSession — T-2.8
  *
  * Hook para status e controle da sessão WhatsApp no Banco B.

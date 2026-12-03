@@ -1,13 +1,13 @@
 ﻿/**
  * OmnichannelInboxPage
  *
- * Caixa de entrada omnichannel � layout tipo WhatsApp Web com 3 colunas.
+ * Caixa de entrada omnichannel — layout tipo WhatsApp Web com 3 colunas.
  * Substitui MensagensPage.tsx (placeholder Fase 1).
  *
  * Colunas:
- *   Esquerda  � lista de conversas + filtros
- *   Central   � thread de mensagens + input
- *   Direita   � painel de info do contato (colaps�vel)
+ *   Esquerda  — lista de conversas + filtros
+ *   Central   — thread de mensagens + input
+ *   Direita   — painel de info do contato (colapsável)
  */
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -45,7 +45,6 @@ import {
   Message,
 } from "@/hooks/useOmnichannelInbox";
 import { AgentStatusToggle } from "@/components/omnichannel/AgentStatusToggle";
-import { useAgentAttendance } from "@/hooks/useAgentAttendance";
 import { useClientAuth } from "@/hooks/useClientAuth";
 import { useDynamicClient } from "@/hooks/useDynamicClient";
 import { supabase } from "@/lib/supabase";
@@ -56,7 +55,7 @@ import {
   canSupervise,
 } from "./omniConversationActions";
 
-// --- Helpers -------------------------------------------------------------------
+// ─── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatConvTimestamp(iso: string | null): string {
   if (!iso) return "";
@@ -78,7 +77,7 @@ function formatMsgTimestamp(iso: string): string {
   }
 }
 
-/** Retorna true se a �ltima mensagem inbound foi h� mais de 24h */
+/** Retorna true se a última mensagem inbound foi há mais de 24h */
 function isWindow24hExpired(conv: Conversation, messages: Message[]): boolean {
   if (conv.channel_type !== "whatsapp") return false;
   const inbounds = messages.filter((m) => m.direction === "inbound");
@@ -92,7 +91,7 @@ function isWindow24hExpired(conv: Conversation, messages: Message[]): boolean {
   }
 }
 
-// --- Canal config --------------------------------------------------------------
+// ─── Canal config ──────────────────────────────────────────────────────────────
 
 type ChannelKey = "whatsapp" | "instagram" | "facebook";
 
@@ -136,7 +135,7 @@ function ChannelBadge({ channel, small = false }: { channel: string; small?: boo
   );
 }
 
-// --- Status config -------------------------------------------------------------
+// ─── Status config ─────────────────────────────────────────────────────────────
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   bot_active:     { label: "Bot",        className: "bg-secondary/60 text-muted-foreground border-border/40" },
@@ -156,7 +155,7 @@ function StatusBadgeSmall({ status }: { status: string }) {
   );
 }
 
-// --- Avatar --------------------------------------------------------------------
+// ─── Avatar ────────────────────────────────────────────────────────────────────
 
 function ConvAvatar({ conv }: { conv: Conversation }) {
   const initials = conv.contact_name
@@ -182,7 +181,7 @@ function ConvAvatar({ conv }: { conv: Conversation }) {
   );
 }
 
-// --- Item de conversa ----------------------------------------------------------
+// ─── Item de conversa ──────────────────────────────────────────────────────────
 
 function ConversationItem({
   conv,
@@ -232,7 +231,7 @@ function ConversationItem({
         </div>
         <div className="flex items-center justify-between gap-1 mt-0.5">
           <span className="text-[11px] text-muted-foreground truncate flex-1 overflow-hidden whitespace-nowrap">
-            {conv.last_message_preview ?? "�"}
+            {conv.last_message_preview ?? "—"}
           </span>
           {conv.unread_count > 0 && (
             <span className="h-4 w-4 shrink-0 rounded-full bg-primary flex items-center justify-center text-[9px] font-bold text-primary-foreground">
@@ -258,7 +257,7 @@ function ConversationItem({
   );
 }
 
-// --- Delivery icon -------------------------------------------------------------
+// ─── Delivery icon ─────────────────────────────────────────────────────────────
 
 function DeliveryIcon({ status }: { status: string }) {
   if (status === "pending")   return <Clock className="h-3 w-3 text-muted-foreground" />;
@@ -268,7 +267,7 @@ function DeliveryIcon({ status }: { status: string }) {
   return null;
 }
 
-// --- Player de �udio ----------------------------------------------------------
+// ─── Player de áudio ──────────────────────────────────────────────────────────
 
 function AudioPlayer({ src, transcription }: { src: string; transcription?: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -344,8 +343,8 @@ function AudioPlayer({ src, transcription }: { src: string; transcription?: stri
           className="h-8 w-8 shrink-0 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors"
         >
           {playing
-            ? <span className="text-white text-xs font-bold">?</span>
-            : <span className="text-white text-xs font-bold">?</span>
+            ? <span className="text-white text-xs font-bold">⏸</span>
+            : <span className="text-white text-xs font-bold">▶</span>
           }
         </button>
 
@@ -371,13 +370,13 @@ function AudioPlayer({ src, transcription }: { src: string; transcription?: stri
           type="button"
           onClick={cycleSpeed}
           className="shrink-0 text-[11px] font-bold text-white/80 hover:text-white w-10 h-7 rounded-md bg-white/10 hover:bg-white/20 text-center transition-colors"
-          title="Velocidade de reprodu��o"
+          title="Velocidade de reprodução"
         >
           {speed}x
         </button>
       </div>
 
-      {/* Transcri��o */}
+      {/* Transcrição */}
       {transcription && (
         <div className="text-xs">
           <button
@@ -385,7 +384,7 @@ function AudioPlayer({ src, transcription }: { src: string; transcription?: stri
             onClick={() => setShowTranscript(!showTranscript)}
             className="text-[10px] text-white/60 hover:text-white underline underline-offset-2 transition-colors"
           >
-            {showTranscript ? "Ocultar transcri��o" : "Ver transcri��o"}
+            {showTranscript ? "Ocultar transcrição" : "Ver transcrição"}
           </button>
           {showTranscript && (
             <p className="mt-1 text-xs text-white/70 italic leading-snug">
@@ -398,10 +397,10 @@ function AudioPlayer({ src, transcription }: { src: string; transcription?: stri
   );
 }
 
-// --- Bolha de mensagem ---------------------------------------------------------
+// ─── Bolha de mensagem ─────────────────────────────────────────────────────────
 
 function MessageBubble({ msg }: { msg: Message }) {
-  // Eventos de sistema � centralizado, sem bal�o
+  // Eventos de sistema — centralizado, sem balão
   if (msg.message_type === "event" || msg.sender_type === "system") {
     return (
       <div className="flex justify-center my-1">
@@ -486,7 +485,7 @@ function MessageBubble({ msg }: { msg: Message }) {
   );
 }
 
-// --- ContactSheet modal --------------------------------------------------------
+// ─── ContactSheet modal ────────────────────────────────────────────────────────
 
 interface OmniContact {
   id: string;
@@ -560,7 +559,7 @@ function ContactSheet({
     is_business_follow_user?: boolean;
   } | null>(null);
 
-  // Section 6 � comments
+  // Section 6 — comments
   const [comments, setComments] = useState<ContactComment[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -571,9 +570,9 @@ function ContactSheet({
   const [email, setEmail]             = useState("");
   const [saving, setSaving]           = useState(false);
 
-  // Section 3 � client link (removido)
+  // Section 3 — client link (removido)
 
-  // Section 4 � converter para CRM
+  // Section 4 — converter para CRM
   const dc = useDynamicClient();
   const [convertModalOpen, setConvertModalOpen] = useState(false);
   const [convertType, setConvertType]           = useState<"lead" | "client" | null>(null);
@@ -622,14 +621,14 @@ function ContactSheet({
     }
   };
 
-  // Section 5 � merge
+  // Section 5 — merge
   const [mergeSearch, setMergeSearch]     = useState("");
   const [mergeResults, setMergeResults]   = useState<Array<{ id: string; display_name: string | null; phone: string | null }>>([]);
   const [mergeTarget, setMergeTarget]     = useState<{ id: string; display_name: string | null } | null>(null);
   const [mergeConfirmOpen, setMergeConfirmOpen] = useState(false);
   const [merging, setMerging]             = useState(false);
 
-  // -- Carregamento ------------------------------------------------------------
+  // ── Carregamento ────────────────────────────────────────────────────────────
 
   const loadContact = useCallback(async () => {
     if (!contactId || !clientId) return;
@@ -703,7 +702,7 @@ function ContactSheet({
     }
   }, [contactId, clientId]);
 
-  // Load linked client name when contact changes � removido (v�nculo n�o � mais exibido)
+  // Load linked client name when contact changes — removido (vínculo não é mais exibido)
 
   useEffect(() => {
     if (open) {
@@ -727,7 +726,7 @@ function ContactSheet({
     if (commentsOpen) loadComments();
   }, [commentsOpen, loadComments]);
 
-  // -- Section 1: Save identification -----------------------------------------
+  // ── Section 1: Save identification ─────────────────────────────────────────
 
   const handleSave = async () => {
     if (!contactId || !clientId) return;
@@ -750,7 +749,7 @@ function ContactSheet({
     }
   };
 
-  // -- Section 5: Merge search ------------------------------------------------
+  // ── Section 5: Merge search ────────────────────────────────────────────────
 
   useEffect(() => {
     if (!mergeSearch || !contactId) { setMergeResults([]); return; }
@@ -789,7 +788,7 @@ function ContactSheet({
     }
   };
 
-  // -- Render -----------------------------------------------------------------
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
     <>
@@ -798,7 +797,7 @@ function ContactSheet({
           <SheetHeader className="px-4 py-3 border-b border-border shrink-0">
             <SheetTitle className="flex items-center gap-2 text-sm">
               <User className="h-4 w-4" />
-              Identifica��o do Contato
+              Identificação do Contato
             </SheetTitle>
           </SheetHeader>
 
@@ -809,7 +808,7 @@ function ContactSheet({
           ) : (
             <div className="flex-1 overflow-y-auto p-4 space-y-6">
 
-              {/* -- Se��o 1: Identifica��o -------------------------------- */}
+              {/* ── Seção 1: Identificação ──────────────────────────────── */}
               <section className="space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Dados do contato
@@ -832,7 +831,7 @@ function ContactSheet({
                   )}
                 </div>
 
-                {/* -- Dados do perfil Instagram ------------------------ */}
+                {/* ── Dados do perfil Instagram ──────────────────────── */}
                 {igMeta && channelType?.startsWith("instagram") && (
                   <div className="rounded-md border border-border bg-muted/40 px-3 py-2 space-y-1.5">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -850,7 +849,7 @@ function ContactSheet({
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-muted-foreground">Segue a conta</span>
                         <span className={`text-xs font-medium ${igMeta.is_user_follow_business ? "text-emerald-500" : "text-muted-foreground"}`}>
-                          {igMeta.is_user_follow_business ? "Sim" : "N�o"}
+                          {igMeta.is_user_follow_business ? "Sim" : "Não"}
                         </span>
                       </div>
                     )}
@@ -858,7 +857,7 @@ function ContactSheet({
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-muted-foreground">Conta segue de volta</span>
                         <span className={`text-xs font-medium ${igMeta.is_business_follow_user ? "text-emerald-500" : "text-muted-foreground"}`}>
-                          {igMeta.is_business_follow_user ? "Sim" : "N�o"}
+                          {igMeta.is_business_follow_user ? "Sim" : "Não"}
                         </span>
                       </div>
                     )}
@@ -898,7 +897,7 @@ function ContactSheet({
                 </Button>
               </section>
 
-              {/* -- Se��o 2: Canais conectados ---------------------------- */}
+              {/* ── Seção 2: Canais conectados ──────────────────────────── */}
               <section className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Canais identificados
@@ -919,7 +918,7 @@ function ContactSheet({
                 )}
               </section>
 
-              {/* -- Se��o 4: Converter para CRM -------------------------- */}
+              {/* ── Seção 4: Converter para CRM ────────────────────────── */}
               <section className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Converter para CRM
@@ -944,7 +943,7 @@ function ContactSheet({
                 </div>
               </section>
 
-              {/* -- Se��o 5: Unificar cadastros --------------------------- */}
+              {/* ── Seção 5: Unificar cadastros ─────────────────────────── */}
               <section className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Unificar cadastros
@@ -952,7 +951,7 @@ function ContactSheet({
                 <div className="rounded-md bg-amber-500/10 border border-amber-500/20 px-3 py-2 flex items-start gap-2">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
                   <p className="text-[11px] text-amber-300">
-                    Esta a��o n�o pode ser desfeita automaticamente. O cadastro selecionado ser� mesclado neste.
+                    Esta ação não pode ser desfeita automaticamente. O cadastro selecionado será mesclado neste.
                   </p>
                 </div>
                 <Input
@@ -978,7 +977,7 @@ function ContactSheet({
                 )}
               </section>
 
-              {/* -- Se��o 6: Coment�rios ---------------------------------- */}
+              {/* ── Seção 6: Comentários ────────────────────────────────── */}
               <section className="space-y-2">
                 <Collapsible open={commentsOpen} onOpenChange={(v) => setCommentsOpen(v)}>
                   <CollapsibleTrigger asChild>
@@ -989,7 +988,7 @@ function ContactSheet({
                       <div className="flex items-center gap-2">
                         <MessageSquare className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Coment�rios
+                          Comentários
                         </span>
                       </div>
                       <ChevronDown
@@ -1008,7 +1007,7 @@ function ContactSheet({
                     )}
                     {!commentsLoading && comments.length === 0 && (
                       <p className="text-xs text-muted-foreground italic">
-                        Nenhum coment�rio registrado
+                        Nenhum comentário registrado
                       </p>
                     )}
                     {!commentsLoading && comments.map((c) => (
@@ -1040,7 +1039,7 @@ function ContactSheet({
                             className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
                           >
                             <ExternalLink className="h-3 w-3 shrink-0" />
-                            Ver publica��o
+                            Ver publicação
                           </a>
                         )}
                       </div>
@@ -1054,7 +1053,7 @@ function ContactSheet({
         </SheetContent>
       </Sheet>
 
-      {/* Dialog � Converter para CRM */}
+      {/* Dialog — Converter para CRM */}
       <Dialog open={convertModalOpen} onOpenChange={setConvertModalOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
@@ -1079,8 +1078,8 @@ function ContactSheet({
               <Input value={convEmail} onChange={e => setConvEmail(e.target.value)} placeholder="email@exemplo.com" className="h-8 text-sm mt-1" />
             </div>
             <div>
-              <Label className="text-xs">Observa��es</Label>
-              <Input value={convNotes} onChange={e => setConvNotes(e.target.value)} placeholder="Observa��es opcionais" className="h-8 text-sm mt-1" />
+              <Label className="text-xs">Observações</Label>
+              <Input value={convNotes} onChange={e => setConvNotes(e.target.value)} placeholder="Observações opcionais" className="h-8 text-sm mt-1" />
             </div>
           </div>
           <DialogFooter>
@@ -1097,14 +1096,14 @@ function ContactSheet({
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-sm">
-              <GitMerge className="h-4 w-4" /> Confirmar unifica��o
+              <GitMerge className="h-4 w-4" /> Confirmar unificação
             </DialogTitle>
             <DialogDescription className="sr-only">
-              Confirmar unifica��o de cadastros de contato
+              Confirmar unificação de cadastros de contato
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            O cadastro <strong className="text-foreground">{mergeTarget?.display_name ?? "selecionado"}</strong> ser� mesclado neste contato. Todos os canais e hist�rico ser�o transferidos. Isso n�o pode ser desfeito automaticamente.
+            O cadastro <strong className="text-foreground">{mergeTarget?.display_name ?? "selecionado"}</strong> será mesclado neste contato. Todos os canais e histórico serão transferidos. Isso não pode ser desfeito automaticamente.
           </p>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setMergeConfirmOpen(false)}>Cancelar</Button>
@@ -1118,18 +1117,18 @@ function ContactSheet({
   );
 }
 
-// --- Coluna esquerda -----------------------------------------------------------
+// ─── Coluna esquerda ───────────────────────────────────────────────────────────
 
 type ChannelFilter = ChannelKey | null;
 type StatusFilter = "open" | "bot_active" | "waiting_human" | "human_active" | "resolved" | null;
 
-// Pastas de filtro � cada uma mapeia para um conjunto de filtros do hook
+// Pastas de filtro — cada uma mapeia para um conjunto de filtros do hook
 type InboxFolder =
   | "minhas"       // human_active + assignedToMe
   | "nao_atribuidas" // sem agente, status ativo
-  | "urgentes"     // coment�rios (instagram_comment / facebook_comment)
+  | "urgentes"     // comentários (instagram_comment / facebook_comment)
   | "bot_ativo"    // bot_active = true
-  | "inbox_geral"  // sem filtro de atribui��o
+  | "inbox_geral"  // sem filtro de atribuição
   | "finalizadas"; // resolved + closed
 
 interface FolderDef {
@@ -1139,7 +1138,7 @@ interface FolderDef {
 
 const FOLDERS: FolderDef[] = [
   { key: "minhas",           label: "Minhas Conversas" },
-  { key: "nao_atribuidas",   label: "N�o Atribu�das"   },
+  { key: "nao_atribuidas",   label: "Não Atribuídas"   },
   { key: "urgentes",         label: "Urgentes"         },
   { key: "bot_ativo",        label: "Bot Ativo"        },
   { key: "inbox_geral",      label: "Inbox Geral"      },
@@ -1154,7 +1153,7 @@ function folderToInboxFilters(
     case "minhas":
       return { status: "human_active" };
     case "nao_atribuidas":
-      // Handoff ativo (waiting_human) sem atendente atribu�do
+      // Handoff ativo (waiting_human) sem atendente atribuído
       return { unassigned: true, status: "waiting_human" };
     case "urgentes":
       return { urgentOnly: true };
@@ -1202,13 +1201,10 @@ function LeftColumn({
   authUserId,
   organizationId,
 }: LeftColumnProps) {
-  // Status de atendimento: compartilhado com sidebar via useAgentAttendance
-  const { status: attendanceStatus, setStatus: setAttendanceStatus } = useAgentAttendance();
-
-  // "N�o Atribu�das" aparece primeiro quando h� conversas nessa fila
+  // "Não Atribuídas" aparece primeiro quando há conversas nessa fila
   const orderedFolders: FolderDef[] = folderCounts.nao_atribuidas > 0
     ? [
-        { key: "nao_atribuidas", label: "N�o Atribu�das" },
+        { key: "nao_atribuidas", label: "Não Atribuídas" },
         ...FOLDERS.filter(f => f.key !== "nao_atribuidas"),
       ]
     : FOLDERS;
@@ -1303,7 +1299,7 @@ function LeftColumn({
     </div>
   );
 }
-// --- Coluna central ------------------------------------------------------------
+// ─── Coluna central ────────────────────────────────────────────────────────────
 
 interface CenterColumnProps {
   activeConversation: Conversation | null;
@@ -1398,11 +1394,11 @@ function CenterColumn({
 
   const expired24h = activeConversation ? isWindow24hExpired(activeConversation, messages) : false;
 
-  // Caixa de digita��o habilitada quando:
+  // Caixa de digitação habilitada quando:
   // - bot desligado (bot_active = false), OU
   // - handoff ativo: status waiting_human ou human_active, OU
-  // - atendente j� atribu�do
-  // Desabilitada apenas quando bot est� ativo E sem handoff em curso
+  // - atendente já atribuído
+  // Desabilitada apenas quando bot está ativo E sem handoff em curso
   const conv = activeConversation;
   const botControllingConversation = conv
     ? conv.bot_active === true
@@ -1413,8 +1409,8 @@ function CenterColumn({
 
   const inputDisabled = expired24h || sendingMessage || botControllingConversation;
 
-  // Visibilidade dos bot�es de a��o: Assumir / Finalizar / Transferir.
-  // O bot � controlado implicitamente � Assumir desliga, Finalizar religa.
+  // Visibilidade dos botões de ação: Assumir / Finalizar / Transferir.
+  // O bot é controlado implicitamente — Assumir desliga, Finalizar religa.
   const supervisor = canSupervise(userRole);
   const showAssume = conv ? canAssumeConversation(conv, myAgentId) : false;
   const showFinalize = conv ? canFinalizeConversation(conv, myAgentId) : false;
@@ -1509,7 +1505,7 @@ function CenterColumn({
         </div>
       </div>
 
-      {/* �rea de mensagens */}
+      {/* Área de mensagens */}
       <div className="flex-1 overflow-y-auto p-4 flex flex-col">
         {/* Carregar mais */}
         {hasMoreMessages && (
@@ -1549,7 +1545,7 @@ function CenterColumn({
             size="sm"
             variant="outline"
             className="h-6 px-2 text-[10px] border-amber-500/30 text-amber-400"
-            onClick={() => toast.info("Selecione um template em Mensagens ? Templates")}
+            onClick={() => toast.info("Selecione um template em Mensagens → Templates")}
           >
             Usar Template
           </Button>
@@ -1572,11 +1568,11 @@ function CenterColumn({
             onKeyDown={handleKeyDown}
             placeholder={
               expired24h
-                ? "Janela encerrada � use um template"
+                ? "Janela encerrada — use um template"
                 : botControllingConversation
-                ? "Bot ativo � clique em Assumir para atender"
+                ? "Bot ativo — clique em Assumir para atender"
                 : isInternalNote
-                ? "Nota interna (n�o enviada ao cliente)..."
+                ? "Nota interna (não enviada ao cliente)..."
                 : "Digite uma mensagem..."
             }
             disabled={inputDisabled}
@@ -1585,7 +1581,7 @@ function CenterColumn({
             className="flex-1 resize-none bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none overflow-y-auto"
           />
           <div className="flex items-center gap-1 shrink-0">
-            {/* M�dia */}
+            {/* Mídia */}
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -1599,7 +1595,7 @@ function CenterColumn({
               type="file"
               accept="image/*,audio/*,application/pdf"
               className="hidden"
-              onChange={() => toast.info("Upload de m�dia ser� dispon�vel em breve.")}
+              onChange={() => toast.info("Upload de mídia será disponível em breve.")}
             />
 
             {/* Nota interna */}
@@ -1637,7 +1633,7 @@ function CenterColumn({
         </div>
       </div>
 
-      {/* Dialog de transfer�ncia */}
+      {/* Dialog de transferência */}
       <Dialog open={transferOpen} onOpenChange={setTransferOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -1677,7 +1673,7 @@ function CenterColumn({
               <Textarea
                 value={transferReason}
                 onChange={e => setTransferReason(e.target.value)}
-                placeholder="Motivo da transfer�ncia..."
+                placeholder="Motivo da transferência..."
                 rows={2}
                 className="mt-1 resize-none text-sm"
               />
@@ -1710,7 +1706,7 @@ function CenterColumn({
   );
 }
 
-// --- Coluna direita ------------------------------------------------------------
+// ─── Coluna direita ────────────────────────────────────────────────────────────
 
 interface RightColumnProps {
   conv: Conversation | null;
@@ -1728,7 +1724,7 @@ function RightColumn({ conv, messages }: RightColumnProps) {
     );
   }
 
-  // Timeline: �ltimas 5 mensagens de sistema
+  // Timeline: últimas 5 mensagens de sistema
   const timeline = messages
     .filter((m) => m.sender_type === "system")
     .slice(-5);
@@ -1741,7 +1737,7 @@ function RightColumn({ conv, messages }: RightColumnProps) {
           Contato
         </p>
         <p className="text-sm font-bold text-foreground">
-          {conv.contact_name ?? "�"}
+          {conv.contact_name ?? "—"}
         </p>
         {conv.contact_phone && (
           <p className="text-xs text-muted-foreground mt-0.5">{conv.contact_phone}</p>
@@ -1757,7 +1753,7 @@ function RightColumn({ conv, messages }: RightColumnProps) {
           Tags
         </p>
         <p className="text-[11px] text-muted-foreground italic">
-          Tags edit�veis � em breve
+          Tags editáveis — em breve
         </p>
       </div>
 
@@ -1774,7 +1770,7 @@ function RightColumn({ conv, messages }: RightColumnProps) {
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-muted-foreground">Agente</span>
             <span className="text-[11px] text-foreground">
-              {conv.assigned_agent_id ?? "N�o atribu�do"}
+              {conv.assigned_agent_id ?? "Não atribuído"}
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -1788,7 +1784,7 @@ function RightColumn({ conv, messages }: RightColumnProps) {
           </div>
           {conv.last_message_at && (
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-muted-foreground">�ltima msg</span>
+              <span className="text-[11px] text-muted-foreground">Última msg</span>
               <span className="text-[11px] text-foreground">
                 {formatConvTimestamp(conv.last_message_at)}
               </span>
@@ -1827,7 +1823,7 @@ function RightColumn({ conv, messages }: RightColumnProps) {
   );
 }
 
-// --- P�gina principal ----------------------------------------------------------
+// ─── Página principal ──────────────────────────────────────────────────────────
 
 export function OmnichannelInboxPage() {
   const { auth } = useClientAuth();
@@ -1853,13 +1849,13 @@ export function OmnichannelInboxPage() {
     transferConversation,
   } = useOmnichannelInbox();
 
-  // Role do usu�rio para controle de permiss�es (Transferir p/ supervisores)
+  // Role do usuário para controle de permissões (Transferir p/ supervisores)
   const userRole = auth?.user?.role ?? "viewer";
 
   // myAgentId: capturado do ensure_client_agent no mount
   const [myAgentId, setMyAgentId] = useState<string | null>(null);
 
-  // Auto-registro do atendente ao montar a p�gina (fire-and-forget)
+  // Auto-registro do atendente ao montar a página (fire-and-forget)
   useEffect(() => {
     if (!auth?.id || !auth?.organization_id || !auth?.user?.id) return;
     supabase.rpc('ensure_client_agent', {
@@ -1895,7 +1891,7 @@ export function OmnichannelInboxPage() {
   // Responsividade: esconder lista quando conversa selecionada em mobile
   const showListOnMobile = !activeConversationId;
 
-  // -- folderCounts: contagem de conversas por pasta (Step 4) ----------------
+  // ── folderCounts: contagem de conversas por pasta (Step 4) ────────────────
   const [folderCounts, setFolderCounts] = useState<Record<InboxFolder, number>>({
     minhas: 0,
     nao_atribuidas: 0,
@@ -1912,7 +1908,7 @@ export function OmnichannelInboxPage() {
 
     const fetchCounts = async () => {
       const [minhasRes, naoAtribRes, urgentesRes, botAtivoRes, inboxGeralRes] = await Promise.all([
-        // minhas: human_active atribu�das ao agente atual
+        // minhas: human_active atribuídas ao agente atual
         myAgentId
           ? supabase
               .from("client_channel_conversations")
@@ -1928,7 +1924,7 @@ export function OmnichannelInboxPage() {
           .eq("client_id", clientId)
           .eq("status", "waiting_human")
           .is("assigned_agent_id", null),
-        // urgentes: coment�rios com status ativo
+        // urgentes: comentários com status ativo
         supabase
           .from("client_channel_conversations")
           .select("id", { count: "exact", head: true })
@@ -1988,7 +1984,7 @@ export function OmnichannelInboxPage() {
     };
   }, [auth?.id, myAgentId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // -- filteredConversations: filtragem client-side para pasta "minhas" (Step 2) --
+  // ── filteredConversations: filtragem client-side para pasta "minhas" (Step 2) ──
   const filteredConversations = useMemo(() => {
     if (localFolder === "minhas" && myAgentId) {
       return conversations.filter((conv) => conv.assigned_agent_id === myAgentId);
@@ -1996,7 +1992,7 @@ export function OmnichannelInboxPage() {
     return conversations;
   }, [conversations, localFolder, myAgentId]);
 
-  // -- displayFolderCounts: keep "minhas" badge in sync with the live list ------
+  // ── displayFolderCounts: keep "minhas" badge in sync with the live list ──────
   // folderCounts.minhas comes from an independent DB query and can race with the
   // hook's realtime-updated conversation list. We override it with the filtered
   // list length so the badge always matches what the user sees.
@@ -2009,7 +2005,7 @@ export function OmnichannelInboxPage() {
     return { ...folderCounts, minhas: minhasCount };
   }, [conversations, folderCounts, myAgentId]);
 
-  // Sincronizar filtros com o hook � pasta traduz para filtros compostos
+  // Sincronizar filtros com o hook — pasta traduz para filtros compostos
   useEffect(() => {
     const folderFilters = folderToInboxFilters(localFolder);
     setFilters({
@@ -2063,7 +2059,7 @@ export function OmnichannelInboxPage() {
     if (error) {
       console.warn("[OmnichannelInboxPage] clear assigned_agent_id:", error);
     }
-    toast.success("Atendimento finalizado � bot reativado");
+    toast.success("Atendimento finalizado — bot reativado");
   }, [activeConversationId, resolveConversation, auth?.id]);
 
   const handleTransfer = useCallback(async (agentId: string, reason?: string) => {
@@ -2073,7 +2069,7 @@ export function OmnichannelInboxPage() {
 
   return (
     <div className="flex h-[calc(100vh-8rem)] -mx-4 md:-mx-8 -mt-6 md:-mt-8 overflow-hidden">
-      {/* Coluna esquerda � escondida em mobile quando conversa selecionada */}
+      {/* Coluna esquerda — escondida em mobile quando conversa selecionada */}
       <div
         className={cn(
           "flex-col min-h-0",
@@ -2123,14 +2119,14 @@ export function OmnichannelInboxPage() {
         />
       </div>
 
-      {/* Coluna direita � oculta em md e menor */}
+      {/* Coluna direita — oculta em md e menor */}
       <div
         className={cn(
           "hidden lg:flex flex-col min-h-0 border-l border-border transition-all duration-200",
           rightPanelOpen ? "w-72" : "w-10"
         )}
       >
-        {/* Bot�o colapso */}
+        {/* Botão colapso */}
         <div className="shrink-0 flex items-center justify-start border-b border-border px-2 py-2">
           <button
             onClick={() => setRightPanelOpen((v) => !v)}

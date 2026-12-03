@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, FileText, Send, Check, DollarSign, Clock, Eye, BarChart3, AlertTriangle, Users, Target, RotateCw, PauseCircle, Calendar, Trophy, Award, Search, ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";

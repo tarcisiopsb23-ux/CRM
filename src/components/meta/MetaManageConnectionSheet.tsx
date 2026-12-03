@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MetaManageConnectionSheet
  *
  * Sheet lateral para gerenciar uma conexão Meta individual.

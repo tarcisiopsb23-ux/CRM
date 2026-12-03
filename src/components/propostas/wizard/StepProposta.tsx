@@ -1,4 +1,4 @@
-﻿// src/components/propostas/wizard/StepProposta.tsx
+// src/components/propostas/wizard/StepProposta.tsx
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";

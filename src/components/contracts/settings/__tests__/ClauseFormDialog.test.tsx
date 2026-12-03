@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * Interaction Tests — ClauseFormDialog
  * Task 10.5: Testar interações principais do dialog de cláusulas

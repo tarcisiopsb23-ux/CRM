@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentStatusDistributionTable
  * Tabela compacta: contagem de itens por status e por plataforma (distribuição).
  * Duas colunas: Status dos conteúdos | Distribuição por plataforma (donut).

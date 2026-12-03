@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ConversionsTab — Aba "Conversões C8" no CampaignReports e no LeadsKanbanPage
  *
  * Exibe dados de client_tracking_events agrupados por organização.

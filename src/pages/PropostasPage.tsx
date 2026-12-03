@@ -1,4 +1,4 @@
-﻿// src/pages/PropostasPage.tsx
+// src/pages/PropostasPage.tsx
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Copy, Check, FileText, TrendingUp, Send, Eye, DollarSign } from "lucide-react";

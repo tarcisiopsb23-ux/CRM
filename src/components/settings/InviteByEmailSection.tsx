@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { SettingsSection } from "./SettingsSection";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";

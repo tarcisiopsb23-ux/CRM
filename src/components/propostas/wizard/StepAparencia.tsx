@@ -1,4 +1,4 @@
-﻿// src/components/propostas/wizard/StepAparencia.tsx
+// src/components/propostas/wizard/StepAparencia.tsx
 // Step 2 do wizard: configuração completa da aparência (hero) da proposta.
 // Reutiliza PropostaHeroEditor que já existe no editor pós-criação.
 // Pré-preenchido com os valores do template da organização.

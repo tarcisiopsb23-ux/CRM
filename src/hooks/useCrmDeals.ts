@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useCrmDeals — T-2.3
  *
  * CRUD de negociações (deals) no Banco B do cliente.

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * InstagramLoginHubPage — /meta-review/instagram-login
  *
  * GRUPO 4 — INSTAGRAM LOGIN

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentCommentThread
  *
  * Thread de comentários com replies, resolução e indicador de comentários internos.

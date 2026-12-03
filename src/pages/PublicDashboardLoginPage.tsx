@@ -1,7 +1,7 @@
 /**
- * PublicDashboardLoginPage ÔÇö Banco A unificado
+ * PublicDashboardLoginPage â€” Banco A unificado
  *
- * Autentica+º+úo via Edge Function client-dashboard-auth.
+ * AutenticaÃ§Ã£o via Edge Function client-dashboard-auth.
  * Todos os clientes operam no Banco A.
  */
 
@@ -18,7 +18,7 @@ import { Activity, Lock, Mail, Loader2, ArrowLeft, AlertCircle } from "lucide-re
 import type { ClientAuth } from "@/contexts/ClientAuthContext";
 import type { DynamicUser } from "@/hooks/useDynamicAuth";
 
-// ÔöÇÔöÇÔöÇ Rate limiting client-side ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+// â”€â”€â”€ Rate limiting client-side â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const RL_MAX = 5;
 const RL_WINDOW = 15 * 60 * 1000;
@@ -48,7 +48,7 @@ function resetRateLimit(slug: string): void {
   sessionStorage.removeItem(`rl_login_${slug}`);
 }
 
-// ÔöÇÔöÇÔöÇ Componente ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+// â”€â”€â”€ Componente â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 type View = "login" | "recovery" | "recovery_question" | "recovery_sent";
 
@@ -62,12 +62,12 @@ export function PublicDashboardLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Pergunta de seguran+ºa no fluxo de recovery
+  // Pergunta de seguranÃ§a no fluxo de recovery
   const [secQuestion, setSecQuestion] = useState<string | null>(null);
   const [secAnswer, setSecAnswer] = useState("");
   const [verifyingAnswer, setVerifyingAnswer] = useState(false);
 
-  // For+ºa tema dark
+  // ForÃ§a tema dark
   useEffect(() => {
     const root = document.documentElement;
     root.classList.remove("light");
@@ -75,7 +75,7 @@ export function PublicDashboardLoginPage() {
     root.removeAttribute("data-sidebar-color");
   }, []);
 
-  // Redireciona se j+í autenticado
+  // Redireciona se jÃ¡ autenticado
   useEffect(() => {
     const key = `client_auth_v2_${slug}`;
     const raw = sessionStorage.getItem(key);
@@ -88,7 +88,7 @@ export function PublicDashboardLoginPage() {
             navigate(`/${slug}`, { replace: true });
           }
         }
-      } catch { /* sess+úo inv+ílida, segue para login */ }
+      } catch { /* sessÃ£o invÃ¡lida, segue para login */ }
     }
   }, [slug, navigate]);
 
@@ -107,7 +107,7 @@ export function PublicDashboardLoginPage() {
     if (effectiveSlug) incrementRateLimit(effectiveSlug);
 
     try {
-      // ÔöÇÔöÇ Autentica+º+úo via Edge Function ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+      // â”€â”€ AutenticaÃ§Ã£o via Edge Function â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       const edgeFnUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/client-dashboard-auth`;
       const anonKey   = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
 
@@ -133,12 +133,12 @@ export function PublicDashboardLoginPage() {
       }
 
       if (resp.status === 401 && data.code === "expired_temp_password") {
-        setError(data.error ?? "A senha tempor+íria expirou. Solicite uma nova senha ao administrador.");
+        setError(data.error ?? "A senha temporÃ¡ria expirou. Solicite uma nova senha ao administrador.");
         return;
       }
 
       if (!resp.ok || !data.session) {
-        setError(data.error ?? "E-mail ou senha inv+ílidos.");
+        setError(data.error ?? "E-mail ou senha invÃ¡lidos.");
         return;
       }
 
@@ -157,7 +157,7 @@ export function PublicDashboardLoginPage() {
       const resolvedSlug = effectiveSlug || (data.slug as string) || "";
 
       if (!resolvedSlug) {
-        setError("N+úo foi poss+¡vel identificar o cliente. Tente acessar pelo link direto.");
+        setError("NÃ£o foi possÃ­vel identificar o cliente. Tente acessar pelo link direto.");
         return;
       }
 
@@ -197,11 +197,19 @@ export function PublicDashboardLoginPage() {
       if (data.force_password_change) {
         const withFlag = { ...auth, force_password_change: true };
         sessionStorage.setItem(`client_auth_v2_${resolvedSlug}`, JSON.stringify(withFlag));
+<<<<<<< HEAD
         navigate(`/${resolvedSlug}/set-password`, { replace: true });
         return;
       }
 
       navigate(`/${resolvedSlug}`, { replace: true });
+=======
+        navigate(`/public/dashboard/${resolvedSlug}/set-password`, { replace: true });
+        return;
+      }
+
+      navigate(`/public/dashboard/${resolvedSlug}`, { replace: true });
+>>>>>>> maestria/main
     } catch (err) {
       setError("Erro ao conectar. Tente novamente.");
     } finally {
@@ -230,10 +238,10 @@ export function PublicDashboardLoginPage() {
     });
     if (res.status === 400) {
       const data = await res.json().catch(() => ({}));
-      setError((data as any).error ?? "E-mail inv+ílido.");
+      setError((data as any).error ?? "E-mail invÃ¡lido.");
       return false;
     }
-    return true; // 200 ou erro gen+®rico ÔÇö n+úo revela enumera+º+úo
+    return true; // 200 ou erro genÃ©rico â€” nÃ£o revela enumeraÃ§Ã£o
   };
 
   const handleRecovery = async (e: React.FormEvent) => {
@@ -242,6 +250,7 @@ export function PublicDashboardLoginPage() {
     if (!email.trim()) { setError("Informe o e-mail."); return; }
     setLoading(true);
     try {
+<<<<<<< HEAD
       const fnUrl  = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
       const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
       const res = await fetch(fnUrl, {
@@ -251,7 +260,7 @@ export function PublicDashboardLoginPage() {
       });
       if (res.status === 400) {
         const data = await res.json().catch(() => ({}));
-        setError((data as any).error ?? "E-mail inv+ílido.");
+        setError((data as any).error ?? "E-mail invÃ¡lido.");
         return;
       }
       if (res.ok) {
@@ -261,6 +270,24 @@ export function PublicDashboardLoginPage() {
       } else {
         setView("recovery_sent"); // Always show success to avoid enumeration
       }
+=======
+      // 1. Busca a pergunta secreta do usuÃ¡rio (se houver)
+      const { data: sqData } = await callSecretQuestion("get-question", {
+        email: email.trim().toLowerCase(),
+        ...(slug ? { slug } : {}),
+      });
+
+      if (sqData?.has_question && sqData?.question) {
+        // Tem pergunta cadastrada â€” exigir resposta antes de enviar e-mail
+        setSecQuestion(sqData.question as string);
+        setView("recovery_question");
+        return;
+      }
+
+      // Sem pergunta cadastrada â€” dispara e-mail de recovery direto
+      const ok = await sendRecoveryEmail();
+      if (ok) setView("recovery_sent");
+>>>>>>> maestria/main
     } catch {
       setView("recovery_sent");
     } finally {
@@ -271,7 +298,7 @@ export function PublicDashboardLoginPage() {
   const handleVerifyAnswer = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!secAnswer.trim()) { setError("Informe a resposta da pergunta de seguran+ºa."); return; }
+    if (!secAnswer.trim()) { setError("Informe a resposta da pergunta de seguranÃ§a."); return; }
     setVerifyingAnswer(true);
     try {
       const { res, data } = await callSecretQuestion("verify-answer", {
@@ -289,7 +316,7 @@ export function PublicDashboardLoginPage() {
         return;
       }
 
-      // Resposta correta ÔÇö dispara o e-mail de recovery
+      // Resposta correta â€” dispara o e-mail de recovery
       const ok = await sendRecoveryEmail();
       if (ok) setView("recovery_sent");
     } catch {
@@ -303,7 +330,7 @@ export function PublicDashboardLoginPage() {
     <div className="min-h-screen bg-[#0F172A] flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-8">
 
-        {/* Logo / t+¡tulo */}
+        {/* Logo / tÃ­tulo */}
         <div className="flex flex-col items-center text-center space-y-2">
           <div className="h-16 w-16 bg-[#2D8CC7] rounded-2xl flex items-center justify-center shadow-xl shadow-[#2D8CC7]/20 mb-4">
             <Activity className="h-10 w-10 text-white" />
@@ -311,12 +338,12 @@ export function PublicDashboardLoginPage() {
           <h1 className="text-3xl font-black text-white uppercase tracking-tighter">
             C8 Control
           </h1>
-          <p className="text-slate-400 font-medium italic text-sm">Powered by Ag+¬ncia C8</p>
+          <p className="text-slate-400 font-medium italic text-sm">Powered by AgÃªncia C8</p>
         </div>
 
         <Card className="bg-[#1E293B] border-slate-800 shadow-2xl overflow-hidden border-t-4 border-t-[#2D8CC7]">
 
-          {/* ÔöÇÔöÇ Login ÔöÇÔöÇ */}
+          {/* â”€â”€ Login â”€â”€ */}
           {view === "login" && (
             <>
               <CardHeader>
@@ -354,7 +381,7 @@ export function PublicDashboardLoginPage() {
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                       <Input
                         type="password"
-                        placeholder="ÔÇóÔÇóÔÇóÔÇóÔÇóÔÇóÔÇóÔÇó"
+                        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                         className="bg-slate-900/50 border-slate-700 text-white pl-10 h-12"
                         value={password}
                         onChange={e => setPassword(e.target.value)}
@@ -387,7 +414,7 @@ export function PublicDashboardLoginPage() {
             </>
           )}
 
-          {/* ÔöÇÔöÇ Recupera+º+úo de senha ÔöÇÔöÇ */}
+          {/* â”€â”€ RecuperaÃ§Ã£o de senha â”€â”€ */}
           {view === "recovery" && (
             <>
               <CardHeader>
@@ -402,7 +429,7 @@ export function PublicDashboardLoginPage() {
                   Recuperar Senha
                 </CardTitle>
                 <CardDescription className="text-slate-400 text-xs">
-                  Enviaremos um link de redefini+º+úo para o seu e-mail.
+                  Enviaremos um link de redefiniÃ§Ã£o para o seu e-mail.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -442,7 +469,7 @@ export function PublicDashboardLoginPage() {
             </>
           )}
 
-          {/* ÔöÇÔöÇ Pergunta de seguran+ºa (recovery) ÔöÇÔöÇ */}
+          {/* â”€â”€ Pergunta de seguranÃ§a (recovery) â”€â”€ */}
           {view === "recovery_question" && (
             <>
               <CardHeader>
@@ -457,7 +484,7 @@ export function PublicDashboardLoginPage() {
                   Verificar Identidade
                 </CardTitle>
                 <CardDescription className="text-slate-400 text-xs">
-                  Responda a pergunta de seguran+ºa para continuar.
+                  Responda a pergunta de seguranÃ§a para continuar.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -501,13 +528,13 @@ export function PublicDashboardLoginPage() {
             </>
           )}
 
-          {/* ÔöÇÔöÇ E-mail enviado ÔöÇÔöÇ */}
+          {/* â”€â”€ E-mail enviado â”€â”€ */}
           {view === "recovery_sent" && (
             <>
               <CardHeader>
                 <CardTitle className="text-white">E-mail enviado</CardTitle>
                 <CardDescription className="text-slate-400 text-xs">
-                  Se o e-mail estiver cadastrado, voc+¬ receber+í as instru+º+Áes para redefinir sua senha.
+                  Se o e-mail estiver cadastrado, vocÃª receberÃ¡ as instruÃ§Ãµes para redefinir sua senha.
                 </CardDescription>
               </CardHeader>
               <CardFooter>
@@ -524,7 +551,7 @@ export function PublicDashboardLoginPage() {
         </Card>
 
         <footer className="text-center text-slate-500 text-[10px] uppercase tracking-widest font-bold">
-          <p>&copy; {new Date().getFullYear()} Ag+¬ncia C8. Todos os Direitos Reservados.</p>
+          <p>&copy; {new Date().getFullYear()} AgÃªncia C8. Todos os Direitos Reservados.</p>
         </footer>
       </div>
     </div>

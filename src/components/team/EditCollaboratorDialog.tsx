@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useOrganization } from "@/hooks/useOrganization";
 import { useJobTitleCatalog } from "@/hooks/useJobTitleCatalog";

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentCalendarClientPage — calendário editorial standalone para o cliente.
  */
 

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ServiceBlockEditor
  * Editor de um bloco de cláusulas de serviço.
  *

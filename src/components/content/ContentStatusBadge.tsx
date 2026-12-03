@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentStatusBadge — badge visual de status do workflow de conteúdo.
  * ContentApprovalBadge — badge de status de aprovação do cliente.
  * ContentPlatformBadge — badge de plataforma (Instagram, Facebook, etc.).

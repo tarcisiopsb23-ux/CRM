@@ -1,4 +1,10 @@
-﻿import { useNavigate, useParams } from "react-router-dom";
+<<<<<<< HEAD
+=======
+import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+>>>>>>> maestria/main
+import { useNavigate, useParams } from "react-router-dom";
 import { Link2, Users, CreditCard, Puzzle, ChevronRight, Copy, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";

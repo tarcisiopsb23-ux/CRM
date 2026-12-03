@@ -1,4 +1,4 @@
-﻿/**
+/**
  * oauth.ts — helpers OAuth Meta para o CRM
  *
  * Inicia o fluxo OAuth do Meta para conexão de canais.

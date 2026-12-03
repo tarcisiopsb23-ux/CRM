@@ -1,4 +1,4 @@
-﻿import { useMemo } from "react";
+import { useMemo } from "react";
 import { useEmployeeEvaluations } from "@/hooks/useEmployeeEvaluations";
 import { useCommissionEntries } from "@/hooks/useCommissionEntries";
 import { useGoals } from "@/hooks/useGoalsCRUD";

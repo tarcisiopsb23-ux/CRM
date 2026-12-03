@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TeamProfilesList } from "@/components/team/TeamProfilesList";
 import { TeamListSupabase } from "@/components/team/TeamListSupabase";

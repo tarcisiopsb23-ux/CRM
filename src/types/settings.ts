@@ -1,4 +1,4 @@
-﻿export type IntegrationType =
+export type IntegrationType =
   | "api_keys"
   | "webhooks"
   | "n8n"
@@ -71,7 +71,6 @@ export interface N8nConfig {
   //             Não duplicar em C8ControlConfig — o código de negócio só lê daqui.
   c8ProvisionWebhookUrl?: string;     // Webhook n8n: provisionar novo cliente (aplicar bank_b_full_schema)
   c8UpdateSchemaWebhookUrl?: string;  // Webhook n8n: atualizar schema em todos os clientes ou um específico
-  c8ClientOpsWebhookUrl?: string;     // Webhook n8n: operações no banco do cliente (test, reset_password, apply_schema)
   c8SchemaRawUrl?: string;            // URL raw do bank_b_full_schema.sql no GitHub (API, não browser)
   githubToken?: string;               // GitHub Personal Access Token (read:repo) — apenas repositórios privados
   // Chat & Atendimento Omnichannel — 3 workflows n8n independentes por canal

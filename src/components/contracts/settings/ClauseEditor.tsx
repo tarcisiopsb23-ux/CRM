@@ -1,4 +1,4 @@
-﻿// src/components/contracts/settings/ClauseEditor.tsx
+// src/components/contracts/settings/ClauseEditor.tsx
 // TipTap-based rich text editor for contract clause content with variable insertion.
 // Requirements: 3.1, 3.2, 3.3, 3.4, 3.7
 
@@ -83,6 +83,7 @@ const FIXED_VARIABLES: { id: string; label: string; group: string }[] = [
   { id: "foro_cidade",               label: "foro_cidade — Cidade do foro",                         group: "Localização" },
   // ── Assinaturas ───────────────────────────────────────────────────────────
   { id: "bloco_assinaturas",         label: "bloco_assinaturas — Tabela CONTRATADA + CONTRATANTE",   group: "Assinaturas" },
+];
 
 // ---------------------------------------------------------------------------
 // Types

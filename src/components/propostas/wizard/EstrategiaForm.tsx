@@ -1,4 +1,4 @@
-﻿// src/components/propostas/wizard/EstrategiaForm.tsx
+// src/components/propostas/wizard/EstrategiaForm.tsx
 // Formulário de estratégia no wizard.
 //
 // Fluxo:

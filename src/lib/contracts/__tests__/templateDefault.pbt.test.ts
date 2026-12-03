@@ -1,4 +1,4 @@
-﻿// Feature: contract-system, Property 10: Unicidade do template padrão
+// Feature: contract-system, Property 10: Unicidade do template padrão
 // Validates: Requirements 4.3, 4.4
 import * as fc from 'fast-check';
 import { describe, it, expect } from 'vitest';

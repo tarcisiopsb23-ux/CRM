@@ -1,4 +1,4 @@
-﻿import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import type { InvoiceStatus } from "@/types/fiscal";
 
 interface InvoiceStatusBadgeProps {
@@ -23,6 +23,10 @@ const STATUS_CONFIG: Record<
     className: "bg-blue-100 text-blue-700 border-blue-200",
   },
   emitida: {
+    label: "Emitida",
+    className: "bg-green-100 text-green-700 border-green-200",
+  },
+  autorizada: {
     label: "Emitida",
     className: "bg-green-100 text-green-700 border-green-200",
   },

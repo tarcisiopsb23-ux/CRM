@@ -1,4 +1,4 @@
-﻿export const ORIGEM_OPTIONS = [
+export const ORIGEM_OPTIONS = [
   "Indicação",
   "Prospecção",
   "Tráfego Pago",

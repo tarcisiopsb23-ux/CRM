@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContractTemplateEditor
  * Editor do template base do contrato (cláusulas comuns).
  * Usa TipTap para edição rica + campos de configuração de imagens

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ClientBriefingView — visualização de briefing com checklist de tarefas.
  * O cliente pode marcar tarefas como concluídas diretamente nesta tela.
  */

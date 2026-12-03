@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Unit Tests — AvaliacaoTecnicaDialog
  * Task 13.5: Validação de formulário (título vazio, nota inválida)
  * Task 13.6: Ocultação do botão para roles não autorizados

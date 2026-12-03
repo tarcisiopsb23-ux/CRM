@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MetaManualConnectModal
  *
  * Modal de 4 etapas para configuração manual de uma conexão Meta.

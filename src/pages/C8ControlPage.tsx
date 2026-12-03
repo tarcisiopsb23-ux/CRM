@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { parseISO, subDays, startOfDay, format, isAfter, isBefore, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";

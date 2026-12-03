@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useContentItems
  *
  * CRUD de itens de conteúdo (content_items) para o Maestr.IA.
@@ -52,6 +52,7 @@ export interface ContentItem {
   assigned_to:          string | null;
   assigned_to_type:     "agency" | "partner";
   reviewer_id:          string | null;
+  supplier_id:          string | null;    // fornecedor externo (suppliers.id)
   production_deadline:  string | null;
   scheduled_date:       string | null;
   scheduled_time:       string | null;

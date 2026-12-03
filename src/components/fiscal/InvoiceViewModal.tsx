@@ -1,4 +1,4 @@
-﻿/**
+/**
  * InvoiceViewModal.tsx
  * Modal de visualização de NFS-e com dados resumidos.
  * Requisitos: 6.2

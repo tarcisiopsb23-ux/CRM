@@ -1,4 +1,4 @@
-﻿/**
+/**
  * NotaasSection — Configurações da integração Notaas (NFS-e)
  * Exibida na aba de Configurações / Integrações
  */

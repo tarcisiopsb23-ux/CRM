@@ -1,4 +1,4 @@
-﻿import { useMutation, type UseMutationOptions, type UseMutationResult } from "@tanstack/react-query";
+import { useMutation, type UseMutationOptions, type UseMutationResult } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 
 /**

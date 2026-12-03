@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentNextActionsTable
  * Lista de próximas ações — itens com prazo iminente.
  * Filtros: Todos | Equipe | Cliente | Publicações

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * RequirementsEditor
  * Permite adicionar/editar/remover requisitos pontuados de uma vaga.
  * Cada requisito tem: label, weight (1–10), is_required (eliminatório).

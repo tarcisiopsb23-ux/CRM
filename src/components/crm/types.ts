@@ -1,4 +1,4 @@
-﻿// ─── Pipeline e Stages ────────────────────────────────────────────────────────
+// ─── Pipeline e Stages ────────────────────────────────────────────────────────
 
 export interface CrmPipeline {
   id: string;

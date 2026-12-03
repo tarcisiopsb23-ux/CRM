@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PendingAuthorizationsWidget
  * Widget do dashboard que exibe autorizações remotas pendentes.
  * Cada item mostra só o título em 1 linha; ao clicar expande para detalhes e ações.

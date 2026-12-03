@@ -1,4 +1,4 @@
-﻿import { useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { callC8DataApi } from "@/hooks/useC8DataApi";
 import type { SubscriptionStatus } from "@/lib/crmModules";

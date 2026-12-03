@@ -1,4 +1,4 @@
-﻿// Feature: contract-system, Property 20: Preservação de edições inline no HTML final
+// Feature: contract-system, Property 20: Preservação de edições inline no HTML final
 // Validates: Requirements 9.6
 import * as fc from 'fast-check';
 import { describe, it, expect } from 'vitest';

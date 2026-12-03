@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useWhatsAppTemplates
  *
  * Hook para gerenciar templates WhatsApp Business via whatsapp-template-service.

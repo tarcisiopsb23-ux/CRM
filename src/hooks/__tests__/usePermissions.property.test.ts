@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Property-based tests for usePermissions.ts
  *
  * Validates: Requirements 8.3

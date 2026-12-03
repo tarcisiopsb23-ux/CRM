@@ -1,4 +1,4 @@
-﻿// src/pages/PropostaWizardPage.tsx
+// src/pages/PropostaWizardPage.tsx
 // Wizard de criação guiada de propostas em 6 etapas.
 // A proposta só é gravada no banco no step 5 (Revisão), evitando rascunhos
 // incompletos na listagem.

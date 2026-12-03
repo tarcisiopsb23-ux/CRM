@@ -1,4 +1,4 @@
-﻿// src/components/contracts/GenerateContractButton.tsx
+// src/components/contracts/GenerateContractButton.tsx
 // Requirements: 4.5, 4.6, 9.1, 9.8
 
 import { FileText, Loader2 } from "lucide-react";

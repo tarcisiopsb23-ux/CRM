@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useClientKPIs, ClientKPI } from "@/hooks/useClientKPIs";
 import { useClients } from "@/hooks/useClients";
 import { useOrganization } from "@/hooks/useOrganization";

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Property-based tests for ModuleGuard component
  *
  * Property 2: Route guard usa permissão dinâmica

@@ -1,4 +1,4 @@
-﻿// src/components/propostas/ProposalTemplateTab.tsx
+// src/components/propostas/ProposalTemplateTab.tsx
 // Aba de configurações para o template padrão de propostas.
 // Define hero, seções padrão e config de cronograma que são
 // pré-carregados em todas as novas propostas.

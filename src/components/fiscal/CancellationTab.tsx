@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CancellationTab.tsx
  * Aba de gerenciamento de cancelamentos de NFS-e.
  *

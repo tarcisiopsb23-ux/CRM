@@ -1,4 +1,4 @@
-﻿/**
+/**
  * IndentExtension — Extensão TipTap para recuo de parágrafo
  *
  * - Botões ► e ◄ aumentam/diminuem padding-left

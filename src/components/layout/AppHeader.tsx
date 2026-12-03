@@ -1,4 +1,4 @@
-﻿import { useMemo } from "react";
+import { useMemo } from "react";
 import { LogOut, Search, UsersRound, Lock, Sun, Moon, Monitor, Type, Palette } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
@@ -79,6 +79,7 @@ export function AppHeader() {
           <DropdownMenuContent align="end" className="w-56">
             <div className="px-2 py-1.5 text-sm">
               <p className="font-medium">{profile?.full_name ?? "Usuário"}</p>
+              <p className="text-xs text-muted-foreground">{profile?.role}</p>
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => navigate("/team/me")}>

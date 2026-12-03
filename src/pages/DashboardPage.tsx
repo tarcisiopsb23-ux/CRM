@@ -1,4 +1,4 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useOrganization } from "@/hooks/useOrganization";
 import { useClients } from "@/hooks/useClients";
 import { useLeadsKanban } from "@/hooks/useLeadsKanban";

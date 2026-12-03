@@ -1,4 +1,4 @@
-﻿// src/components/propostas/wizard/StepServicos.tsx
+// src/components/propostas/wizard/StepServicos.tsx
 // Step 1 do wizard — seleção de entregáveis.
 // O closer seleciona quais serviços e quais entregáveis de cada serviço
 // fazem parte desta proposta. Preço/bônus são definidos no Financeiro.

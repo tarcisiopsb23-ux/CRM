@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentPlannedVsPublishedChart
  * Gráfico de barras agrupadas: Planejado vs. Publicado por tipo de conteúdo.
  * Usa Recharts (já instalado no projeto).

@@ -1,4 +1,4 @@
-﻿import * as XLSX from "xlsx";
+import * as XLSX from "xlsx";
 import type { CreateLeadInput } from "@/hooks/useLeadsKanban";
 
 /** Normaliza nome da coluna para comparação (lowercase, trim, remove acentos) */

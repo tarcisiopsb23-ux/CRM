@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useOrganization } from "@/hooks/useOrganization";

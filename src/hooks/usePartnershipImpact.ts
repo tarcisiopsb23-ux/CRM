@@ -1,4 +1,4 @@
-﻿/**
+/**
  * usePartnershipImpact
  * Calcula o impacto da parceria por KPI, gerando cards para o dashboard.
  * Para KPIs de faturamento, gera 2 cards:

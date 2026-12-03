@@ -1,4 +1,4 @@
-﻿import { useCallback, useState, useMemo } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import type { Lead, EtapaKanban } from '@/types/database';

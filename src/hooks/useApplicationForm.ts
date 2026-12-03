@@ -1,4 +1,4 @@
-﻿import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type { JobFormQuestion, JobOpening, ApplicationFormData } from "@/types/recruitment";
 import { calculateTotalScore, calculateMaxScore, calculateScorePercent, scoreRequirements } from "@/lib/recruitmentScoring";

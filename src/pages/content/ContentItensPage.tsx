@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentItensPage — listagem de itens de conteúdo.
  * Suporta três views: Kanban (padrão), Lista e Calendário.
  * Filtros: cliente, campanha, status, plataforma.

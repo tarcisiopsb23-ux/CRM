@@ -1,4 +1,4 @@
-﻿// Feature: c8-control-gerencial-module
+// Feature: c8-control-gerencial-module
 // Propriedade 17: Edge Function retorna 403 para tenant suspenso
 // Valida: Requisitos 8.4
 

@@ -1,4 +1,4 @@
-﻿// Feature: contract-system, Properties 16, 17, 18
+// Feature: contract-system, Properties 16, 17, 18
 import * as fc from 'fast-check';
 import { describe, it, expect } from 'vitest';
 import { generatePayments } from '../generatePayments';

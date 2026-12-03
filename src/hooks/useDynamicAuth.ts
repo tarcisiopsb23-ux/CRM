@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useDynamicAuth
  * Gerencia a autenticação multi-usuário no Banco B (Supabase do cliente).
  *

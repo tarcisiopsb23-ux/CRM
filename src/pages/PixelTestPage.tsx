@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PixelTestPage — Página pública de teste de pixels
  *
  * Rota: /pixel-test/:slug

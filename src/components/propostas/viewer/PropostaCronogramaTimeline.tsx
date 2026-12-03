@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PropostaCronogramaTimeline — linha do tempo visual animada para o cronograma
  * da proposta pública. Cada fase "acende" progressivamente conforme o scroll.
  *

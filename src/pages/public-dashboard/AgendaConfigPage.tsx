@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AgendaConfigPage — Configuração completa da Agenda
  *
  * Abas:

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * WhatsAppMessagingPage — /meta-review/whatsapp/messaging
  *
  * GRUPO 5 — WHATSAPP

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SecretQuestionForm
  *
  * Salva pergunta secreta + hash SHA-256 da resposta diretamente no user_metadata

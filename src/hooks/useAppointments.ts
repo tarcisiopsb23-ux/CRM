@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useAppointments — Hook para gerenciar agendamentos do módulo Agenda.
  *
  * Acessa o Banco A (supabase) via RPCs SECURITY DEFINER.

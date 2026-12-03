@@ -1,4 +1,4 @@
-﻿/**
+/**
  * webhookDispatcher.ts
  *
  * Utilitário para disparar webhooks genéricos com assinatura HMAC-SHA256.

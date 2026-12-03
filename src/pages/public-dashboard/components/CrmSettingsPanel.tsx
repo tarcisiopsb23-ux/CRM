@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CrmSettingsPanel — versão public-dashboard
  *
  * Painel de configurações do CRM (Pipeline + Campos Personalizados)

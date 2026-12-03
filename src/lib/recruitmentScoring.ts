@@ -1,4 +1,4 @@
-﻿import type { JobFormQuestion, ApplicationAnswer, QuestionType, RequirementMatch } from "@/types/recruitment";
+import type { JobFormQuestion, ApplicationAnswer, QuestionType, RequirementMatch } from "@/types/recruitment";
 
 /**
  * Calcula a pontuação dos requisitos marcados pelo candidato.

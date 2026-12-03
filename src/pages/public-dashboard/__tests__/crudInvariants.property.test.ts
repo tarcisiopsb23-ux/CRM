@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 
 // Funções puras que modelam as operações CRUD (sem I/O)

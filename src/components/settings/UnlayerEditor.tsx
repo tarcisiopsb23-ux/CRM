@@ -1,4 +1,4 @@
-﻿import { useRef, useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import EmailEditor, { type EditorRef, type EmailEditorProps } from "react-email-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

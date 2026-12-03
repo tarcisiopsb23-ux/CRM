@@ -1,4 +1,4 @@
-﻿/**
+/**
  * HumanAgentPage — /meta-review/human-agent
  *
  * GRUPO 6 — HUMAN AGENT

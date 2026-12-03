@@ -1,4 +1,4 @@
-﻿import { useLocation, Outlet } from "react-router-dom";
+import { useLocation, Outlet } from "react-router-dom";
 import { getModuleForRoute, useModulePermission } from "@/hooks/usePermissions";
 
 /** Envolve o Outlet e bloqueia acesso se o usuário não tiver can_view no módulo da rota atual. */

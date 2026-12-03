@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useCepLookup
  *
  * Hook React para consulta automática de endereço por CEP.

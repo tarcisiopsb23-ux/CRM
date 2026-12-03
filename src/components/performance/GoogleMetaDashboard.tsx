@@ -1,4 +1,4 @@
-﻿import {
+import {
   AreaChart, Area, BarChart, Bar,
   CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";

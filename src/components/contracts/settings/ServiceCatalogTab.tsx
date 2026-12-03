@@ -1,4 +1,4 @@
-﻿// src/components/contracts/settings/ServiceCatalogTab.tsx
+// src/components/contracts/settings/ServiceCatalogTab.tsx
 // Lista de servicos agrupados por categoria, com drag-and-drop por @dnd-kit/sortable.
 // Clicar no badge de entregáveis expande um painel inline abaixo da linha do serviço.
 // Requirements: 1.7, 1.8

@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowLeft, Pencil, PauseCircle, RotateCw, UserCheck, Check, Loader2, FileText, Receipt, FileSignature } from "lucide-react";
