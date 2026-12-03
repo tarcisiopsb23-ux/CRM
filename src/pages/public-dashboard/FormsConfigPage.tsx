@@ -1,4 +1,4 @@
-// FormsConfigPage
+﻿// FormsConfigPage
 import {
   useState, useCallback, useRef, useEffect, useMemo, type DragEvent,
 } from "react";

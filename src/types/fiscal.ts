@@ -1,4 +1,4 @@
-/**
+﻿/**
  * fiscal.ts
  * Tipos TypeScript para o módulo Fiscal NFS-e (integração Notaas)
  */

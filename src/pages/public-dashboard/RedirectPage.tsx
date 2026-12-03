@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Página de redirecionamento instantâneo.
  * Rota: /r?to=<url_encoded_destination>
  *

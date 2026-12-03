@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useAuth — adapter para compatibilidade com componentes compartilhados
  * (pasta @/components/meta) que esperam o formato do C8 Control.
  *

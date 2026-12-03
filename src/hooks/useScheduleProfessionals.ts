@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useScheduleProfessionals — Gerencia profissionais/atendentes da Agenda.
  *
  * Profissionais são opcionais — controlados por show_professionals

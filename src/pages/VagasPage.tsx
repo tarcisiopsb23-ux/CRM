@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+﻿import { useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Loader2, ArrowRight, MapPin, Briefcase, DollarSign, Zap, Target, Users, TrendingUp, ChevronDown } from "lucide-react";

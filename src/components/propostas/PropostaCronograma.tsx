@@ -1,4 +1,4 @@
-// src/components/propostas/PropostaCronograma.tsx
+﻿// src/components/propostas/PropostaCronograma.tsx
 // Editor completo de cronograma financeiro da proposta.
 // Suporta modalidades: integral, mensal, setup_mensal, meio_meio,
 //   entrada_parcelado, evolutivo, eventual.

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * GoogleCalendarCallbackPage
  *
  * Página intermediária para o callback OAuth2 do Google Calendar.

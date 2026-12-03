@@ -1,4 +1,4 @@
-// src/lib/financialSchedule.ts
+﻿// src/lib/financialSchedule.ts
 import { addMonths, addYears, format } from 'date-fns';
 import type { ScheduleConfig, ScheduleMode } from '@/types/proposals';
 

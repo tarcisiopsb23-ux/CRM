@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useGoogleCalendar — Hook para gerenciar integração com Google Calendar.
  *
  * Responsabilidades:

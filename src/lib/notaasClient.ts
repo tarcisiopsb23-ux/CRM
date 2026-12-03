@@ -1,4 +1,4 @@
-/**
+﻿/**
  * notaasClient.ts
  * Cliente HTTP para a API Notaas (emissão de NFS-e).
  * Todas as chamadas são roteadas via Edge Function `notaas-emit`

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * usePartnerUsers
  *
  * CRUD de parceiros/terceirizados (partner_users) para o Maestr.IA.

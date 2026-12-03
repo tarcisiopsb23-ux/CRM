@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useContentItems
  *
  * CRUD de itens de conteúdo (content_items) para o Maestr.IA.

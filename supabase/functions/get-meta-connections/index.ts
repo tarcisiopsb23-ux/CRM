@@ -1,4 +1,4 @@
-/**
+﻿/**
  * get-meta-connections
  *
  * Retorna conexões Meta (WhatsApp/Instagram/Facebook/Ads) para o dashboard.

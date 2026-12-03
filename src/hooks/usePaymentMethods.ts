@@ -1,4 +1,4 @@
-/**
+﻿/**
  * usePaymentMethods
  *
  * Retorna as formas de pagamento disponíveis para a organização.

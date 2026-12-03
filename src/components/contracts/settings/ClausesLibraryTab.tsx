@@ -1,4 +1,4 @@
-// src/components/contracts/settings/ClausesLibraryTab.tsx
+﻿// src/components/contracts/settings/ClausesLibraryTab.tsx
 // Flat sortable list of contract clauses with drag-and-drop reordering.
 // Requirements: 2.3, 2.4
 

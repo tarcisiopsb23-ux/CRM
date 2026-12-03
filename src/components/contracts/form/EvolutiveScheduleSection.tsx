@@ -1,4 +1,4 @@
-/**
+﻿/**
  * EvolutiveScheduleSection
  *
  * Permite definir um cronograma de valores mensais para contratos evolutivos.

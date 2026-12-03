@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CrmSettingsPanel
  *
  * Painel unificado de configurações do CRM, exibido como aba dentro do módulo.

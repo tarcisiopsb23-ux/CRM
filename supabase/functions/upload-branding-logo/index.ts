@@ -1,4 +1,4 @@
-/**
+﻿/**
  * upload-branding-logo
  *
  * Edge Function para upload de logo do cliente no Storage.

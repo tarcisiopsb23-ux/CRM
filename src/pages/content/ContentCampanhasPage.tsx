@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentCampanhasPage — listagem e gestão de campanhas de conteúdo.
  */
 

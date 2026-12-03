@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: validate-access
  *
  * Gerencia acesso de usuários por tenant, verificando limites de plano no SaaS_DB.

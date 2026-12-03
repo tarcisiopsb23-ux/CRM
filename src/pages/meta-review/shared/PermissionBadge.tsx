@@ -1,4 +1,4 @@
-/**
+﻿/**
  * PermissionBadge
  *
  * Badge colorida que indica o status de uma permissão no contexto do App Review.

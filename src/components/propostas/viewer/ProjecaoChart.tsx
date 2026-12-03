@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ProjecaoChart — gráficos de projeção dinâmicos para a proposta pública.
  *
  * Recebe o JSON `projecoes` do campo JSONB da tabela proposals.

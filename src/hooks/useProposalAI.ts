@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { SectionKey } from "@/types/proposals";
 

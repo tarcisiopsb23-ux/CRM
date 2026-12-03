@@ -1,4 +1,4 @@
-// ── engine.ts — Loop de execução do fluxo ────────────────────────────────────
+﻿// ── engine.ts — Loop de execução do fluxo ────────────────────────────────────
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import type { FlowDefinition, FlowState, Action, ContactData, IncomingMessage } from './types.ts';

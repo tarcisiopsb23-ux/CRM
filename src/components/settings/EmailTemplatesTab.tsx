@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useOrganization } from "@/hooks/useOrganization";
 import { useEmailTemplates, DEFAULT_TEMPLATES, type EmailTemplate } from "@/hooks/useEmailTemplates";
 import { UnlayerEditor } from "./UnlayerEditor";

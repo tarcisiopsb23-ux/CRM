@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useNotificationAlerts
  *
  * Subscreve mensagens inbound nas conversas atribuídas ao agente atual

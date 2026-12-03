@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Unit Tests — ResultadoCard
  * Task 13.3: Exibição do feedback_final quando disponível
  */

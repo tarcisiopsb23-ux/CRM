@@ -1,4 +1,4 @@
-/**
+﻿/**
  * TalentPoolForm — Formulário público de candidatura espontânea
  * Exibido na seção "Banco de Talentos" da página pública de vagas.
  */

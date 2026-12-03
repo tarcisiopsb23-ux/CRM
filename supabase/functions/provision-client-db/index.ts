@@ -1,4 +1,4 @@
-/**
+﻿/**
  * provision-client-db
  *
  * Aplica o schema completo do Banco B em um cliente específico.

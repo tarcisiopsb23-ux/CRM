@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentKanbanBoard
  *
  * Kanban de produção editorial — colunas = etapas do workflow de conteúdo.

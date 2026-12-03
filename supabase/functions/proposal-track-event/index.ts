@@ -1,4 +1,4 @@
-// Edge Function: proposal-track-event
+﻿// Edge Function: proposal-track-event
 // Recebe eventos da Proposal_Viewer (página pública, sem auth de usuário)
 // Actions: load | scroll_50 | scroll_90 | click_whatsapp | click_aprovar | aceite
 

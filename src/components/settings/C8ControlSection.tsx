@@ -1,4 +1,4 @@
-/**
+﻿/**
  * C8ControlSection — Configurações do C8 Control no CRM da Agência (Maestria)
  *
  * Persiste em organization_integrations com integration_type = 'c8control'.

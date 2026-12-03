@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useC8ControlConfig — Lê as configurações globais do C8 Control do banco.
  *
  * Busca organization_integrations com integration_type = 'c8control'.

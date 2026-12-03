@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Unit Tests — AvaliacaoForm
  * Task 13.1: Renderização com os 6 critérios
  */

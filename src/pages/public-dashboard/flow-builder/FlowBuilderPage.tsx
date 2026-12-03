@@ -1,4 +1,4 @@
-// ── FlowBuilderPage.tsx — editor visual de flows ──────────────────────────────
+﻿// ── FlowBuilderPage.tsx — editor visual de flows ──────────────────────────────
 // Wrapper: carrega o flow pelo :id, gerencia nodes/edges, auto-save (debounce 2s)
 // e ativação. Renderiza Toolbar + Canvas + PropertiesPanel dentro de ReactFlowProvider.
 

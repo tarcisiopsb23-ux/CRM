@@ -1,0 +1,14 @@
+# Força LF em todos os arquivos de texto para evitar corrupção de UTF-8 no Windows
+* text=auto eol=lf
+
+# Binários — sem conversão
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.otf binary

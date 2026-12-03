@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useConversionMetrics
  * Gerencia a configuração de mapeamento de métricas de conversão por cliente
  * e os registros manuais de lead/venda quando não há dados automáticos.

@@ -1,4 +1,4 @@
-import type { N8nConfig } from "@/types/settings";
+﻿import type { N8nConfig } from "@/types/settings";
 
 export type DriveDocumentItem = {
   id?: string;

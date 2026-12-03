@@ -1,4 +1,4 @@
-/**
+﻿/**
  * FiscalPage.tsx — Módulo Fiscal NFS-e
  *
  * Abas: Pendentes | Processando | Autorizadas | Rejeitadas

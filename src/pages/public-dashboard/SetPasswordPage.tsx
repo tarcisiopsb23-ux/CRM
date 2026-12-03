@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SetPasswordPage — Dashboard Público
  *
  * Exibida após login com senha temporária (force_password_change = true).

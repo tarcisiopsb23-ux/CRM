@@ -1,4 +1,4 @@
-// DeleteableEdge — aresta com botão de lixeira no meio
+﻿// DeleteableEdge — aresta com botão de lixeira no meio
 // Botão aparece ao passar o mouse ou quando a aresta está selecionada.
 
 import { useState } from "react";

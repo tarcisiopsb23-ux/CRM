@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ClausesSettingsTab
  * Aba de gerenciamento de alíneas de cláusulas em Configurações → Contratos.
  *

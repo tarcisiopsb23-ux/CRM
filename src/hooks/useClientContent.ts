@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useClientContent — hook de conteúdo para o portal do cliente (C8 Control).
  *
  * Usa useDynamicClient() (Banco A autenticado com JWT do cliente) para:

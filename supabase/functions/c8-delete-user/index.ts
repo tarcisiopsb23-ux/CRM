@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: c8-delete-user
  * Projeto: Maestr.ia
  *

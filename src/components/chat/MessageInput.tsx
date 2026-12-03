@@ -1,4 +1,4 @@
-import { useState, useRef, KeyboardEvent } from "react";
+﻿import { useState, useRef, KeyboardEvent } from "react";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

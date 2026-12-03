@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ProposalToContractButton
  * Botão "Gerar Contrato" exibido em propostas com status "aprovada".
  * Importa os dados da proposta e abre o ContractGenerator

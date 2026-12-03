@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ConfigIntegracoesPage — Integrações do dashboard público do cliente
  *
  * O cliente APENAS autoriza credenciais OAuth2 aqui.

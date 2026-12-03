@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Unit Tests — EmployeeEvaluationsTab
  * Task 13.2: Exibição do histórico read-only (seção 360 e seção técnica)
  */

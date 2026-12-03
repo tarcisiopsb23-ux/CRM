@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useInvoices.ts
  * Hook principal para o módulo Fiscal NFS-e.
  * Gerencia listagem, emissão, cancelamento e pagamentos pendentes de nota.

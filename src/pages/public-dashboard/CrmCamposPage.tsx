@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CrmCamposPage — Configuração de Campos do CRM
  *
  * Mostra TODOS os campos de cada entidade:

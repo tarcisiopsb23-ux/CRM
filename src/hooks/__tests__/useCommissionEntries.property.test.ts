@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Property-Based Tests — Sistema de Comissões, Bônus e Módulo RH
  * Feature: commission-bonus-system
  *

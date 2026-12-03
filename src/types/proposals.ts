@@ -1,4 +1,4 @@
-// src/types/proposals.ts
+﻿// src/types/proposals.ts
 
 export type ProposalStatus =
   | 'rascunho'

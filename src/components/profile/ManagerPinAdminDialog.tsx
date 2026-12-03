@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ManagerPinAdminDialog
  * Permite que owner/admin defina ou redefina o PIN gerencial de um colaborador
  * com role manager, admin ou owner.

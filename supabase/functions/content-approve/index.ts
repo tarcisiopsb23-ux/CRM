@@ -1,4 +1,4 @@
-/**
+﻿/**
  * content-approve
  *
  * Registra a decisão de aprovação, reprovação ou solicitação de alteração

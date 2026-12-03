@@ -1,4 +1,4 @@
-// src/components/propostas/wizard/StepSecoes.tsx
+﻿// src/components/propostas/wizard/StepSecoes.tsx
 // Step 4 do wizard: edição de seções da proposta.
 //
 // Aba "Por cliente":

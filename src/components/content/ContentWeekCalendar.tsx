@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentWeekCalendar
  * Calendário semanal compacto — 7 colunas, scroll por semana.
  * Cada célula mostra os itens do dia com cor por plataforma.

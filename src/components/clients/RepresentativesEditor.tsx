@@ -1,4 +1,4 @@
-/**
+﻿/**
  * RepresentativesEditor
  *
  * Gerencia representantes legais e procuradores de um cliente.

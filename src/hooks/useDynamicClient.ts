@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useDynamicClient — Banco A unificado
  *
  * Retorna um SupabaseClient com o JWT da sessão ativa injetado.

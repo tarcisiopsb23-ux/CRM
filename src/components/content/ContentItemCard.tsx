@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentItemCard — card de item de conteúdo para o kanban e listas.
  * Exibe título, plataforma, tipo, status de aprovação, prazo e assignee.
  * Clicável para abrir o detalhe completo.

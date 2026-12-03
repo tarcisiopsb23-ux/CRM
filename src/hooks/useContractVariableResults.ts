@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useContractVariableResults
  *
  * Gerencia o histórico de resultados variáveis de um contrato do tipo 'variavel'.

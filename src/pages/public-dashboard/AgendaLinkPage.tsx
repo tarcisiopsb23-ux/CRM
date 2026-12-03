@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AgendaLinkPage — Exibe e gerencia o link público de agendamento.
  */
 import { useState } from "react";

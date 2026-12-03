@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { useClientKPIs, useClientKPIHistory } from "@/hooks/useClientKPIs";
 import { useContractsByClient } from "@/hooks/useContracts";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";

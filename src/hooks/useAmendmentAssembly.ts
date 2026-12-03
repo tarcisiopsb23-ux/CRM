@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useAmendmentAssembly
  *
  * Orquestra a montagem do documento de aditivo:

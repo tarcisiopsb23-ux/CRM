@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Property-based tests for TimeclockGuard component
  *
  * Property 3: Isenção do TimeclockGuard via permissão dinâmica

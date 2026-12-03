@@ -1,8 +1,9 @@
-/**
+﻿/**
  * AgentStatusToggle
  *
- * Dropdown para o atendente selecionar seu status de presença.
- * Chama onStatusChange ao selecionar uma opção.
+ * Dropdown para o atendente alternar entre Online e Offline.
+ * Status simples: quem está online pode receber e assumir conversas,
+ * quem está offline não recebe no hobin round e não pode assumir.
  */
 
 import { ChevronDown } from "lucide-react";
@@ -12,31 +13,32 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AgentStatus } from "@/hooks/useOmnichannelInbox";
 import { cn } from "@/lib/utils";
+import type { AttendanceStatus } from "@/hooks/useAgentAttendance";
+
+// ─── Re-exporta para compatibilidade com código existente ────────────────────
+export type AgentStatus = AttendanceStatus;
 
 // ─── Config ────────────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<AgentStatus, { label: string; dotClass: string }> = {
-  online:  { label: "Disponível", dotClass: "bg-emerald-500" },
-  busy:    { label: "Ocupado",    dotClass: "bg-yellow-500" },
-  away:    { label: "Ausente",    dotClass: "bg-orange-500" },
-  offline: { label: "Offline",   dotClass: "bg-slate-500" },
+const STATUS_CONFIG: Record<AttendanceStatus, { label: string; dotClass: string }> = {
+  online:  { label: "Online",  dotClass: "bg-emerald-500" },
+  offline: { label: "Offline", dotClass: "bg-slate-500"   },
 };
 
-const ALL_STATUSES: AgentStatus[] = ["online", "busy", "away", "offline"];
+const ALL_STATUSES: AttendanceStatus[] = ["online", "offline"];
 
 // ─── Props ─────────────────────────────────────────────────────────────────────
 
 interface AgentStatusToggleProps {
-  status: AgentStatus;
-  onStatusChange: (s: AgentStatus) => void;
+  status: AttendanceStatus;
+  onStatusChange: (s: AttendanceStatus) => void;
 }
 
 // ─── Componente ────────────────────────────────────────────────────────────────
 
 export function AgentStatusToggle({ status, onStatusChange }: AgentStatusToggleProps) {
-  const current = STATUS_CONFIG[status];
+  const current = STATUS_CONFIG[status] ?? STATUS_CONFIG.offline;
 
   return (
     <DropdownMenu>
@@ -47,7 +49,7 @@ export function AgentStatusToggle({ status, onStatusChange }: AgentStatusToggleP
           <ChevronDown className="h-3 w-3 opacity-60" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-36">
+      <DropdownMenuContent align="start" className="w-32">
         {ALL_STATUSES.map((s) => {
           const cfg = STATUS_CONFIG[s];
           return (

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Extrai a mensagem de erro do corpo de uma Edge Function a partir
  * de um FunctionsHttpError do supabase-js (error.context = Response).
  */

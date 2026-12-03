@@ -1,4 +1,4 @@
-/**
+﻿/**
  * FiscalSettingsTab.tsx
  * Aba dedicada às configurações do módulo Fiscal / NFS-e.
  *

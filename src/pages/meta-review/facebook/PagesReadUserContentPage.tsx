@@ -1,4 +1,4 @@
-/**
+﻿/**
  * PagesReadUserContentPage — /meta-review/pages-read-user-content
  * Permissão: pages_read_user_content
  * Demonstra GET /{page-id}/feed para ler conteúdo publicado por usuários na Página.

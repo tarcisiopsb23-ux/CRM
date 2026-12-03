@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 
 export type ChannelType = "whatsapp" | "instagram" | "messenger";
 export type ConversationStatus = "aberta" | "em_atendimento" | "encerrada" | "aguardando";

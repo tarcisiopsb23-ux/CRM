@@ -1,4 +1,4 @@
-import { DateRange, isDateInRange } from "./periodHelpers";
+﻿import { DateRange, isDateInRange } from "./periodHelpers";
 
 export type ContractStatus = "ativo" | "suspenso" | "finalizado" | "cancelado";
 export type PaymentStatus = "pendente" | "pago" | "atrasado" | "cancelado";

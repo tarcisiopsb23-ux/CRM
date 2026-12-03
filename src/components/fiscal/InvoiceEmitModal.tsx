@@ -1,4 +1,4 @@
-/**
+﻿/**
  * InvoiceEmitModal.tsx
  * Modal de emissão manual de NFS-e.
  * Requisitos: 2.1, 2.2, 2.3, 2.8, 2.9, 10.1, 10.2, 10.4, 10.5

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AmendmentReviewModal
  *
  * Modal de revisão do documento de aditivo.

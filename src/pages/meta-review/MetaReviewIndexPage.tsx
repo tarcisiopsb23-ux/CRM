@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MetaReviewIndexPage — /meta-review
  *
  * Central de Meta App Review: painel Permission Audit com todos os grupos 1-11.

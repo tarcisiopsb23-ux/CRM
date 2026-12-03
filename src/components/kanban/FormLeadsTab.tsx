@@ -1,4 +1,4 @@
-/**
+﻿/**
  * FormLeadsTab — Aba "Recebidos do Formulário" na LeadsKanbanPage.
  *
  * Exibe os leads que chegaram via formulário de qualificação do site (/qualificacao).

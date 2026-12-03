@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ClauseEditor
  * Editor de uma alínea de cláusula.
  *

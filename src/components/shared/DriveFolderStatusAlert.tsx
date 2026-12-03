@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DriveFolderStatusAlert
  * Exibe um alerta listando registros sem pasta no Google Drive,
  * com botão para criar a pasta via webhook n8n ou vincular uma existente.

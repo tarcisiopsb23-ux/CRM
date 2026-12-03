@@ -1,4 +1,4 @@
-// src/types/contracts.ts
+﻿// src/types/contracts.ts
 // Base types for the Contract System redesign.
 // Requirements: 1.4, 2.1, 4.1, 5.4, 9.1
 

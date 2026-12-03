@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useContractSchedule
  *
  * Lógica de cálculo automático do cronograma de pagamento de contratos.

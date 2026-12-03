@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+﻿import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { setDate, addMonths, isBefore, startOfDay, format } from "date-fns";
 import { supabase } from "@/lib/supabase";
 import type { SubscriptionStatus } from "@/lib/crmModules";

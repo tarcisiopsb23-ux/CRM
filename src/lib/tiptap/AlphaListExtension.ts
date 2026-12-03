@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AlphaListExtension — Marcador de letra a), b), c)... para TipTap
  *
  * Comportamento igual ao BulletList:

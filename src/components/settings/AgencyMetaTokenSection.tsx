@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AgencyMetaTokenSection
  *
  * Seção de configurações do token global da agência Meta (System User Token).

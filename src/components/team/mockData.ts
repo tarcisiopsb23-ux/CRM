@@ -1,4 +1,4 @@
-import { Employee, PayrollEntry, Team } from "./types";
+﻿import { Employee, PayrollEntry, Team } from "./types";
 
 export const INITIAL_TEAMS: Team[] = [
   { id: "t1", name: "Vendas" },

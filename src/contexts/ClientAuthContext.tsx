@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ClientAuthContext — Banco A unificado
  *
  * Todos os clientes operam no Banco A. Não existe mais Banco B.

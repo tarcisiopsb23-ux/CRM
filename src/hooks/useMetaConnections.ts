@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useMetaConnections
  *
  * Hook React Query para gerenciar conexões Meta (meta_connections_safe view).

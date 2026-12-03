@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useLeadIntelligence
  *
  * Calcula o Lead Score com o modelo BANT + comportamento + decaimento temporal.

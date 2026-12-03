@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Hook para chamar o c8-data-proxy do Maestr.ia.
  * A Edge Function c8-data-proxy consulta diretamente o Banco B de cada cliente
  * usando as credenciais individuais salvas em clients.client_supabase_service_key.

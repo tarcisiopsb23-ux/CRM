@@ -1,4 +1,4 @@
-// src/hooks/useContractClauses.ts
+﻿// src/hooks/useContractClauses.ts
 // CRUD + reordering for the contract_clauses table.
 // Requirements: 2.3, 2.4, 10.2
 

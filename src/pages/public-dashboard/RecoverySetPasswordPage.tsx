@@ -1,4 +1,4 @@
-/**
+﻿/**
  * RecoverySetPasswordPage
  *
  * Página de redefinição de senha acessada via link de recuperação.

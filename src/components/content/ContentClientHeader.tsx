@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentClientHeader
  * Cabeçalho do hub do cliente: breadcrumb, logo, nome, localização,
  * abas de navegação e botão "+ Novo conteúdo".

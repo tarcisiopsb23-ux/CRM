@@ -1,4 +1,4 @@
-/**
+﻿/**
  * NotReadyBanner
  *
  * Banner exibido nas páginas de permissões que ainda não têm

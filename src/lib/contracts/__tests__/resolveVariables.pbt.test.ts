@@ -1,4 +1,4 @@
-// Feature: contract-system, Property 8: Substituição total de variáveis no HTML final
+﻿// Feature: contract-system, Property 8: Substituição total de variáveis no HTML final
 import * as fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { resolveVariables } from '../resolveVariables';

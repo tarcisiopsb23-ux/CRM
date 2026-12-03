@@ -1,4 +1,4 @@
-/**
+﻿/**
  * supabase-auth.ts
  *
  * Re-exporta o cliente único do supabase.ts.

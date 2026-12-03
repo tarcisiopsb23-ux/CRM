@@ -1,4 +1,4 @@
-import { useSupplierExpenses } from "@/hooks/useFinancial";
+﻿import { useSupplierExpenses } from "@/hooks/useFinancial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,

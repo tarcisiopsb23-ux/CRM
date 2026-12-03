@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Mock data for the demo page (/demo)
  * Covers ~13 months of data (April 2025 – April 2026)
  */

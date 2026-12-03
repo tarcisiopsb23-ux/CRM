@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useClientBranding — Gerencia os campos de marca do cliente.
  *
  * Lê/escreve em client_ai_settings:

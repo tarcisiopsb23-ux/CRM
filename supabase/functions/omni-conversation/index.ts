@@ -1,4 +1,4 @@
-/**
+﻿/**
  * omni-conversation
  *
  * Função unificada para criar/buscar contato e conversa omnichannel.

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * get-google-ads-metrics — v1
  *
  * Busca Google Ads Insights para todas as contas conectadas de uma organização.

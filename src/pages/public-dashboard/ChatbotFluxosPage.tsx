@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ChatbotFluxosPage — Chatbot → Fluxos
  *
  * Listagem funcional de chatbot_flows (Banco A) com criação e ativação.

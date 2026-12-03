@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DriveDeleteConfirmDialog
  * Dialog de confirmação para exclusão de arquivos/pastas no Google Drive.
  * Requer PIN gerencial (8 dígitos) + justificativa obrigatória.

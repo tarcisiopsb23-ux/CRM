@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentApprovalsPage — página de aprovações do portal do cliente.
  * Lista todos os itens aguardando aprovação ou com histórico de decisão.
  */

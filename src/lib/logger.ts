@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Logger estruturado com níveis configuráveis
  * Previne vazamento de dados sensíveis em produção
  */

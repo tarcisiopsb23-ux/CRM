@@ -1,4 +1,4 @@
-// src/lib/proposalSlug.ts
+﻿// src/lib/proposalSlug.ts
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';

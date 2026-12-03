@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+﻿import { Badge } from "@/components/ui/badge";
 import type { InvoiceStatus } from "@/types/fiscal";
 
 interface InvoiceStatusBadgeProps {

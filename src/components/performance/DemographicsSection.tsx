@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DemographicsSection
  *
  * Seção de Audiência Demográfica compartilhada entre as páginas de

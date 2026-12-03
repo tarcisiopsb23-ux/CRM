@@ -1,4 +1,4 @@
-// src/lib/contracts/normalizeVariable.ts
+﻿// src/lib/contracts/normalizeVariable.ts
 // Pure string utilities for dynamic variable identifiers.
 // Requirements: 3.3
 

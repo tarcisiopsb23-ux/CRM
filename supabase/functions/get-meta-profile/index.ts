@@ -1,4 +1,4 @@
-/**
+﻿/**
  * get-meta-profile
  *
  * Fetches Instagram or Facebook user profile from Meta Graph API v19.0.

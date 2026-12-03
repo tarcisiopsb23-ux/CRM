@@ -1,4 +1,4 @@
-export type CicloStatus = 'ativo' | 'encerrado';
+﻿export type CicloStatus = 'ativo' | 'encerrado';
 export type CicloTipo = '360' | 'checkin' | 'probatorio';
 export type AvaliacaoTipo = 'autoavaliacao' | 'gestor' | 'pares' | 'liderado';
 export type AvaliacaoStatus = 'pendente' | 'concluido';

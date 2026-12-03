@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Enhanced Audit Edge Function
  * 
  * Registra auditoria enriquecida com IP, user-agent e contexto adicional

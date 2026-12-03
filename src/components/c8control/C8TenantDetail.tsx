@@ -62,7 +62,7 @@ interface C8TenantDetailProps {
   onEdit: () => void;
   /** Aba principal a abrir automaticamente (ex: "configuracoes") */
   initialTab?: string;
-  /** Sub-aba de configurações a abrir automaticamente (ex: "integracoes") */
+  /** Sub-aba de configura��es a abrir automaticamente (ex: "integracoes") */
   initialSubTab?: string;
 }
 
@@ -70,7 +70,7 @@ const fmtCurrency = (v: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
 
 const fmtDate = (d: string | null) =>
-  d ? format(parseISO(d), "dd/MM/yyyy", { locale: ptBR }) : "—";
+  d ? format(parseISO(d), "dd/MM/yyyy", { locale: ptBR }) : "�";
 
 const STATUS_BADGE: Record<string, string> = {
   ativo: "bg-emerald-100 text-emerald-700",
@@ -113,7 +113,7 @@ export function C8TenantDetail({
   const [cancelPaymentTarget, setCancelPaymentTarget] = useState<Payment | null>(null);
   const [isCancellingPayment, setIsCancellingPayment] = useState(false);
 
-  // ── Fiscal permissions ────────────────────────────────────────────────────
+  // -- Fiscal permissions ----------------------------------------------------
   const fiscalPerms = useModulePermission("fiscal" as any);
 
   const { data: c8Contract } = useQuery({
@@ -133,7 +133,7 @@ export function C8TenantDetail({
   });
   const c8ContractId = c8Contract?.id;
 
-  // ── Invoices for this tenant (filtered by client_id) ─────────────────────
+  // -- Invoices for this tenant (filtered by client_id) ---------------------
   // The tenant's contract_id is not directly available on C8Tenant, so we
   // filter by client_id and let the "Notas Fiscais" tab show all invoices for
   // this client. The emit modal can be pre-filled with contract_id when known.
@@ -143,7 +143,7 @@ export function C8TenantDetail({
   );
   const tenantInvoices = invoicesQuery.data ?? [];
 
-  // ── Fiscal modal state ────────────────────────────────────────────────────
+  // -- Fiscal modal state ----------------------------------------------------
   const [emitModalOpen, setEmitModalOpen] = useState(false);
   const [emitDefaultPaymentId, setEmitDefaultPaymentId] = useState<string | undefined>(undefined);
   const [viewModalInvoice, setViewModalInvoice] = useState<Invoice | null>(null);
@@ -211,7 +211,7 @@ export function C8TenantDetail({
   const [editMaxUsers, setEditMaxUsers] = useState(String(tenant.max_users));
   const [isSavingQuick, setIsSavingQuick] = useState(false);
 
-  // ── Módulos config ────────────────────────────────────────────────────────
+  // -- M�dulos config --------------------------------------------------------
   const mc = tenant.modules_config;
   const initialModules = {
     // Dashboards
@@ -219,15 +219,15 @@ export function C8TenantDetail({
     dashboard_performance_enabled:  mc?.dashboard_performance_enabled  ?? true,
     dashboard_atendimento_enabled:  mc?.dashboard_atendimento_enabled  ?? false,
     performance_organico_enabled:   mc?.performance_organico_enabled   ?? false,
-    // Módulos operacionais
+    // M�dulos operacionais
     crm_enabled:           mc?.crm_enabled           ?? false,
     agenda_enabled:        mc?.agenda_enabled        ?? false,
     demographics_enabled:  mc?.demographics_enabled  ?? false,
-    // Módulos de automação e mensagens (novos)
+    // M�dulos de automa��o e mensagens (novos)
     messaging_enabled:     mc?.messaging_enabled     ?? false,
     automation_enabled:    mc?.automation_enabled    ?? false,
     content_ops_enabled:   mc?.content_ops_enabled   ?? false,
-    // Legado — mantidos para compatibilidade com clientes antigos
+    // Legado � mantidos para compatibilidade com clientes antigos
     whatsapp_enabled:      mc?.whatsapp_enabled      ?? false,
     ia_enabled:            mc?.ia_enabled            ?? false,
     // Limites
@@ -237,7 +237,7 @@ export function C8TenantDetail({
   const [modules, setModules] = useState(initialModules);
   const [isSavingModules, setIsSavingModules] = useState(false);
 
-  // ── CRM Limits override ──────────────────────────────────────────────────
+  // -- CRM Limits override --------------------------------------------------
   const [crmMaxPipelines, setCrmMaxPipelines] = useState<string>("");
   const [crmMaxStages, setCrmMaxStages]       = useState<string>("");
   const [isSavingCrmLimits, setIsSavingCrmLimits] = useState(false);
@@ -275,7 +275,7 @@ export function C8TenantDetail({
     }
   };
 
-  // ── UTM Builder (ferramenta da agência) ────────────────────────────────────
+  // -- UTM Builder (ferramenta da ag�ncia) ------------------------------------
   const [utmBase, setUtmBase]         = useState("");
   const [utmSource, setUtmSource]     = useState("");
   const [utmMedium, setUtmMedium]     = useState("");
@@ -284,7 +284,7 @@ export function C8TenantDetail({
   const [utmTerm, setUtmTerm]         = useState("");
   const [utmCopied, setUtmCopied]     = useState(false);
 
-  // ── Carrega slug do dashboard ─────────────────────────────────────────────
+  // -- Carrega slug do dashboard ---------------------------------------------
   useEffect(() => {
     supabase
       .from("clients")
@@ -295,7 +295,7 @@ export function C8TenantDetail({
         if (data?.dashboard_slug) {
           setDashboardSlug(data.dashboard_slug);
         } else {
-          // Auto-gera slug a partir do nome fantasia se ainda não tiver
+          // Auto-gera slug a partir do nome fantasia se ainda n�o tiver
           const base = data?.company || data?.name || "";
           const auto = base
             .normalize("NFD")
@@ -309,7 +309,7 @@ export function C8TenantDetail({
       });
   }, [tenant.client_id]);
 
-  // ── Slug do Dashboard ─────────────────────────────────────────────────────
+  // -- Slug do Dashboard -----------------------------------------------------
   const [dashboardSlug, setDashboardSlug] = useState(tenant.dashboard_slug ?? "");
   const [isSavingSlug, setIsSavingSlug]   = useState(false);
 
@@ -359,7 +359,7 @@ export function C8TenantDetail({
         .select("id")
         .eq("client_id", tenant.client_id)
         .maybeSingle();
-      if (!current?.id) throw new Error("Plano não encontrado.");
+      if (!current?.id) throw new Error("Plano n�o encontrado.");
       const payload = {
         modules_config: {
           // Dashboards
@@ -367,14 +367,14 @@ export function C8TenantDetail({
           dashboard_performance_enabled: modules.dashboard_performance_enabled,
           dashboard_atendimento_enabled: modules.dashboard_atendimento_enabled,
           performance_organico_enabled:  modules.performance_organico_enabled,
-          // Módulos operacionais
+          // M�dulos operacionais
           crm_enabled:          modules.crm_enabled,
           agenda_enabled:       modules.agenda_enabled,
           demographics_enabled: modules.demographics_enabled,
-          // Módulos de automação e mensagens
+          // M�dulos de automa��o e mensagens
           messaging_enabled:    modules.messaging_enabled,
           automation_enabled:   modules.automation_enabled,
-          // Legado (mantidos para clientes antigos — não exibidos na UI principal)
+          // Legado (mantidos para clientes antigos � n�o exibidos na UI principal)
           whatsapp_enabled:     modules.whatsapp_enabled,
           ia_enabled:           modules.ia_enabled,
           // Limites
@@ -388,9 +388,9 @@ export function C8TenantDetail({
         .eq("client_id", tenant.client_id);
       if (error) throw error;
       qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
-      toast.success("Módulos salvos com sucesso.");
+      toast.success("M�dulos salvos com sucesso.");
     } catch (e: any) {
-      toast.error(e.message ?? "Erro ao salvar módulos.");
+      toast.error(e.message ?? "Erro ao salvar m�dulos.");
     } finally {
       setIsSavingModules(false);
     }
@@ -402,7 +402,7 @@ export function C8TenantDetail({
     const maxUsers = Math.min(100, Math.max(1, parseInt(editMaxUsers) || 1));
     const planName = editPlanName.trim() || tenant.plan_name;
 
-    // Só salva se houve mudança
+    // S� salva se houve mudan�a
     if (
       planName === tenant.plan_name &&
       planValue === tenant.plan_value &&
@@ -420,7 +420,7 @@ export function C8TenantDetail({
       qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
       toast.success("Plano atualizado.");
     } catch {
-      toast.error("Erro ao salvar alterações.");
+      toast.error("Erro ao salvar altera��es.");
     } finally {
       setIsSavingQuick(false);
     }
@@ -430,7 +430,7 @@ export function C8TenantDetail({
   const [isSyncingTenant, setIsSyncingTenant] = useState(false);
   const [isBackfilling, setIsBackfilling] = useState(false);
 
-  // ── Acesso gratuito ───────────────────────────────────────────────────────
+  // -- Acesso gratuito -------------------------------------------------------
   const [freeAccessDialogOpen, setFreeAccessDialogOpen] = useState(false);
   const [freeAccessUntil, setFreeAccessUntil] = useState("");
   const [freeAccessReason, setFreeAccessReason] = useState("");
@@ -481,7 +481,7 @@ export function C8TenantDetail({
   const handleSyncTenant = async () => {
     const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
     if (!webhookUrl) {
-      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
+      toast.error("Configure o Webhook de Sync de Ads em Configura��es ? n8n.");
       return;
     }
     setIsSyncingTenant(true);
@@ -492,7 +492,7 @@ export function C8TenantDetail({
         client_id: tenant.client_id,
         client_name: tenant.client_name,
       });
-      toast.success("Sincronização do cliente disparada no n8n.");
+      toast.success("Sincroniza��o do cliente disparada no n8n.");
     } catch (e: unknown) {
       toast.error((e as Error)?.message ?? "Erro ao sincronizar.");
     } finally {
@@ -503,7 +503,7 @@ export function C8TenantDetail({
   const handleBackfillTenant = async () => {
     const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
     if (!webhookUrl) {
-      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
+      toast.error("Configure o Webhook de Sync de Ads em Configura��es ? n8n.");
       return;
     }
     setIsBackfilling(true);
@@ -537,11 +537,11 @@ export function C8TenantDetail({
         .update({ status: "cancelado" })
         .eq("id", cancelPaymentTarget.id);
       if (error) throw error;
-      toast.success("Lançamento cancelado.");
+      toast.success("Lan�amento cancelado.");
       setCancelPaymentTarget(null);
       invalidatePayments();
     } catch {
-      toast.error("Erro ao cancelar lançamento.");
+      toast.error("Erro ao cancelar lan�amento.");
     } finally {
       setIsCancellingPayment(false);
     }
@@ -618,7 +618,7 @@ export function C8TenantDetail({
 
   const handleSendReset = async () => {
     if (!tenant.primary_user_email) {
-      toast.error("Nenhum e-mail de usuário principal cadastrado.");
+      toast.error("Nenhum e-mail de usu�rio principal cadastrado.");
       return;
     }
     setIsSendingReset(true);
@@ -630,7 +630,7 @@ export function C8TenantDetail({
       if (error) throw new Error(error.message);
       if (result?.error) throw new Error(result.error);
       if (result?.warning) toast.warning(result.warning);
-      if (result?.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
+      if (result?.temp_password) setResetLink(`Senha tempor�ria: ${result.temp_password}`);
       toast.success("Nova senha gerada e enviada por e-mail.");
       setPrimaryUserInvitePending(true);
       qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
@@ -643,7 +643,7 @@ export function C8TenantDetail({
 
   const handleResendInvite = async () => {
     if (!tenant.primary_user_email && !primaryAuthUserId) {
-      toast.error("Nenhum e-mail de usuário principal cadastrado.");
+      toast.error("Nenhum e-mail de usu�rio principal cadastrado.");
       return;
     }
     setIsResendingInvite(true);
@@ -656,8 +656,8 @@ export function C8TenantDetail({
       if (error) throw new Error(error.message);
       if (result?.error) throw new Error(result.error);
       if (result?.warning) toast.warning(result.warning);
-      if (result?.temp_password) setResetLink(`Senha temporária: ${result.temp_password}`);
-      toast.success("Convite reenviado com nova senha temporária (válida 72h).");
+      if (result?.temp_password) setResetLink(`Senha tempor�ria: ${result.temp_password}`);
+      toast.success("Convite reenviado com nova senha tempor�ria (v�lida 72h).");
       setPrimaryUserInvitePending(true);
       qc.invalidateQueries({ queryKey: ["c8_tenants", organizationId] });
     } catch (e: any) {
@@ -692,7 +692,7 @@ export function C8TenantDetail({
               <TabsTrigger value="plano">Plano</TabsTrigger>
               <TabsTrigger value="usuarios">
                 <Users className="h-3.5 w-3.5 mr-1" />
-                Usuários
+                Usu�rios
               </TabsTrigger>
               <TabsTrigger value="pagamentos">Pagamentos</TabsTrigger>
               {fiscalPerms.canView && c8ContractId && !tenant.c8_free_access && (
@@ -702,13 +702,13 @@ export function C8TenantDetail({
                 <FileText className="h-3.5 w-3.5 mr-1" />
                 Contratos
               </TabsTrigger>
-              <TabsTrigger value="configuracoes">Configurações</TabsTrigger>
+              <TabsTrigger value="configuracoes">Configura��es</TabsTrigger>
             </TabsList>
 
-            {/* ── Plano ── */}
+            {/* -- Plano -- */}
             <TabsContent value="plano" className="space-y-4 flex-1 min-h-0 overflow-y-auto pb-4">
               <div className="grid grid-cols-2 gap-3 text-sm">
-                {/* Plano — editável */}
+                {/* Plano � edit�vel */}
                 <div>
                   <p className="text-xs text-muted-foreground">Plano</p>
                   {canEdit ? (
@@ -720,7 +720,7 @@ export function C8TenantDetail({
                     />
                   ) : <p className="font-medium">{tenant.plan_name}</p>}
                 </div>
-                {/* Valor — editável */}
+                {/* Valor � edit�vel */}
                 <div>
                   <p className="text-xs text-muted-foreground">Valor Mensal (R$)</p>
                   {canEdit ? (
@@ -733,7 +733,7 @@ export function C8TenantDetail({
                     />
                   ) : <p className="font-medium">{fmtCurrency(tenant.plan_value)}</p>}
                 </div>
-                {/* Dia de vencimento — editável */}
+                {/* Dia de vencimento � edit�vel */}
                 <div>
                   <p className="text-xs text-muted-foreground">Dia de Vencimento</p>
                   {canEdit ? (
@@ -746,9 +746,9 @@ export function C8TenantDetail({
                     />
                   ) : <p className="font-medium">Dia {tenant.due_day}</p>}
                 </div>
-                {/* Máx. usuários — editável */}
+                {/* M�x. usu�rios � edit�vel */}
                 <div>
-                  <p className="text-xs text-muted-foreground">Máx. Usuários</p>
+                  <p className="text-xs text-muted-foreground">M�x. Usu�rios</p>
                   {canEdit ? (
                     <Input
                       className="h-7 text-sm mt-0.5"
@@ -759,20 +759,20 @@ export function C8TenantDetail({
                     />
                   ) : <p className="font-medium">{tenant.max_users}</p>}
                 </div>
-                <div><p className="text-xs text-muted-foreground">Início do Contrato</p><p className="font-medium">{fmtDate(tenant.contract_start)}</p></div>
+                <div><p className="text-xs text-muted-foreground">In�cio do Contrato</p><p className="font-medium">{fmtDate(tenant.contract_start)}</p></div>
                 <div><p className="text-xs text-muted-foreground">Fim do Contrato</p><p className="font-medium">{fmtDate(tenant.contract_end)}</p></div>
                 <div>
                   <p className="text-xs text-muted-foreground">Status</p>
                   <div className="flex items-center gap-2 mt-0.5">
                     <Badge className={STATUS_BADGE[status] ?? "bg-muted text-muted-foreground"}>{status}</Badge>
                     {status === "bloqueado" && tenant.blocked_reason && (
-                      <span className="text-xs text-muted-foreground">— {tenant.blocked_reason}</span>
+                      <span className="text-xs text-muted-foreground">� {tenant.blocked_reason}</span>
                     )}
                   </div>
                 </div>
                 {tenant.primary_user_email && (
                   <div className="col-span-2">
-                    <p className="text-xs text-muted-foreground">E-mail do Usuário Principal</p>
+                    <p className="text-xs text-muted-foreground">E-mail do Usu�rio Principal</p>
                     <p className="font-medium">{tenant.primary_user_email}</p>
                   </div>
                 )}
@@ -785,7 +785,7 @@ export function C8TenantDetail({
                         <Badge className="bg-violet-100 text-violet-700 text-xs">Liberado</Badge>
                         {freeAccessUntilDate && (
                           <span className="text-xs text-muted-foreground">
-                            até {freeAccessUntilDate}
+                            at� {freeAccessUntilDate}
                           </span>
                         )}
                         {freeAccessReasonStr && (
@@ -793,13 +793,13 @@ export function C8TenantDetail({
                         )}
                       </>
                     ) : (
-                      <Badge className="bg-slate-100 text-slate-500 text-xs">Não liberado</Badge>
+                      <Badge className="bg-slate-100 text-slate-500 text-xs">N�o liberado</Badge>
                     )}
                   </div>
                 </div>
               </div>
 
-              {/* Contadores de usuários */}
+              {/* Contadores de usu�rios */}
               <div className="grid grid-cols-3 gap-3 text-sm pt-2 border-t">
                 <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100 text-center">
                   <p className="text-2xl font-bold text-emerald-700">{tenant.active_users_count}</p>
@@ -819,7 +819,7 @@ export function C8TenantDetail({
               {resetLink && (
                 <div className="rounded-md bg-violet-50 border border-violet-200 p-3 space-y-2">
                   <p className="text-xs font-semibold text-violet-800 flex items-center gap-1">
-                    <KeyRound className="h-3.5 w-3.5" /> Link de redefinição gerado
+                    <KeyRound className="h-3.5 w-3.5" /> Link de redefini��o gerado
                   </p>
                   <p className="text-[11px] text-violet-600 break-all font-mono">{resetLink}</p>
                   <button className="text-xs text-violet-700 underline" onClick={() => { navigator.clipboard.writeText(resetLink); toast.success("Link copiado!"); }}>
@@ -828,18 +828,18 @@ export function C8TenantDetail({
                 </div>
               )}
 
-              {/* Ações */}
+              {/* A��es */}
               {(canEdit || canDelete) && (
                 <div className="flex flex-wrap gap-1.5 pt-2 border-t">
                   {canEdit && <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={onEdit}><Pencil className="h-3 w-3 mr-1" /> Editar</Button>}
                   {canEdit && (
-                    <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={handleSyncTenant} disabled={isSyncingTenant} title="Sincronizar Meta Ads e dados demográficos deste cliente via n8n">
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={handleSyncTenant} disabled={isSyncingTenant} title="Sincronizar Meta Ads e dados demogr�ficos deste cliente via n8n">
                       {isSyncingTenant ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <RefreshCcw className="h-3 w-3 mr-1" />}
                       Sincronizar
                     </Button>
                   )}
                   {canEdit && (
-                    <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={handleBackfillTenant} disabled={isBackfilling} title="Backfill de Meta Ads e dados demográficos deste cliente via n8n">
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={handleBackfillTenant} disabled={isBackfilling} title="Backfill de Meta Ads e dados demogr�ficos deste cliente via n8n">
                       {isBackfilling ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <History className="h-3 w-3 mr-1" />}
                       Backfill
                     </Button>
@@ -863,7 +863,7 @@ export function C8TenantDetail({
                     </Button>
                   )}
                   {canEdit && (primaryUserInvitePending === true || (primaryUserInvitePending === null && tenant.primary_user_email)) && (
-                    <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-violet-400 text-violet-700 hover:bg-violet-50" onClick={handleResendInvite} disabled={isResendingInvite} title="Reenviar convite com nova senha temporária (válida 72h)">
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2 border-violet-400 text-violet-700 hover:bg-violet-50" onClick={handleResendInvite} disabled={isResendingInvite} title="Reenviar convite com nova senha tempor�ria (v�lida 72h)">
                       {isResendingInvite ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Mail className="h-3 w-3 mr-1" />}
                       {primaryUserInvitePending === null ? 'Enviar Acesso' : 'Reenviar Convite'}
                     </Button>
@@ -887,7 +887,7 @@ export function C8TenantDetail({
               )}
             </TabsContent>
 
-            {/* ── Contratos ── */}
+            {/* -- Contratos -- */}
             <TabsContent value="contratos" className="flex-1 min-h-0 overflow-y-auto pb-4">
               <ClientContractsTab
                 clientId={tenant.client_id}
@@ -897,29 +897,29 @@ export function C8TenantDetail({
               />
             </TabsContent>
 
-            {/* ── Configurações com sub-abas ── */}
+            {/* -- Configura��es com sub-abas -- */}
             <TabsContent value="configuracoes" className="space-y-4 flex-1 min-h-0 overflow-y-auto pb-4">
               <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="w-full">
                 <TabsList className="mb-4 flex-wrap">
-                  <TabsTrigger value="modulos">Módulos</TabsTrigger>
+                  <TabsTrigger value="modulos">M�dulos</TabsTrigger>
                   <TabsTrigger value="bancodb">Dashboard</TabsTrigger>
-                  <TabsTrigger value="integracoes">Integrações</TabsTrigger>
+                  <TabsTrigger value="integracoes">Integra��es</TabsTrigger>
                   <TabsTrigger value="utm">Gerador de Links</TabsTrigger>
                   <TabsTrigger value="crm">CRM</TabsTrigger>
                 </TabsList>
 
-                {/* Sub-aba: Módulos */}
+                {/* Sub-aba: M�dulos */}
                 <TabsContent value="modulos" className="space-y-4">
                   {/* Dashboards */}
                   <div className="space-y-2">
                     <p className="text-xs font-black uppercase tracking-widest text-slate-500">Dashboards</p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {([
-                        { key: "dashboard_geral_enabled"        as const, label: "Dashboard Geral",        desc: "Página inicial" },
-                        { key: "dashboard_performance_enabled"  as const, label: "Performance",            desc: "Métricas de campanhas" },
+                        { key: "dashboard_geral_enabled"        as const, label: "Dashboard Geral",        desc: "P�gina inicial" },
+                        { key: "dashboard_performance_enabled"  as const, label: "Performance",            desc: "M�tricas de campanhas" },
                         { key: "dashboard_atendimento_enabled"  as const, label: "Atendimento",            desc: "KPIs de conversas" },
-                        { key: "performance_organico_enabled"   as const, label: "Performance Orgânico",   desc: "Página de insights orgânicos do Facebook e Instagram" },
-                        { key: "demographics_enabled"           as const, label: "Audiência Demográfica",  desc: "Aba de dados demográficos no Performance" },
+                        { key: "performance_organico_enabled"   as const, label: "Performance Org�nico",   desc: "P�gina de insights org�nicos do Facebook e Instagram" },
+                        { key: "demographics_enabled"           as const, label: "Audi�ncia Demogr�fica",  desc: "Aba de dados demogr�ficos no Performance" },
                       ]).map(({ key, label, desc }) => (
                         <div key={key} className="flex items-center justify-between rounded-lg border border-border bg-secondary/20 px-3 py-2.5">
                           <div>
@@ -934,16 +934,16 @@ export function C8TenantDetail({
                     </div>
                   </div>
 
-                  {/* Módulos */}
+                  {/* M�dulos */}
                   <div className="space-y-2">
-                    <p className="text-xs font-black uppercase tracking-widest text-slate-500">Módulos</p>
+                    <p className="text-xs font-black uppercase tracking-widest text-slate-500">M�dulos</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {([
                         { key: "crm_enabled"         as const, label: "CRM",                   desc: "Contatos, pipeline e produtos" },
                         { key: "agenda_enabled"       as const, label: "Agenda",                desc: "Agendamentos online e Google Calendar via n8n" },
-                        { key: "messaging_enabled"    as const, label: "Mensagens",             desc: "Caixa de entrada e histórico de conversas (canais Meta)" },
+                        { key: "messaging_enabled"    as const, label: "Mensagens",             desc: "Caixa de entrada e hist�rico de conversas (canais Meta)" },
                         { key: "automation_enabled"   as const, label: "Chatbot",               desc: "Canais (Instagram/WhatsApp), Meu Agente e Conhecimento" },
-                        { key: "content_ops_enabled"  as const, label: "Gestão de Conteúdo",   desc: "Aprovações, calendário editorial, briefings e entregáveis" },
+                        { key: "content_ops_enabled"  as const, label: "Gest�o de Conte�do",   desc: "Aprova��es, calend�rio editorial, briefings e entreg�veis" },
                       ]).map(({ key, label, desc }) => (
                         <div key={key} className="flex items-center justify-between rounded-lg border border-border bg-secondary/20 px-3 py-2.5">
                           <div>
@@ -961,7 +961,7 @@ export function C8TenantDetail({
                   {/* Nota: Mensagens requer Chatbot ativo */}
                   {modules.messaging_enabled && !modules.automation_enabled && (
                     <p className="text-xs text-amber-500 bg-amber-500/10 border border-amber-500/20 rounded-md px-3 py-2">
-                      ⚠️ O módulo <strong>Mensagens</strong> exige que o módulo <strong>Chatbot</strong> também esteja ativo para funcionar corretamente.
+                      ?? O m�dulo <strong>Mensagens</strong> exige que o m�dulo <strong>Chatbot</strong> tamb�m esteja ativo para funcionar corretamente.
                     </p>
                   )}
 
@@ -974,7 +974,7 @@ export function C8TenantDetail({
                         disabled={!canEdit} className="h-8 text-sm" />
                     </div>
                     <div className="grid gap-1.5">
-                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Limite de Usuários</label>
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Limite de Usu�rios</label>
                       <Input type="number" min={1} max={100} value={modules.max_users}
                         onChange={e => setModules(m => ({ ...m, max_users: Number(e.target.value) }))}
                         disabled={!canEdit} className="h-8 text-sm" />
@@ -984,7 +984,7 @@ export function C8TenantDetail({
                   {canEdit && (
                     <Button onClick={handleSaveModules} disabled={isSavingModules} className="w-full" size="sm">
                       {isSavingModules ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Settings2 className="h-3.5 w-3.5 mr-1.5" />}
-                      Salvar Módulos
+                      Salvar M�dulos
                     </Button>
                   )}
                 </TabsContent>
@@ -992,7 +992,7 @@ export function C8TenantDetail({
                 {/* Sub-aba: Banco de Dados */}
                 <TabsContent value="bancodb" className="space-y-4">
                   <div className="space-y-2">
-                    <p className="text-xs font-black uppercase tracking-widest text-slate-500">Identificação do Dashboard</p>
+                    <p className="text-xs font-black uppercase tracking-widest text-slate-500">Identifica��o do Dashboard</p>
                     <div className="grid gap-1.5">
                       <label className="text-xs font-semibold text-slate-600">Slug da URL</label>
                       <div className="flex gap-2">
@@ -1028,18 +1028,18 @@ export function C8TenantDetail({
                   </div>
                 </TabsContent>
 
-                {/* Sub-aba: Integrações */}
+                {/* Sub-aba: Integra��es */}
                 <TabsContent value="integracoes" className="space-y-4">
-                  {/* Conexões Meta (Facebook, Instagram, WhatsApp — OAuth e Manual) */}
+                  {/* Conex�es Meta (Facebook, Instagram, WhatsApp � OAuth e Manual) */}
                   <MetaConnectionsList
                     organizationId={organizationId}
                     clientId={tenant.client_id}
                     clientSlug={tenant.dashboard_slug ?? ""}
                   />
 
-                  {/* Ads: Meta Ads e Google Ads (sync de métricas) */}
+                  {/* Ads: Meta Ads e Google Ads (sync de m�tricas) */}
                   <div className="pt-2 border-t">
-                    <p className="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">Ads — Sincronização de Métricas</p>
+                    <p className="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">Ads � Sincroniza��o de M�tricas</p>
                     <C8AdIntegrationsTab
                       organizationId={organizationId}
                       initialClientId={tenant.client_id}
@@ -1050,7 +1050,7 @@ export function C8TenantDetail({
                 {/* Sub-aba: Gerador de Links */}
                 <TabsContent value="utm" className="space-y-4">
                   <p className="text-xs text-muted-foreground">
-                    Gere links rastreáveis com parâmetros UTM para campanhas deste cliente.
+                    Gere links rastre�veis com par�metros UTM para campanhas deste cliente.
                   </p>
                   <div className="grid gap-1.5">
                     <label className="text-xs font-semibold text-slate-600">URL de destino *</label>
@@ -1086,17 +1086,17 @@ export function C8TenantDetail({
                 <TabsContent value="crm" className="space-y-4">
                   <p className="text-xs font-black uppercase tracking-widest text-slate-500">Limites do CRM</p>
                   <p className="text-xs text-muted-foreground">
-                    Deixe em branco para usar o padrão do plano. Preencha para sobrescrever individualmente.
+                    Deixe em branco para usar o padr�o do plano. Preencha para sobrescrever individualmente.
                   </p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="grid gap-1.5">
                       <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                        Máx. Funis
+                        M�x. Funis
                       </label>
                       <Input
                         type="number" min={1} max={50}
                         value={crmMaxPipelines}
-                        placeholder="Padrão: 3"
+                        placeholder="Padr�o: 3"
                         onChange={e => setCrmMaxPipelines(e.target.value)}
                         disabled={!canEdit}
                         className="h-8 text-sm"
@@ -1104,12 +1104,12 @@ export function C8TenantDetail({
                     </div>
                     <div className="grid gap-1.5">
                       <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                        Máx. Etapas por Funil
+                        M�x. Etapas por Funil
                       </label>
                       <Input
                         type="number" min={1} max={50}
                         value={crmMaxStages}
-                        placeholder="Padrão: 12"
+                        placeholder="Padr�o: 12"
                         onChange={e => setCrmMaxStages(e.target.value)}
                         disabled={!canEdit}
                         className="h-8 text-sm"
@@ -1128,7 +1128,7 @@ export function C8TenantDetail({
               </Tabs>
             </TabsContent>
 
-            {/* ── Usuários ── */}
+            {/* -- Usu�rios -- */}
             <TabsContent value="usuarios" className="flex-1 min-h-0 overflow-y-auto pb-4">
               <CrmUsersList
                 clientId={tenant.client_id}
@@ -1137,7 +1137,7 @@ export function C8TenantDetail({
               />
             </TabsContent>
 
-            {/* ── Pagamentos ── */}
+            {/* -- Pagamentos -- */}
             <TabsContent value="pagamentos" className="flex-1 min-h-0 overflow-y-auto pb-4">
               {paymentsLoading ? (
                 <div className="flex items-center gap-2 text-muted-foreground text-sm p-4">
@@ -1153,12 +1153,12 @@ export function C8TenantDetail({
                       <TableHead>Valor</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Recebido em</TableHead>
-                      {(canEdit || fiscalPerms.canView) && <TableHead className="text-right">Ações</TableHead>}
+                      {(canEdit || fiscalPerms.canView) && <TableHead className="text-right">A��es</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {allPayments.map((p) => {
-                      // Busca qualquer invoice vinculado (não só autorizada)
+                      // Busca qualquer invoice vinculado (n�o s� autorizada)
                       const linkedInvoice = fiscalPerms.canView
                         ? tenantInvoices.find(inv => inv.payment_id === p.id) ?? null
                         : null;
@@ -1172,7 +1172,7 @@ export function C8TenantDetail({
                           <TableCell className="font-medium">{fmtCurrency(p.value)}</TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
-                              <Badge className={PAYMENT_STATUS_BADGE[p.status ?? ""] ?? "bg-muted text-muted-foreground"}>{p.status ?? "—"}</Badge>
+                              <Badge className={PAYMENT_STATUS_BADGE[p.status ?? ""] ?? "bg-muted text-muted-foreground"}>{p.status ?? "�"}</Badge>
                               {p.isLegacy && <Badge className="bg-slate-100 text-slate-500 text-xs">Legado</Badge>}
                             </div>
                           </TableCell>
@@ -1182,7 +1182,7 @@ export function C8TenantDetail({
                               <div className="flex items-center justify-end gap-1">
                                 {fiscalPerms.canView && (
                                   <>
-                                    {/* Nota autorizada — visualizar */}
+                                    {/* Nota autorizada � visualizar */}
                                     {isAutorizada && (
                                       <Button
                                         size="sm" variant="ghost"
@@ -1199,22 +1199,22 @@ export function C8TenantDetail({
                                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                       </Button>
                                     )}
-                                    {/* Nota pendente — enviar */}
+                                    {/* Nota pendente � enviar */}
                                     {isPendente && fiscalPerms.canCreate && (
                                       <Button
                                         size="sm" variant="ghost"
-                                        title="Enviar NFS-e para emissão"
+                                        title="Enviar NFS-e para emiss�o"
                                         className="text-violet-600 hover:text-violet-700 hover:bg-violet-50"
                                         onClick={() => openEmitForPayment(p.id)}
                                       >
                                         <Receipt className="h-3.5 w-3.5" />
                                       </Button>
                                     )}
-                                    {/* Sem invoice — emitir */}
+                                    {/* Sem invoice � emitir */}
                                     {!linkedInvoice && fiscalPerms.canCreate && (
                                       <Button
                                         size="sm" variant="ghost"
-                                        title="Emitir NFS-e para este lançamento"
+                                        title="Emitir NFS-e para este lan�amento"
                                         className="text-violet-600 hover:text-violet-700 hover:bg-violet-50"
                                         onClick={() => openEmitForPayment(p.id)}
                                       >
@@ -1224,7 +1224,7 @@ export function C8TenantDetail({
                                   </>
                                 )}
                                 {canEdit && p.status !== "pago" && p.status !== "cancelado" && (
-                                  <Button size="sm" variant="ghost" className="text-yellow-600 hover:text-yellow-700" title="Cancelar lançamento" onClick={() => setCancelPaymentTarget(p)}>
+                                  <Button size="sm" variant="ghost" className="text-yellow-600 hover:text-yellow-700" title="Cancelar lan�amento" onClick={() => setCancelPaymentTarget(p)}>
                                     <PauseCircle className="h-3.5 w-3.5" />
                                   </Button>
                                 )}
@@ -1238,7 +1238,7 @@ export function C8TenantDetail({
                 </Table>
               )}
             </TabsContent>
-            {/* ── Notas Fiscais tab (req 5.1, 5.2, 5.3, 5.4) ── */}
+            {/* -- Notas Fiscais tab (req 5.1, 5.2, 5.3, 5.4) -- */}
             {fiscalPerms.canView && c8ContractId && !tenant.c8_free_access && (
               <TabsContent value="notas-fiscais" className="space-y-4 flex-1 min-h-0 overflow-y-auto pb-4">
                 <div className="flex items-center justify-between">
@@ -1263,8 +1263,8 @@ export function C8TenantDetail({
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Nº Nota</TableHead>
-                          <TableHead>Competência</TableHead>
+                          <TableHead>N� Nota</TableHead>
+                          <TableHead>Compet�ncia</TableHead>
                           <TableHead className="text-right">Valor</TableHead>
                           <TableHead>Status</TableHead>
                           <TableHead className="text-right">PDF</TableHead>
@@ -1274,7 +1274,7 @@ export function C8TenantDetail({
                         {tenantInvoices.map((inv) => {
                           const competencia = inv.competencia
                             ? (() => { const [y, m] = inv.competencia!.split("-"); return `${m}/${y}`; })()
-                            : "—";
+                            : "�";
                           return (
                             <TableRow key={inv.id}>
                               <TableCell className="font-mono text-sm">
@@ -1284,7 +1284,7 @@ export function C8TenantDetail({
                                     {inv.numero}
                                   </span>
                                 ) : (
-                                  <span className="text-muted-foreground">—</span>
+                                  <span className="text-muted-foreground">�</span>
                                 )}
                               </TableCell>
                               <TableCell>{competencia}</TableCell>
@@ -1302,7 +1302,7 @@ export function C8TenantDetail({
                                     </a>
                                   </Button>
                                 ) : (
-                                  <span className="text-muted-foreground text-xs">—</span>
+                                  <span className="text-muted-foreground text-xs">�</span>
                                 )}
                               </TableCell>
                             </TableRow>
@@ -1315,7 +1315,7 @@ export function C8TenantDetail({
               </TabsContent>
             )}
           </Tabs>
-          {/* ── Fiscal modals ── */}
+          {/* -- Fiscal modals -- */}
           {fiscalPerms.canView && (
             <>
               {/* Emit modal: pre-filled with client data from tenant */}
@@ -1345,7 +1345,7 @@ export function C8TenantDetail({
           <DialogHeader>
             <DialogTitle>Bloquear Cliente</DialogTitle>
             <DialogDescription>
-              Informe o motivo do bloqueio. O acesso será revogado imediatamente.
+              Informe o motivo do bloqueio. O acesso ser� revogado imediatamente.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -1377,7 +1377,7 @@ export function C8TenantDetail({
           <DialogHeader>
             <DialogTitle>Liberar Cliente</DialogTitle>
             <DialogDescription>
-              Confirma a liberação do acesso para {tenant.client_name}?
+              Confirma a libera��o do acesso para {tenant.client_name}?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1388,7 +1388,7 @@ export function C8TenantDetail({
               disabled={isUnblocking}
             >
               {isUnblocking && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
-              Confirmar Liberação
+              Confirmar Libera��o
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1400,7 +1400,7 @@ export function C8TenantDetail({
           <DialogHeader>
             <DialogTitle>Suspender Cliente</DialogTitle>
             <DialogDescription>
-              Confirma a suspensão do acesso para {tenant.client_name}?
+              Confirma a suspens�o do acesso para {tenant.client_name}?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1411,7 +1411,7 @@ export function C8TenantDetail({
               disabled={isSuspending}
             >
               {isSuspending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
-              Confirmar Suspensão
+              Confirmar Suspens�o
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1423,13 +1423,13 @@ export function C8TenantDetail({
           <DialogHeader>
             <DialogTitle>Cancelar Contrato</DialogTitle>
             <DialogDescription>
-              Esta ação cancelará o contrato de {tenant.client_name}.
+              Esta a��o cancelar� o contrato de {tenant.client_name}.
             </DialogDescription>
           </DialogHeader>
           {tenant.active_users_count > 0 && (
             <div className="flex items-center gap-2 rounded-md bg-yellow-50 border border-yellow-200 px-3 py-2 text-sm text-yellow-800">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              {tenant.active_users_count} usuário(s) ativo(s) perderão acesso ao C8 Control.
+              {tenant.active_users_count} usu�rio(s) ativo(s) perder�o acesso ao C8 Control.
             </div>
           )}
           <DialogFooter>
@@ -1464,7 +1464,7 @@ export function C8TenantDetail({
             <Button onClick={handleRenew} disabled={!newEndDate || isRenewing}>
               {isRenewing && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
               <Check className="h-4 w-4 mr-1" />
-              Confirmar Renovação
+              Confirmar Renova��o
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1474,9 +1474,9 @@ export function C8TenantDetail({
       <Dialog open={!!cancelPaymentTarget} onOpenChange={(open) => { if (!open) setCancelPaymentTarget(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cancelar Lançamento</DialogTitle>
+            <DialogTitle>Cancelar Lan�amento</DialogTitle>
             <DialogDescription>
-              Confirma o cancelamento do lançamento de{" "}
+              Confirma o cancelamento do lan�amento de{" "}
               {cancelPaymentTarget ? fmtCurrency(cancelPaymentTarget.value) : ""}{" "}
               com vencimento em {fmtDate(cancelPaymentTarget?.due_date)}?
             </DialogDescription>
@@ -1501,7 +1501,7 @@ export function C8TenantDetail({
           <DialogHeader>
             <DialogTitle>Liberar Acesso Gratuito</DialogTitle>
             <DialogDescription>
-              Libera o acesso ao C8 Control para <strong>{tenant.client_name}</strong> sem cobrança mensal. Não gera lançamentos financeiros e não bloqueia por inadimplência.
+              Libera o acesso ao C8 Control para <strong>{tenant.client_name}</strong> sem cobran�a mensal. N�o gera lan�amentos financeiros e n�o bloqueia por inadimpl�ncia.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -1510,11 +1510,11 @@ export function C8TenantDetail({
               <Input
                 value={freeAccessReason}
                 onChange={(e) => setFreeAccessReason(e.target.value)}
-                placeholder="Ex: cliente estratégico, parceria, extensão pós-contrato..."
+                placeholder="Ex: cliente estrat�gico, parceria, extens�o p�s-contrato..."
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Válido até (opcional — deixe em branco para acesso indefinido)</Label>
+              <Label className="text-xs">V�lido at� (opcional � deixe em branco para acesso indefinido)</Label>
               <Input
                 type="date"
                 value={freeAccessUntil}

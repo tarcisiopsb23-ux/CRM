@@ -1,4 +1,4 @@
-import { useModulePermission, type PermissionModule } from "@/hooks/usePermissions";
+﻿import { useModulePermission, type PermissionModule } from "@/hooks/usePermissions";
 
 // Módulos "reais" que indicam que o usuário tem acesso ao sistema além do ponto/agenda
 const WORK_MODULES: PermissionModule[] = [

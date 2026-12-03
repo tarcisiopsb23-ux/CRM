@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ClientContentCalendar — calendário de publicações do cliente.
  * Read-only: mostra datas agendadas e itens publicados.
  * Itens aguardando aprovação são destacados em violeta.

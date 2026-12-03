@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentParceirosPage — gestão de parceiros/terceirizados do módulo de conteúdo.
  * Rota: /content/parceiros
  *

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentItemForm — formulário de criação/edição de item de conteúdo.
  * Usado em Dialog ou Sheet dentro das páginas de conteúdo.
  */

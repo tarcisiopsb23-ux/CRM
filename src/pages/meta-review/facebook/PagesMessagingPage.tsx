@@ -1,4 +1,4 @@
-/**
+﻿/**
  * PagesMessagingPage — /meta-review/pages-messaging
  * Permissão: pages_messaging
  * Status: IMPLEMENT_LATER — Inbox Messenger será implementado na Fase 3.

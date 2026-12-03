@@ -1,4 +1,4 @@
-import type { ContractClause } from "@/hooks/useContractTemplates";
+﻿import type { ContractClause } from "@/hooks/useContractTemplates";
 import type { ContractPaymentLine } from "@/hooks/useContractSchedule";
 
 export interface ContractConditionContext {

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useN8nConfig
  *
  * Hook que retorna o N8nConfig de forma confiável:

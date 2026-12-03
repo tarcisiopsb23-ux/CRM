@@ -1,4 +1,4 @@
-import { describe, it } from "vitest";
+﻿import { describe, it } from "vitest";
 import fc from "fast-check";
 
 function validateScheduleForm(values: {

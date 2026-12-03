@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AnimatedCounter — anima um número de 0 até `value` quando entra na viewport.
  * Usa requestAnimationFrame. Respeita prefers-reduced-motion.
  */

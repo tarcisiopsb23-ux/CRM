@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Smoke tests — pure functions checkpoint (Task 5.3)
  *
  * Verifies that all 5 pure-function files are importable and return correct

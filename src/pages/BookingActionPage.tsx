@@ -1,4 +1,4 @@
-/**
+﻿/**
  * BookingActionPage — /booking/:slug/action/:token
  *
  * Página pública processada quando o paciente/cliente clica em

@@ -1,4 +1,4 @@
-export type IntegrationType =
+﻿export type IntegrationType =
   | "api_keys"
   | "webhooks"
   | "n8n"

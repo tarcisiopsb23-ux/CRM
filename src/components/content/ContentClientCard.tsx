@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentClientCard — card de cliente para a aba "Clientes" do dashboard.
  * Exibe: logo/avatar, nome, items ativos, pendentes de aprovação,
  * próxima publicação e % de aprovação.

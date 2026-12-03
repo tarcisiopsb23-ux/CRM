@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MetaConnectionsSection
  *
  * Seção de configurações para conexões Meta dentro de

@@ -1,9 +1,16 @@
-/**
+﻿/**
  * PublicDashboardSidebar
  *
  * Todos os grupos têm accordion expansível (clica no label, expande/recolhe).
  * CRM, Agenda, IA e Configurações começam abertos.
  * Resultados começa aberto e tem toggle.
+ *
+ * Mudanças:
+ *  - Bot Online: exibe apenas quando algum canal tem bot_ia ativado (is_enabled=true
+ *    em agent_channel_configs). Inclui sanfona para mostrar quais canais estão ativos.
+ *  - Atendimento: status simplificado para online/offline, sincronizado com a
+ *    caixa de entrada via useAgentAttendance. Persiste no banco para o n8n.
+ *  - Meta App Review removido do menu Configurações.
  */
 
 import { useState, useCallback, useEffect } from "react";
@@ -13,7 +20,7 @@ import {
   Settings, Users, GitMerge, Package,
   Bot, ChevronDown, ChevronRight, Link2, CreditCard,
   ShieldCheck, CalendarCheck, ListChecks, Link as LinkIcon,
-  Inbox, BookOpen, Instagram, Wifi, WifiOff, ImagePlay, FileText, GitBranch, Globe,
+  Inbox, BookOpen, Instagram, Phone, Facebook, ImagePlay, FileText, GitBranch, Globe,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup,
@@ -22,10 +29,9 @@ import {
 } from "@/components/ui/sidebar";
 import { useClientAuth } from "@/hooks/useClientAuth";
 import { useDynamicClient } from "@/hooks/useDynamicClient";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { AgentStatusToggle } from "@/components/omnichannel/AgentStatusToggle";
-import { AgentStatus } from "@/hooks/useOmnichannelInbox";
+import { useAgentAttendance } from "@/hooks/useAgentAttendance";
 import { supabase } from "@/lib/supabase";
 
 // ─── Nav definitions ──────────────────────────────────────────────────────────
@@ -71,86 +77,121 @@ const CONTENT_OPS_NAV = [
   { title: "Entregáveis",   url: "conteudo/entregaveis",  icon: Package },
 ];
 
+// Meta App Review removido do menu Configurações conforme solicitado
 const CONFIG_NAV = [
   { title: "Configurações",     url: "configuracoes",                       icon: Settings },
   { title: "Usuários",          url: "configuracoes/usuarios",              icon: Users },
   { title: "Pagamentos",        url: "configuracoes/pagamentos",            icon: CreditCard },
   { title: "Integrações",       url: "configuracoes/integracoes",           icon: Link2 },
-  { title: "Meta App Review",   url: "meta-review",                         icon: ShieldCheck },
 ];
 
-// ─── Bot Toggle (footer rápido) ───────────────────────────────────────────────
-// Toggle compacto no footer da sidebar — lê/escreve bot_active em client_ai_settings.
-// Mantido para acesso rápido sem entrar em Chatbot → Meu Agente.
+// ─── Tipos de canais com bot IA ───────────────────────────────────────────────
 
-function BotToggle({ slug: _slug }: { slug: string }) {
+interface BotChannel {
+  channel_type: string;
+  label: string;
+  icon: React.ElementType;
+}
+
+const BOT_CHANNEL_META: Record<string, { label: string; icon: React.ElementType }> = {
+  whatsapp:          { label: "WhatsApp",  icon: Phone     },
+  instagram_dm:      { label: "Instagram", icon: Instagram },
+  instagram_comment: { label: "Instagram (comentários)", icon: Instagram },
+  facebook_dm:       { label: "Facebook",  icon: Facebook  },
+  facebook_comment:  { label: "Facebook (comentários)",  icon: Facebook  },
+};
+
+// ─── Hook: canais com bot IA ativo ────────────────────────────────────────────
+
+function useBotActiveChannels(clientId: string) {
   const dc = useDynamicClient();
-  const { auth } = useClientAuth();
-  const clientId = auth?.user?.client_id ?? auth?.id ?? "";
-
-  const TABLE  = "client_ai_settings";
-  const FILTER = { col: "client_id", val: clientId };
-
-  const [active, setActive] = useState<boolean | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [channels, setChannels] = useState<BotChannel[]>([]);
 
   useEffect(() => {
-    if (!dc || !clientId) return;
-    if (clientId === "00000000-0000-0000-0000-000000000099" ||
-        clientId === "00000000-0000-0000-0000-000000000000") {
-      setActive(true);
+    if (!dc || !clientId) { setChannels([]); return; }
+
+    // Canais dummy: nunca existirão em produção
+    if (
+      clientId === "00000000-0000-0000-0000-000000000099" ||
+      clientId === "00000000-0000-0000-0000-000000000000"
+    ) {
+      setChannels([{ channel_type: "whatsapp", label: "WhatsApp", icon: Phone }]);
       return;
     }
-    dc.from(TABLE).select("bot_active").eq(FILTER.col, FILTER.val).limit(1)
-      .maybeSingle()
-      .then(({ data }) => setActive(data?.bot_active ?? true))
-      .catch(() => setActive(true));
+
+    dc.from("agent_channel_configs")
+      .select("channel_type")
+      .eq("client_id", clientId)
+      .eq("is_enabled", true)
+      .then(({ data }) => {
+        const result: BotChannel[] = (data ?? []).map((row: { channel_type: string }) => {
+          const meta = BOT_CHANNEL_META[row.channel_type] ?? {
+            label: row.channel_type,
+            icon: Bot,
+          };
+          return { channel_type: row.channel_type, label: meta.label, icon: meta.icon };
+        });
+        setChannels(result);
+      })
+      .catch(() => setChannels([]));
   }, [dc, clientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggle = useCallback(async () => {
-    if (!dc || loading || active === null || !clientId) return;
-    if (clientId === "00000000-0000-0000-0000-000000000099" ||
-        clientId === "00000000-0000-0000-0000-000000000000") return;
-    setLoading(true);
-    const next = !active;
-    try {
-      const { data: existing } = await dc.from(TABLE).select("id").eq(FILTER.col, FILTER.val).limit(1).maybeSingle();
-      if (existing?.id) {
-        await dc.from(TABLE).update({ bot_active: next }).eq("id", existing.id);
-      } else {
-        await dc.from(TABLE).insert({ client_id: clientId, bot_active: next });
-      }
-      setActive(next);
-      toast.success(next ? "Bot ativado" : "Bot offline");
-    } catch { toast.error("Erro ao alterar estado do bot."); }
-    finally { setLoading(false); }
-  }, [dc, active, loading, clientId]); // eslint-disable-line react-hooks/exhaustive-deps
+  return channels;
+}
 
-  if (active === null) return null;
+// ─── BotStatusSection ─────────────────────────────────────────────────────────
+// Exibe "Bot Online" com indicador pulsante apenas se algum canal tem bot IA ativo.
+// Inclui sanfona para mostrar quais canais estão ativos.
+
+function BotStatusSection({ slug: _slug, clientId }: { slug: string; clientId: string }) {
+  const channels = useBotActiveChannels(clientId);
+  const [expanded, setExpanded] = useState(false);
+
+  if (channels.length === 0) return null;
 
   return (
-    <button
-      onClick={toggle}
-      disabled={loading}
-      className={cn(
-        "flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-xs font-semibold transition-colors",
-        active ? "bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25"
-               : "bg-red-500/15 text-red-400 hover:bg-red-500/25"
-      )}
-      title={active ? "Bot ativo — clique para colocar offline" : "Bot offline — clique para ativar"}
-    >
-      <span className="relative flex h-2 w-2 shrink-0">
-        <span className={cn("absolute inline-flex h-full w-full animate-ping rounded-full opacity-75",
-          active ? "bg-emerald-500" : "bg-red-500")} />
-        <span className={cn("relative inline-flex h-2 w-2 rounded-full",
-          active ? "bg-emerald-500" : "bg-red-500")} />
-      </span>
-      <Bot className={cn("h-3.5 w-3.5 shrink-0", loading && "animate-pulse")} />
-      <span className="truncate">{active ? "Bot Online" : "Bot Offline"}</span>
-      {active
-        ? <Wifi className="h-3 w-3 ml-auto shrink-0" />
-        : <WifiOff className="h-3 w-3 ml-auto shrink-0" />}
-    </button>
+    <div className="flex flex-col gap-1">
+      {/* Linha principal: indicador + label + botão sanfona */}
+      <button
+        onClick={() => setExpanded(o => !o)}
+        className="flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-xs font-semibold transition-colors bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25"
+        title="Expandir para ver canais com bot ativo"
+      >
+        <span className="relative flex h-2 w-2 shrink-0">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 bg-emerald-500" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+        </span>
+        <Bot className="h-3.5 w-3.5 shrink-0" />
+        <span className="flex-1 text-left truncate">Bot Online</span>
+        <ChevronDown
+          className={cn(
+            "h-3 w-3 ml-auto shrink-0 opacity-70 transition-transform duration-200",
+            expanded && "rotate-180"
+          )}
+        />
+      </button>
+
+      {/* Sanfona: lista de canais ativos */}
+      <div
+        className={cn(
+          "overflow-hidden transition-all duration-200 ease-out",
+          expanded ? "max-h-48 opacity-100" : "max-h-0 opacity-0"
+        )}
+      >
+        <div className="pl-2 space-y-0.5 mt-0.5 border-l border-emerald-500/30 ml-3">
+          {channels.map((ch) => (
+            <div
+              key={ch.channel_type}
+              className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] text-emerald-400/80"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+              <ch.icon className="h-3 w-3 shrink-0" />
+              <span className="truncate">{ch.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -198,33 +239,28 @@ function AccordionGroup({ label, collapsed, defaultOpen = true, children }: Acco
 export function PublicDashboardSidebar() {
   const { auth, slug } = useClientAuth();
   const { state } = useSidebar();
-  const collapsed = state === "collapsed";
-  const location  = useLocation();
+  const collapsed  = state === "collapsed";
+  const location   = useLocation();
 
-  const [agentStatus, setAgentStatus] = useState<AgentStatus>('offline');
+  const clientId = auth?.user?.client_id ?? auth?.id ?? "";
 
-  const handleAgentStatusChange = useCallback((status: AgentStatus) => {
-    setAgentStatus(status);
-    supabase.rpc('set_agent_status', {
-      p_agent_id: auth?.user?.id,
-      p_status:   status,
-    }).then(({ error }) => {
-      if (error) console.warn('[PublicDashboardSidebar] set_agent_status:', error);
-    });
-  }, [auth?.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Status de atendimento — compartilhado com OmnichannelInboxPage via hook
+  const { status: attendanceStatus, setStatus: setAttendanceStatus } = useAgentAttendance();
 
-  const modules       = auth?.modules_config;
-  const crmEnabled       = modules?.crm_enabled    === true;
-  const agendaEnabled    = modules?.agenda_enabled  === true;
-  const messagingEnabled = modules?.messaging_enabled === true;
-  const chatbotEnabled   = modules?.automation_enabled === true;
-  // Legado: mostrar Conteúdo IA apenas se show_ia_content=true E chatbot não estiver ativo
-  const contentOpsEnabled  = modules?.content_ops_enabled  === true;
-  const iaLegacyEnabled  = auth?.show_ia_content === true && !chatbotEnabled;
+  const handleAgentStatusChange = useCallback(async (next: "online" | "offline") => {
+    await setAttendanceStatus(next);
+  }, [setAttendanceStatus]);
+
+  const modules              = auth?.modules_config;
+  const crmEnabled           = modules?.crm_enabled          === true;
+  const agendaEnabled        = modules?.agenda_enabled        === true;
+  const messagingEnabled     = modules?.messaging_enabled     === true;
+  const chatbotEnabled       = modules?.automation_enabled    === true;
+  const contentOpsEnabled    = modules?.content_ops_enabled   === true;
+  const iaLegacyEnabled      = auth?.show_ia_content === true && !chatbotEnabled;
   const performanceOrganicoEnabled = modules?.performance_organico_enabled === true;
 
   const userRole      = auth?.user?.role ?? "viewer";
-
   const isSupportUser = !!(auth?.user?.email?.match(/^[a-z0-9]{10}@[a-z0-9.-]+\.[a-z]{2,}$/));
 
   const isActive = (url: string) => {
@@ -233,7 +269,6 @@ export function PublicDashboardSidebar() {
     return location.pathname === full || location.pathname.startsWith(full + "/");
   };
 
-  // Detecta qual grupo tem a rota ativa para abrir automaticamente
   const isInGroup = (urls: string[]) =>
     urls.some(url => isActive(url) || location.pathname.startsWith(`/${slug}/${url}`));
 
@@ -269,7 +304,7 @@ export function PublicDashboardSidebar() {
 
       <SidebarContent>
 
-        {/* ── Dashboard (item avulso, fora de qualquer grupo) ── */}
+        {/* ── Dashboard ── */}
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -316,7 +351,6 @@ export function PublicDashboardSidebar() {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-
           </SidebarMenu>
         </AccordionGroup>
 
@@ -364,7 +398,7 @@ export function PublicDashboardSidebar() {
           </AccordionGroup>
         )}
 
-        {/* ── Mensagens (novo) ── */}
+        {/* ── Mensagens ── */}
         {messagingEnabled && (
           <AccordionGroup
             label="Mensagens"
@@ -386,7 +420,7 @@ export function PublicDashboardSidebar() {
           </AccordionGroup>
         )}
 
-        {/* ── Chatbot (novo) ── */}
+        {/* ── Chatbot ── */}
         {chatbotEnabled && (
           <AccordionGroup
             label="Chatbot"
@@ -430,7 +464,7 @@ export function PublicDashboardSidebar() {
           </AccordionGroup>
         )}
 
-        {/* ── Conteúdo IA (legado — exibido apenas quando chatbot não está ativo) ── */}
+        {/* ── Conteúdo IA (legado — apenas quando chatbot não está ativo) ── */}
         {iaLegacyEnabled && (
           <AccordionGroup
             label="Conteúdo IA"
@@ -466,11 +500,10 @@ export function PublicDashboardSidebar() {
           <SidebarMenu>
             {CONFIG_NAV.filter(item => {
               // Usuários e Pagamentos: apenas owner/admin
-              if (item.url === "configuracoes/usuarios" || item.url === "configuracoes/pagamentos") {
-                return ["owner", "admin"].includes(userRole);
-              }
-              // Meta App Review: apenas admin/owner
-              if (item.url === "meta-review") {
+              if (
+                item.url === "configuracoes/usuarios" ||
+                item.url === "configuracoes/pagamentos"
+              ) {
                 return ["owner", "admin"].includes(userRole);
               }
               return true;
@@ -491,21 +524,28 @@ export function PublicDashboardSidebar() {
 
       {/* ── Footer ── */}
       <SidebarFooter className="border-t border-sidebar-border space-y-2 py-3">
-        {/* Bot toggle rápido — visível quando chatbot ativo OU Conteúdo IA legado */}
-        {(chatbotEnabled || iaLegacyEnabled) && !collapsed && (
+
+        {/* Bot Online — visível quando chatbot OU conteúdo IA legado estão ativos */}
+        {(chatbotEnabled || iaLegacyEnabled) && !collapsed && clientId && (
           <div className="px-2">
-            <BotToggle slug={slug} />
+            <BotStatusSection slug={slug} clientId={clientId} />
           </div>
         )}
-        {/* Atendimento: status do agente — visível quando messaging ativo e sidebar expandida */}
+
+        {/* Atendimento: online/offline — visível quando mensagens está ativo */}
         {messagingEnabled && !collapsed && (
           <div className="px-2">
             <div className="flex items-center justify-between px-2 py-1">
               <span className="text-[10px] text-muted-foreground">Atendimento</span>
-              <AgentStatusToggle status={agentStatus} onStatusChange={handleAgentStatusChange} />
+              <AgentStatusToggle
+                status={attendanceStatus}
+                onStatusChange={handleAgentStatusChange}
+              />
             </div>
           </div>
         )}
+
+        {/* Usuário / Suporte */}
         {isSupportUser ? (
           !collapsed ? (
             <div className="px-2">

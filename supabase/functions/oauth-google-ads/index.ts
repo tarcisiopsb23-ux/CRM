@@ -1,4 +1,4 @@
-/**
+﻿/**
  * oauth-google-ads — T-3.6
  *
  * Edge Function para fluxo OAuth do Google Ads.

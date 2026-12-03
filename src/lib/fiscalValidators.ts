@@ -1,4 +1,4 @@
-/**
+﻿/**
  * fiscalValidators.ts
  * Funções puras de validação e utilitários para o módulo Fiscal NFS-e.
  * Sem dependências React — testáveis de forma isolada.

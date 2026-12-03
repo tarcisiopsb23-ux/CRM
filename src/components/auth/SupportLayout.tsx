@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SupportLayout
  *
  * Para usuários de suporte, adiciona um banner no topo da página.

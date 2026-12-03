@@ -1,4 +1,4 @@
-// src/components/contracts/settings/ClauseEditor.tsx
+﻿// src/components/contracts/settings/ClauseEditor.tsx
 // TipTap-based rich text editor for contract clause content with variable insertion.
 // Requirements: 3.1, 3.2, 3.3, 3.4, 3.7
 

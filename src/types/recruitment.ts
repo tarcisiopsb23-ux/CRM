@@ -1,4 +1,4 @@
-export type JobOpeningStatus = 'aberta' | 'pausada' | 'encerrada';
+﻿export type JobOpeningStatus = 'aberta' | 'pausada' | 'encerrada';
 export type LocationType = 'presencial' | 'remoto' | 'hibrido';
 export type QuestionType = 'text' | 'single_choice' | 'multiple_choice' | 'scale_1_5' | 'yes_no';
 export type ApplicationStatus = 'novo' | 'em_analise' | 'aprovado' | 'reprovado' | 'contratado';

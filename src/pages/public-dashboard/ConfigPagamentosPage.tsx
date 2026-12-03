@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ConfigPagamentosPage
  *
  * Exibe para o cliente:

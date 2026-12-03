@@ -1,4 +1,4 @@
-/**
+﻿/**
  * PaymentMethodSelect
  *
  * Select de forma de pagamento para cadastro de contratos.

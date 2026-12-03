@@ -1,4 +1,4 @@
-/**
+﻿/**
  * InvoiceList.tsx
  * Tabela paginada de NFS-e com filtros, ações de PDF e cancelamento.
  * Requisitos: 4.1, 4.2, 4.3, 4.4, 4.9

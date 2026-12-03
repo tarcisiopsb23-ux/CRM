@@ -1,4 +1,4 @@
-/**
+﻿/**
  * resolve-igsid
  *
  * Resolve o Instagram-Scoped User ID (IGSID) de um usuário a partir do

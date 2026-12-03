@@ -1,4 +1,4 @@
-/**
+﻿/**
  * BookingPage — Página pública de agendamento /booking/:slug
  *
  * Wizard dinâmico — as fases dependem das configurações do estabelecimento:

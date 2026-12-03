@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useOmnichannelInbox
  *
  * Hook principal do módulo de chat omnichannel do C8 Control.
@@ -18,10 +18,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useClientAuth } from "@/hooks/useClientAuth";
+import { useAgentAttendance } from "@/hooks/useAgentAttendance";
 
 // ─── Tipos públicos ───────────────────────────────────────────────────────────
 
-export type AgentStatus = "online" | "busy" | "away" | "offline";
+/** @deprecated use AttendanceStatus from useAgentAttendance — mantido para compatibilidade */
+export type AgentStatus = "online" | "offline";
 
 export interface InboxFilters {
   channel?: "whatsapp" | "instagram_dm" | "facebook_dm" | "instagram_comment" | "facebook_comment" | null;
@@ -210,7 +212,9 @@ export function useOmnichannelInbox(): UseOmnichannelInboxReturn {
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [hasMoreMessages, setHasMore] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
-  const [myStatus, setMyStatusState] = useState<AgentStatus>("offline");
+
+  // Status de atendimento: delegado para useAgentAttendance (compartilhado com sidebar)
+  const { status: myStatus, setStatus: setMyStatus } = useAgentAttendance();
 
   // Ref para cursor de paginação de mensagens (created_at da mensagem mais antiga)
   const oldestMessageTimestampRef = useRef<string | null>(null);
@@ -523,42 +527,6 @@ export function useOmnichannelInbox(): UseOmnichannelInboxReturn {
       }
     },
     [conversations, clientId, orgId, slug]
-  );
-
-  // ── Status do agente ───────────────────────────────────────────────────────
-
-  useEffect(() => {
-    if (!userId) return;
-
-    // Registrar como online ao montar
-    supabase
-      .rpc("set_agent_status", {
-        p_agent_id: userId,
-        p_status: "online",
-      })
-      .then(({ error }) => {
-        if (!error) setMyStatusState("online");
-      });
-
-    return () => {
-      // Setar offline ao desmontar (fire-and-forget)
-      supabase.rpc("set_agent_status", {
-        p_agent_id: userId,
-        p_status: "offline",
-      });
-    };
-  }, [userId]);
-
-  const setMyStatus = useCallback(
-    async (status: AgentStatus) => {
-      if (!userId) return;
-      const { error } = await supabase.rpc("set_agent_status", {
-        p_agent_id: userId,
-        p_status: status,
-      });
-      if (!error) setMyStatusState(status);
-    },
-    [userId]
   );
 
   // ── Ações de conversa ──────────────────────────────────────────────────────

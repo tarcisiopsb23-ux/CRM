@@ -1,4 +1,4 @@
-/**
+﻿/**
  * C8LoginPage
  *
  * Tela de login genérica do domínio app.c8control.com.br (/login).

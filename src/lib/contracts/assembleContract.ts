@@ -1,4 +1,4 @@
-/**
+﻿/**
  * assembleContract — Pure function that assembles the full contract HTML.
  *
  * Steps:

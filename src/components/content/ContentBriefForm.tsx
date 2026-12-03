@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentBriefForm — formulário de criação de briefing.
  */
 

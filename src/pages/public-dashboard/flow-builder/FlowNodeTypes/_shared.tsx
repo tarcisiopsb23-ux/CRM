@@ -1,4 +1,4 @@
-// ── _shared.tsx — shell comum aos custom nodes do Flow Builder ───────────────
+﻿// ── _shared.tsx — shell comum aos custom nodes do Flow Builder ───────────────
 // Centraliza o visual (borda colorida por tipo, handles de entrada/saída,
 // label do tipo e área de preview) para evitar duplicação entre os 8 nodes.
 

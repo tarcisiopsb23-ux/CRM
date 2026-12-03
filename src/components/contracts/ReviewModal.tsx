@@ -1,4 +1,4 @@
-// src/components/contracts/ReviewModal.tsx
+﻿// src/components/contracts/ReviewModal.tsx
 // Modal de revisão do contrato montado — preview WYSIWYG com timbrado e paginação.
 // Usa a mesma lógica do ContractViewer (useRef + useEffect), sem botões de imprimir.
 

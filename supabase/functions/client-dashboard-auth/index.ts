@@ -1,4 +1,4 @@
-/**
+﻿/**
  * client-dashboard-auth — v4 (reescrito limpo)
  *
  * Fluxo:

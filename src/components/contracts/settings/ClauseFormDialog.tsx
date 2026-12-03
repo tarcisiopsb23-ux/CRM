@@ -1,4 +1,4 @@
-// src/components/contracts/settings/ClauseFormDialog.tsx
+﻿// src/components/contracts/settings/ClauseFormDialog.tsx
 // Dialog for creating or editing a Contract Clause.
 // Requirements: 2.1, 2.2
 

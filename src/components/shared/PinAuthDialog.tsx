@@ -1,4 +1,4 @@
-/**
+﻿/**
  * PinAuthDialog
  * Dialog de autorização com duas opções:
  * 1. PIN local (8 dígitos) — para quem está presente

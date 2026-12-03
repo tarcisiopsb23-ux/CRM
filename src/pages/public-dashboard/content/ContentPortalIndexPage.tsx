@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentPortalIndexPage — visão geral do módulo de conteúdo para o cliente.
  * Exibe itens pendentes de aprovação, calendário do mês e últimas campanhas.
  */

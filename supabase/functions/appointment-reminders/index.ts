@@ -1,4 +1,4 @@
-/**
+﻿/**
  * appointment-reminders
  *
  * Backend de controle da fila de lembretes de agendamento.

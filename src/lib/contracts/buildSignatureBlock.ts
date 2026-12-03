@@ -1,4 +1,4 @@
-/**
+﻿/**
  * buildSignatureBlockHtml
  *
  * Extrai a lógica de montagem do {{bloco_assinaturas}} do ContractGenerator

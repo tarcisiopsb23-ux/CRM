@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: crm-manage-user  (Banco A — multi-tenant v5)
  *
  * Um registro em auth.users por par (email × cliente) — isolamento total.

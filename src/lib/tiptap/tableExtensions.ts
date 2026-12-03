@@ -1,4 +1,4 @@
-/**
+﻿/**
  * tableExtensions — extensões TipTap de tabela compartilhadas entre editores.
  * TipTap v3: Table, TableRow, TableHeader, TableCell são named exports
  * do pacote único @tiptap/extension-table.

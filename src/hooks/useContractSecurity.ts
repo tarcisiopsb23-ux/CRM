@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useContractSecurity
  *
  * Camadas de segurança para contratos v2:

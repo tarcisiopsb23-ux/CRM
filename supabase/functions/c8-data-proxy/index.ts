@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Edge Function: c8-data-proxy
  * Projeto: Maestr.ia
  *

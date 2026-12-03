@@ -1,4 +1,4 @@
-// Edge Function: proposal-generate-contract
+﻿// Edge Function: proposal-generate-contract
 // Gera contrato automaticamente após aceite digital da proposta
 // Chamada por: proposal-track-event (action=aceite) ou diretamente pelo frontend da agência
 

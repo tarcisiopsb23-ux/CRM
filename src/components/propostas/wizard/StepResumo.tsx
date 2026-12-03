@@ -1,4 +1,4 @@
-// src/components/propostas/wizard/StepResumo.tsx
+﻿// src/components/propostas/wizard/StepResumo.tsx
 // Step 5 (Revisão) — mostra resumo de tudo, checklist e botões de ação.
 
 import {

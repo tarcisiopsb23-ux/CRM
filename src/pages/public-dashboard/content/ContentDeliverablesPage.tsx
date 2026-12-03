@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentDeliverablesPage — entregáveis do cliente no C8 Control.
  * Visualização de relatórios e possibilidade de gerar PDF (window.print).
  */

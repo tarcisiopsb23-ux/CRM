@@ -1,4 +1,4 @@
-// src/components/propostas/wizard/StepCliente.tsx
+﻿// src/components/propostas/wizard/StepCliente.tsx
 import { useState, useMemo } from "react";
 import { Search, Building2, Phone, Mail, Check, UserPlus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";

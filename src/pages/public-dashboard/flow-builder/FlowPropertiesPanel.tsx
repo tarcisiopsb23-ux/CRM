@@ -1,4 +1,4 @@
-// ── FlowPropertiesPanel.tsx — painel direito: edita o nó selecionado ──────────
+﻿// ── FlowPropertiesPanel.tsx — painel direito: edita o nó selecionado ──────────
 // Formulário dinâmico por node.type. Atualiza node.data via setNodes (callback).
 
 import { KeyboardEvent, useState } from "react";

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DriveSharesModal
  * Exibe a lista de pessoas com quem uma pasta ou arquivo foi compartilhado.
  * Permite compartilhar com novas pessoas e revogar acessos existentes.

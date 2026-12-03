@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useAgencyCampaignData
  * Busca campaign_data filtrado pelo client_id da própria agência.
  * O client_id é configurado nas Settings → n8n → "Client ID da Agência".

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentDeliverableViewer
  *
  * Visualizador e gerador de PDF para entregáveis de conteúdo.

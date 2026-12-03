@@ -1,4 +1,4 @@
-/**
+﻿/**
  * agenda-n8n-receiver
  *
  * Edge Function que recebe eventos do Google Calendar via n8n e os sincroniza

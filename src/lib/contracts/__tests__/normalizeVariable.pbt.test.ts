@@ -1,4 +1,4 @@
-// Feature: contract-system, Property 7: Determinismo de normalização de variável dinâmica
+﻿// Feature: contract-system, Property 7: Determinismo de normalização de variável dinâmica
 // Validates: Requirements 3.3
 import * as fc from 'fast-check';
 import { describe, it } from 'vitest';

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DriveFolderButton
  * Botão de acesso/gerenciamento de pasta no Google Drive.
  * Visível apenas para manager/admin/owner.

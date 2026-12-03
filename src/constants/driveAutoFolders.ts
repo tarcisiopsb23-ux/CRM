@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Nomes das subpastas criadas automaticamente pelo n8n ao criar um registro.
  * Essas pastas são protegidas e não podem ser excluídas pela UI.
  * Fonte: workflow "Google Drive - Pastas e Documentos" → nó "Preparar Subpastas Padrao"

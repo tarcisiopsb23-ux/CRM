@@ -1,4 +1,4 @@
-/**
+﻿/**
  * TaskClickupComments
  * Seção de comentários bidirecionais entre Maestr.IA e ClickUp.
  * - Comentários internos (source='internal') são enviados ao ClickUp via webhook

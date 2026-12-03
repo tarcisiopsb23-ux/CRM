@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Asaas Webhook Edge Function
  * 
  * Recebe atualizações de status do Asaas e atualiza o sistema

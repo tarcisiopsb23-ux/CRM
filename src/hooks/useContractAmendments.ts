@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useContractAmendments
  *
  * Gerencia aditivos contratuais para contratos assinados (is_signed = true).

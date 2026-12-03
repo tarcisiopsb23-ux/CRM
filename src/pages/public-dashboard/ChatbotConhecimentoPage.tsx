@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ChatbotConhecimentoPage — Chatbot → Conhecimento
  * Tabs: Avisos | Eventos | Promoções | Sugestões | Contato | Horários | FAQ | Políticas | Serviços | Documentos(F4)
  */

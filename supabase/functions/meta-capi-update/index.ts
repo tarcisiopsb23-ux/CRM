@@ -1,4 +1,4 @@
-/**
+﻿/**
  * meta-capi-update — Frontend-acessível proxy para atualizar Pixel ID e CAPI token
  *
  * Autenticado via JWT do usuário (Authorization: Bearer <token>).

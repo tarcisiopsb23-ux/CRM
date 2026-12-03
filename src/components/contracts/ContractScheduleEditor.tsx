@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContractScheduleEditor
  * Editor de cronograma de pagamento linha a linha.
  * Permite adicionar, editar, reordenar e remover linhas.

@@ -1,4 +1,4 @@
-import { useIntegration } from "@/hooks/useSettings";
+﻿import { useIntegration } from "@/hooks/useSettings";
 import type { RecruitmentConfig } from "@/types/recruitment";
 
 export function useRecruitmentConfig(organizationId: string | undefined) {

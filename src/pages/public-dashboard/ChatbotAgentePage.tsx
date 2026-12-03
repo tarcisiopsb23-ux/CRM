@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ChatbotAgentePage — Chatbot → Meu Agente
  *
  * As configurações do agente foram movidas para Chatbot → Canais, onde cada

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * partner-invite
  *
  * Cria um novo parceiro/terceirizado para a organização.

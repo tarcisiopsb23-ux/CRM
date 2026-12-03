@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentPlanejamentoPage — calendário editorial multi-cliente.
  * Visão de todos os clientes da organização (ou filtrado por cliente).
  */

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useScheduleConfig — Configuração de disponibilidade, serviços e profissionais da Agenda.
  *
  * Serviços de agenda vinculam opcionalmente a um produto do CRM (crm_product_id).

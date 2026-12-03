@@ -1,4 +1,4 @@
-/**
+﻿/**
  * agenda-booking
  *
  * Edge Function pública para receber agendamentos do formulário /booking/:slug.

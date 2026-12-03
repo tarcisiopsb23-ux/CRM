@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+﻿import { useCallback, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Lista, ListaWithResponsavel, LeadListaHistory } from '@/types/database';
 import type { TablesInsert, TablesUpdate } from '@/types/supabase';

@@ -1,4 +1,4 @@
-// Edge Function: valida acesso ao C8 Control (CRM externo)
+﻿// Edge Function: valida acesso ao C8 Control (CRM externo)
 // Autenticação via header x-crm-api-key (secret compartilhado com o CRM externo)
 // Suporta actions: create_session, validate, revoke
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * usePinConfirm
  * Hook reutilizável para exigir PIN de 8 dígitos antes de executar ações destrutivas.
  *

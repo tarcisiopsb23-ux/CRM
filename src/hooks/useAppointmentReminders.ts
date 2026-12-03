@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useAppointmentReminders
  *
  * Hook para gerenciar configurações e fila de lembretes de agendamento.

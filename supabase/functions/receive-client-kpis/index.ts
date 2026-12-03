@@ -1,4 +1,4 @@
-/**
+﻿/**
  * receive-client-kpis
  * Edge Function chamada pelo n8n do cliente para enviar KPIs diárias de conversas.
  *

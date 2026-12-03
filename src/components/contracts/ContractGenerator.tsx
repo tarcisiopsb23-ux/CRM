@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContractGenerator
  * Wizard de 4 etapas para gerar um contrato para um cliente:
  *   1. Dados básicos (template, proposta vinculada, título, datas)

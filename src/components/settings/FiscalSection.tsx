@@ -1,4 +1,4 @@
-/**
+﻿/**
  * FiscalSection — Configurações do módulo Fiscal (Notaas API)
  * Exibida na aba Integrações das Configurações
  */

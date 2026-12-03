@@ -1,4 +1,4 @@
-/**
+﻿/**
  * usePixKeys
  * CRUD para chaves PIX da organização (tabela pix_keys).
  * Visível a todos; escrita restrita a owner/admin (via RLS no banco).

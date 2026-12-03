@@ -1,4 +1,4 @@
-/**
+﻿/**
  * PlanSections — todos os componentes de seção do Plano Estratégico de Crescimento.
  * Cada export corresponde a um section_key da tabela proposal_sections.
  * Todos aceitam { section: ProposalSection } e fazem parse JSON do content,

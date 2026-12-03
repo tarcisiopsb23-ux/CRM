@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentIndexPage — Dashboard da agência para o módulo de Gestão de Conteúdo.
  *
  * Aba "Visão Geral": métricas consolidadas, gráficos, próximas ações, calendário semanal.

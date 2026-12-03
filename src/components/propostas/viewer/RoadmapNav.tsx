@@ -1,4 +1,4 @@
-/**
+﻿/**
  * RoadmapNav — barra de progresso horizontal fixa no topo.
  *
  * Uma única linha: logo | steps com drag-to-scroll | CTA

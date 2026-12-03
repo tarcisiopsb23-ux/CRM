@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentItemDetailPage — detalhe completo de um item de conteúdo.
  * Tabs: Conteúdo | Assets | Comentários | Histórico
  */

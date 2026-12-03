@@ -1,4 +1,4 @@
-/**
+﻿/**
  * HeroIlustrative — painel direito do hero com KPI cards fictícios animados
  * e gráfico de área mostrando crescimento.
  *
