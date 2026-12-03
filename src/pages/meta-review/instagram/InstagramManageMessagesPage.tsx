@@ -1,23 +1,23 @@
-/**
- * InstagramManageMessagesPage — /meta-review/instagram-facebook-login/messages
+﻿/**
+ * InstagramManageMessagesPage â€” /meta-review/instagram-facebook-login/messages
  *
- * GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN
- * Permissão: instagram_manage_messages
+ * GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN
+ * PermissÃ£o: instagram_manage_messages
  *
- * Demonstração real:
- *   External Instagram user → sends DM → webhook → C8 Inbox →
- *   agent replies → Meta API → response appears in Instagram
+ * DemonstraÃ§Ã£o real:
+ *   External Instagram user â†’ sends DM â†’ webhook â†’ C8 Inbox â†’
+ *   agent replies â†’ Meta API â†’ response appears in Instagram
  *
  * Como testar:
  *   1. Usar conta de teste Instagram para enviar DM para a conta conectada
- *   2. O webhook Meta entregará a mensagem ao C8
+ *   2. O webhook Meta entregarÃ¡ a mensagem ao C8
  *   3. A demo mostra a conversa no inbox e permite responder
  *
  * IMPORTANTE: Requer webhook configurado e conta de teste no Meta App.
  */
 
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   MessageSquare, Loader2, Send, CheckCircle2,
   ArrowRight, Instagram, Webhook, Users,
@@ -33,21 +33,20 @@ import { useMetaReviewProxy } from "@/hooks/useMetaReviewProxy";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-// Simula uma mensagem DM recebida via webhook (para demonstração)
+// Simula uma mensagem DM recebida via webhook (para demonstraÃ§Ã£o)
 const MOCK_DM = {
   id: "ig_msg_demo_001",
   from: { id: "TEST_USER_IG", username: "testuser_c8review" },
-  message: "Olá! Vi o produto de vocês e gostaria de saber mais informações.",
+  message: "OlÃ¡! Vi o produto de vocÃªs e gostaria de saber mais informaÃ§Ãµes.",
   timestamp: new Date().toISOString(),
 };
 
 export function InstagramManageMessagesPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [webhookSimulated, setWebhookSimulated] = useState(false);
   const [conversationOpen, setConversationOpen] = useState(false);
-  const [replyText, setReplyText] = useState("Olá! Obrigado pelo interesse. Em que posso ajudar?");
+  const [replyText, setReplyText] = useState("OlÃ¡! Obrigado pelo interesse. Em que posso ajudar?");
   const [replySent, setReplySent] = useState(false);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
@@ -64,7 +63,7 @@ export function InstagramManageMessagesPage() {
     // Chama a Meta API real para enviar a mensagem de resposta
     const res = await call({
       permission: "instagram_manage_messages",
-      group_name: "GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN",
+      group_name: "GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN",
       endpoint: "/me/messages",
       method: "POST",
       params: {
@@ -90,7 +89,7 @@ export function InstagramManageMessagesPage() {
     <MetaReviewLayout
       permission="instagram_manage_messages"
       useCase="Receive Instagram DMs via webhook and reply via Meta API"
-      group="GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN"
+      group="GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN"
       groupNumber={3}
       steps={5}
       currentStep={currentStep}
@@ -121,7 +120,7 @@ export function InstagramManageMessagesPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
 
-          {/* Configuração de webhook */}
+          {/* ConfiguraÃ§Ã£o de webhook */}
           <Card className="card-surface">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -130,7 +129,7 @@ export function InstagramManageMessagesPage() {
               </CardTitle>
               <CardDescription className="text-xs">
                 O webhook Meta entrega DMs em tempo real ao C8 Control.
-                Configure no Meta App → Instagram → Webhooks.
+                Configure no Meta App â†’ Instagram â†’ Webhooks.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -151,13 +150,13 @@ export function InstagramManageMessagesPage() {
                 </div>
               </div>
 
-              {/* Simulação de recebimento de DM */}
+              {/* SimulaÃ§Ã£o de recebimento de DM */}
               <div className="rounded-lg border border-dashed border-border/60 bg-secondary/5 p-3 space-y-2">
                 <p className="text-xs font-semibold text-muted-foreground">Para o screencast:</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   1. Abra a conta de teste Instagram (<code className="font-mono">@testuser_c8review</code>)<br />
                   2. Envie uma DM para a conta conectada<br />
-                  3. O webhook entregará a mensagem ao C8
+                  3. O webhook entregarÃ¡ a mensagem ao C8
                 </p>
               </div>
 
@@ -181,7 +180,7 @@ export function InstagramManageMessagesPage() {
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-sm flex items-center gap-2">
                     <MessageSquare className="h-4 w-4 text-pink-400" />
-                    C8 Inbox — Conversation
+                    C8 Inbox â€” Conversation
                   </CardTitle>
                   {conversationOpen && <LiveMetaIndicator mode={testMode} />}
                 </div>
@@ -211,7 +210,7 @@ export function InstagramManageMessagesPage() {
                   <div className="space-y-2 border-t border-border/50 pt-3">
                     <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                       <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                      Human agent active — automation paused
+                      Human agent active â€” automation paused
                     </p>
                     <textarea
                       value={replyText}
@@ -226,7 +225,7 @@ export function InstagramManageMessagesPage() {
                       size="sm"
                     >
                       {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                      Send via Meta API — POST /me/messages
+                      Send via Meta API â€” POST /me/messages
                     </Button>
                   </div>
                 )}
@@ -257,7 +256,7 @@ export function InstagramManageMessagesPage() {
             </Card>
           )}
 
-          {/* Confirmação final */}
+          {/* ConfirmaÃ§Ã£o final */}
           {replySent && (
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-2">
               <div className="flex items-center gap-2">
@@ -266,7 +265,7 @@ export function InstagramManageMessagesPage() {
                 <LiveMetaIndicator mode={testMode} showPulse />
               </div>
               <p className="text-xs text-muted-foreground">
-                POST /me/messages executado. O usuário @{MOCK_DM.from.username} recebe a resposta no Instagram.
+                POST /me/messages executado. O usuÃ¡rio @{MOCK_DM.from.username} recebe a resposta no Instagram.
               </p>
               <Badge className="bg-pink-500/15 text-pink-400 border-pink-500/20 text-[10px]">
                 instagram_manage_messages

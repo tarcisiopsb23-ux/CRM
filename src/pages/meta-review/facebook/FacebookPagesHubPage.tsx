@@ -1,11 +1,11 @@
-/**
- * FacebookPagesHubPage — /meta-review/facebook
+﻿/**
+ * FacebookPagesHubPage â€” /meta-review/facebook
  *
- * GRUPO 2 — FACEBOOK PAGES
- * Hub com links para cada sub-página de permissão de Pages.
+ * GRUPO 2 â€” FACEBOOK PAGES
+ * Hub com links para cada sub-pÃ¡gina de permissÃ£o de Pages.
  */
 
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ChevronRight, Facebook, CheckCircle2, Clock, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PermissionBadge } from "../shared/PermissionBadge";
@@ -31,7 +31,7 @@ const PAGES_PERMISSIONS: {
     description: "Reads Page content, followers, and engagement data.",
     status: "KEEP",
     path: "pages-read-engagement",
-    endpoint: "GET /{page-id}?fields=…",
+    endpoint: "GET /{page-id}?fields=â€¦",
   },
   {
     permission: "pages_read_user_content",
@@ -64,7 +64,6 @@ const PAGES_PERMISSIONS: {
 ];
 
 export function FacebookPagesHubPage() {
-  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
   return (
@@ -74,12 +73,12 @@ export function FacebookPagesHubPage() {
         <Button
           variant="ghost" size="sm"
           className="gap-1.5 text-muted-foreground"
-          onClick={() => navigate(`/${slug}/meta-review`)}
+          onClick={() => navigate(`/meta-review`)}
         >
-          ← Meta Review
+          â† Meta Review
         </Button>
         <span className="text-muted-foreground/30">/</span>
-        <span className="text-xs text-muted-foreground">GRUPO 2 — FACEBOOK PAGES</span>
+        <span className="text-xs text-muted-foreground">GRUPO 2 â€” FACEBOOK PAGES</span>
       </div>
 
       <div className="flex items-center gap-3">
@@ -89,17 +88,17 @@ export function FacebookPagesHubPage() {
         <div>
           <h1 className="text-xl font-bold">Facebook Pages</h1>
           <p className="text-sm text-muted-foreground">
-            Demonstrações para as permissões de Páginas do Facebook
+            DemonstraÃ§Ãµes para as permissÃµes de PÃ¡ginas do Facebook
           </p>
         </div>
       </div>
 
-      {/* Lista de permissões */}
+      {/* Lista de permissÃµes */}
       <div className="rounded-xl border border-border overflow-hidden divide-y divide-border/50">
         {PAGES_PERMISSIONS.map((p) => (
           <button
             key={p.permission}
-            onClick={() => navigate(`/${slug}/meta-review/${p.path}`)}
+            onClick={() => navigate(`/meta-review/${p.path}`)}
             className={cn(
               "flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-secondary/20 group",
               p.status === "IMPLEMENT_LATER" && "opacity-60"

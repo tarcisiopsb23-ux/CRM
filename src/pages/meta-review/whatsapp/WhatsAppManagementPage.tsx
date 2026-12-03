@@ -1,25 +1,25 @@
-/**
- * WhatsAppManagementPage — /meta-review/whatsapp/management
+﻿/**
+ * WhatsAppManagementPage â€” /meta-review/whatsapp/management
  *
- * GRUPO 5 — WHATSAPP
- * Permissão: whatsapp_business_management
+ * GRUPO 5 â€” WHATSAPP
+ * PermissÃ£o: whatsapp_business_management
  *
- * Demonstração real do onboarding via Embedded Signup:
- *   1. Connect WhatsApp → Meta Embedded Signup
+ * DemonstraÃ§Ã£o real do onboarding via Embedded Signup:
+ *   1. Connect WhatsApp â†’ Meta Embedded Signup
  *   2. Cliente seleciona/cria empresa
  *   3. Seleciona/cria WABA
- *   4. Seleciona/adiciona número de telefone
+ *   4. Seleciona/adiciona nÃºmero de telefone
  *   5. Autoriza C8 Control
- *   6. Callback → registrar conexão → subscribed_apps → webhooks
+ *   6. Callback â†’ registrar conexÃ£o â†’ subscribed_apps â†’ webhooks
  *   7. Integration Active
  *
- * Após o Embedded Signup, chama APIs reais:
+ * ApÃ³s o Embedded Signup, chama APIs reais:
  *   GET /{waba-id}/phone_numbers
  *   POST /{phone-number-id}/register
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   MessageCircle, CheckCircle2, Loader2, ArrowRight,
   Phone, Building2, Webhook, RefreshCw, ExternalLink,
@@ -36,7 +36,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 const META_APP_ID  = import.meta.env.VITE_META_APP_ID  as string;
-// WhatsApp Config ID configurado no Meta App Dashboard → WhatsApp → Embedded Signup
+// WhatsApp Config ID configurado no Meta App Dashboard â†’ WhatsApp â†’ Embedded Signup
 const WA_CONFIG_ID = import.meta.env.VITE_META_WHATSAPP_CONFIG_ID as string | undefined;
 
 interface PhoneNumber {
@@ -64,7 +64,6 @@ const STEPS = [
 ];
 
 export function WhatsAppManagementPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [step, setStep] = useState(1);
@@ -74,11 +73,11 @@ export function WhatsAppManagementPage() {
   const [registered, setRegistered] = useState(false);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
-  // Verifica se já há WABA/token configurado
+  // Verifica se jÃ¡ hÃ¡ WABA/token configurado
   useEffect(() => {
     call({
       permission: "whatsapp_business_management",
-      group_name: "GRUPO 5 — WHATSAPP",
+      group_name: "GRUPO 5 â€” WHATSAPP",
       endpoint: "/me/whatsapp_business_accounts",
       params: { fields: "id,name,currency,country" },
     }).then(async (res) => {
@@ -97,7 +96,7 @@ export function WhatsAppManagementPage() {
   const fetchPhones = async (wabaId: string) => {
     const res = await call({
       permission: "whatsapp_business_management",
-      group_name: "GRUPO 5 — WHATSAPP",
+      group_name: "GRUPO 5 â€” WHATSAPP",
       endpoint: `/${wabaId}/phone_numbers`,
       params: { fields: "id,display_phone_number,verified_name,quality_rating,status" },
     });
@@ -110,7 +109,7 @@ export function WhatsAppManagementPage() {
 
   // Inicia Embedded Signup
   const handleEmbeddedSignup = () => {
-    if (!META_APP_ID) { toast.error("META_APP_ID não configurado."); return; }
+    if (!META_APP_ID) { toast.error("META_APP_ID nÃ£o configurado."); return; }
 
     setStep(2);
 
@@ -118,8 +117,8 @@ export function WhatsAppManagementPage() {
     const redirectUri = `${window.location.origin}/oauth/callback`;
     const state = btoa(JSON.stringify({
       provider: "whatsapp_embedded",
-      clientId: slug, slug,
-      returnTo: `/${slug}/meta-review/whatsapp/management`,
+      clientId: "",
+      returnTo: `/meta-review/whatsapp/management`,
     }));
 
     const params = new URLSearchParams({
@@ -134,14 +133,14 @@ export function WhatsAppManagementPage() {
     window.location.href = `https://www.facebook.com/v21.0/dialog/oauth?${params}`;
   };
 
-  // Registra o número de telefone
+  // Registra o nÃºmero de telefone
   const handleRegisterPhone = async () => {
-    if (!selectedPhone) { toast.error("Selecione um número primeiro."); return; }
+    if (!selectedPhone) { toast.error("Selecione um nÃºmero primeiro."); return; }
     setStep(5);
 
     const res = await call({
       permission: "whatsapp_business_management",
-      group_name: "GRUPO 5 — WHATSAPP",
+      group_name: "GRUPO 5 â€” WHATSAPP",
       endpoint: `/${selectedPhone.id}/register`,
       method: "POST",
       params: { messaging_product: "whatsapp", pin: "000000" },
@@ -151,20 +150,20 @@ export function WhatsAppManagementPage() {
       setRegistered(true);
       setTestMode("LIVE_META_TEST");
       setStep(6);
-      toast.success("Número registrado! Integração WhatsApp ativa.");
+      toast.success("NÃºmero registrado! IntegraÃ§Ã£o WhatsApp ativa.");
     } else {
-      // Se o número já está registrado, considera sucesso
+      // Se o nÃºmero jÃ¡ estÃ¡ registrado, considera sucesso
       setRegistered(true);
       setStep(6);
-      toast.info("Número já registrado ou pré-configurado via Embedded Signup.");
+      toast.info("NÃºmero jÃ¡ registrado ou prÃ©-configurado via Embedded Signup.");
     }
   };
 
   return (
     <MetaReviewLayout
       permission="whatsapp_business_management"
-      useCase="Onboard via Embedded Signup — retrieve WABA, register phone number, configure webhooks"
-      group="GRUPO 5 — WHATSAPP"
+      useCase="Onboard via Embedded Signup â€” retrieve WABA, register phone number, configure webhooks"
+      group="GRUPO 5 â€” WHATSAPP"
       groupNumber={5}
       steps={STEPS.length}
       currentStep={step}
@@ -207,26 +206,26 @@ export function WhatsAppManagementPage() {
               <CardTitle className="text-sm flex items-center gap-2">
                 <span className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold",
                   step > 1 ? "bg-emerald-500/20 text-emerald-400" : "bg-secondary text-muted-foreground")}>1</span>
-                Connect WhatsApp → Meta Embedded Signup
+                Connect WhatsApp â†’ Meta Embedded Signup
               </CardTitle>
               <CardDescription className="text-xs">
-                Fluxo oficial Meta: empresa → WABA → número de telefone.
-                NÃO requer configuração manual pelo cliente.
+                Fluxo oficial Meta: empresa â†’ WABA â†’ nÃºmero de telefone.
+                NÃƒO requer configuraÃ§Ã£o manual pelo cliente.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {phones.length > 0 ? (
                 <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                  <span className="text-sm text-emerald-400">WABA já conectada via Embedded Signup</span>
+                  <span className="text-sm text-emerald-400">WABA jÃ¡ conectada via Embedded Signup</span>
                 </div>
               ) : (
                 <>
                   {!WA_CONFIG_ID && (
                     <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-amber-400">
-                      <p className="font-semibold mb-1">VITE_META_WHATSAPP_CONFIG_ID não configurado</p>
+                      <p className="font-semibold mb-1">VITE_META_WHATSAPP_CONFIG_ID nÃ£o configurado</p>
                       <p className="text-muted-foreground">
-                        Configure o WhatsApp Config ID no .env e no Meta App Dashboard → WhatsApp → Embedded Signup.
+                        Configure o WhatsApp Config ID no .env e no Meta App Dashboard â†’ WhatsApp â†’ Embedded Signup.
                       </p>
                     </div>
                   )}
@@ -259,17 +258,17 @@ export function WhatsAppManagementPage() {
               <CardContent className="space-y-2">
                 {[
                   { label: "WABA ID",  value: wabaInfo.id },
-                  { label: "Name",     value: wabaInfo.name ?? "—" },
-                  { label: "Currency", value: wabaInfo.currency ?? "—" },
-                  { label: "Country",  value: wabaInfo.country ?? "—" },
+                  { label: "Name",     value: wabaInfo.name ?? "â€”" },
+                  { label: "Currency", value: wabaInfo.currency ?? "â€”" },
+                  { label: "Country",  value: wabaInfo.country ?? "â€”" },
                 ].map(({ label, value }) => (
                   <div key={label} className="flex justify-between text-xs">
                     <span className="text-muted-foreground">{label}:</span>
-                    <span className="font-mono text-foreground/80">{label === "WABA ID" ? `${value.slice(0, 10)}…` : value}</span>
+                    <span className="font-mono text-foreground/80">{label === "WABA ID" ? `${value.slice(0, 10)}â€¦` : value}</span>
                   </div>
                 ))}
                 <p className="text-[10px] text-muted-foreground/50 pt-1">
-                  Source: GET /me/whatsapp_business_accounts — whatsapp_business_management
+                  Source: GET /me/whatsapp_business_accounts â€” whatsapp_business_management
                 </p>
               </CardContent>
             </Card>
@@ -281,7 +280,7 @@ export function WhatsAppManagementPage() {
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Phone className="h-4 w-4 text-[#25D366]" />
-                  Phone Numbers — GET /{wabaInfo?.id}/phone_numbers
+                  Phone Numbers â€” GET /{wabaInfo?.id}/phone_numbers
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -333,8 +332,8 @@ export function WhatsAppManagementPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="rounded-lg border border-border bg-secondary/10 p-3 text-xs text-muted-foreground space-y-1">
-                  <p>1. POST /{selectedPhone.id}/register — registra o número</p>
-                  <p>2. POST /{selectedPhone.id}/subscribed_apps — inscreve webhooks</p>
+                  <p>1. POST /{selectedPhone.id}/register â€” registra o nÃºmero</p>
+                  <p>2. POST /{selectedPhone.id}/subscribed_apps â€” inscreve webhooks</p>
                   <p>3. Fields: <code className="font-mono">messages, message_deliveries, message_reads</code></p>
                 </div>
                 <Button
@@ -345,7 +344,7 @@ export function WhatsAppManagementPage() {
                   size="sm"
                 >
                   {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="h-3.5 w-3.5" />}
-                  Connect Phone → Integration Active
+                  Connect Phone â†’ Integration Active
                 </Button>
               </CardContent>
             </Card>
@@ -382,7 +381,7 @@ export function WhatsAppManagementPage() {
               </div>
 
               <p className="text-xs text-muted-foreground/60">
-                whatsapp_business_management — WABA ID: {wabaInfo?.id?.slice(0, 10)}…
+                whatsapp_business_management â€” WABA ID: {wabaInfo?.id?.slice(0, 10)}â€¦
               </p>
             </div>
           )}
@@ -394,12 +393,12 @@ export function WhatsAppManagementPage() {
           {/* Link para Meta Docs */}
           <div className="rounded-xl border border-border bg-secondary/10 p-4 space-y-2">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Configuração necessária no Meta App
+              ConfiguraÃ§Ã£o necessÃ¡ria no Meta App
             </p>
             <div className="space-y-1.5 text-xs text-muted-foreground">
-              <p>1. Meta App Dashboard → WhatsApp → Getting Started</p>
-              <p>2. Criar uma configuração de Embedded Signup</p>
-              <p>3. Variação: <strong>"Cadastro incorporado do WhatsApp"</strong></p>
+              <p>1. Meta App Dashboard â†’ WhatsApp â†’ Getting Started</p>
+              <p>2. Criar uma configuraÃ§Ã£o de Embedded Signup</p>
+              <p>3. VariaÃ§Ã£o: <strong>"Cadastro incorporado do WhatsApp"</strong></p>
               <p>4. Copiar o Config ID para <code className="font-mono">VITE_META_WHATSAPP_CONFIG_ID</code></p>
             </div>
             <Button
@@ -407,7 +406,7 @@ export function WhatsAppManagementPage() {
               onClick={() => window.open("https://developers.facebook.com/docs/whatsapp/embedded-signup/getting-started", "_blank", "noopener")}
             >
               <ExternalLink className="h-3 w-3" />
-              Meta Docs — Embedded Signup
+              Meta Docs â€” Embedded Signup
             </Button>
           </div>
 

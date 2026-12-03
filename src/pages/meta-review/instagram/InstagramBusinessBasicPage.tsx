@@ -1,23 +1,23 @@
-/**
- * InstagramBusinessBasicPage — /meta-review/instagram-login/basic
+﻿/**
+ * InstagramBusinessBasicPage â€” /meta-review/instagram-login/basic
  *
- * GRUPO 4 — INSTAGRAM LOGIN
- * Permissão: instagram_business_basic
+ * GRUPO 4 â€” INSTAGRAM LOGIN
+ * PermissÃ£o: instagram_business_basic
  *
- * Demonstração real:
- *   1. Connect Instagram (Instagram Login direto — sem Facebook)
+ * DemonstraÃ§Ã£o real:
+ *   1. Connect Instagram (Instagram Login direto â€” sem Facebook)
  *   2. Redirect para api.instagram.com/oauth/authorize
- *   3. Usuário autentica no Instagram
+ *   3. UsuÃ¡rio autentica no Instagram
  *   4. Callback retorna ao C8
  *   5. GET /me?fields=id,username,name,profile_picture_url,biography,followers_count
  *   6. Exibe conta conectada
  *
- * Este fluxo NÃO começa pelo Facebook.
- * NÃO exibe access_token.
+ * Este fluxo NÃƒO comeÃ§a pelo Facebook.
+ * NÃƒO exibe access_token.
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   Instagram, CheckCircle2, Loader2, Users,
   ArrowRight, RefreshCw, Link2,
@@ -64,7 +64,6 @@ const STEPS = [
 ];
 
 export function InstagramBusinessBasicPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [step, setStep] = useState(1);
@@ -72,11 +71,11 @@ export function InstagramBusinessBasicPage() {
   const [connected, setConnected] = useState(false);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
-  // Verifica se já há token Instagram
+  // Verifica se jÃ¡ hÃ¡ token Instagram
   useEffect(() => {
     call({
       permission: "instagram_business_basic",
-      group_name: "GRUPO 4 — INSTAGRAM LOGIN",
+      group_name: "GRUPO 4 â€” INSTAGRAM LOGIN",
       endpoint: "/me",
       params: { fields: "id,username,name,profile_picture_url,biography,followers_count,media_count,website,account_type" },
     }).then((res) => {
@@ -91,7 +90,7 @@ export function InstagramBusinessBasicPage() {
   // Inicia Instagram Login (fluxo independente do Facebook)
   const handleConnect = () => {
     if (!META_APP_ID) {
-      toast.error("META_APP_ID não configurado no .env do C8 Control.");
+      toast.error("META_APP_ID nÃ£o configurado no .env do C8 Control.");
       return;
     }
     setStep(2);
@@ -99,9 +98,8 @@ export function InstagramBusinessBasicPage() {
     const redirectUri = `${window.location.origin}/oauth/callback`;
     const state = btoa(JSON.stringify({
       provider:  "instagram_login", // diferencia do fluxo Meta/Facebook
-      clientId:  slug,
-      slug,
-      returnTo:  `/${slug}/meta-review/instagram-login/basic`,
+      clientId:  "",
+      returnTo:  `/meta-review/instagram-login/basic`,
       flow:      "instagram_business_login",
     }));
 
@@ -113,16 +111,16 @@ export function InstagramBusinessBasicPage() {
       state,
     });
 
-    // Instagram Login usa api.instagram.com, não facebook.com
+    // Instagram Login usa api.instagram.com, nÃ£o facebook.com
     window.location.href = `https://api.instagram.com/oauth/authorize?${params}`;
   };
 
-  // Busca perfil completo após callback
+  // Busca perfil completo apÃ³s callback
   const handleRetrieveAccount = async () => {
     setStep(4);
     const res = await call({
       permission: "instagram_business_basic",
-      group_name: "GRUPO 4 — INSTAGRAM LOGIN",
+      group_name: "GRUPO 4 â€” INSTAGRAM LOGIN",
       endpoint: "/me",
       params: {
         fields: "id,username,name,profile_picture_url,biography,followers_count,media_count,website,account_type",
@@ -148,7 +146,7 @@ export function InstagramBusinessBasicPage() {
     <MetaReviewLayout
       permission="instagram_business_basic"
       useCase="Connect Instagram professional account directly via Instagram Login (no Facebook required)"
-      group="GRUPO 4 — INSTAGRAM LOGIN"
+      group="GRUPO 4 â€” INSTAGRAM LOGIN"
       groupNumber={4}
       steps={STEPS.length}
       currentStep={step}
@@ -182,13 +180,13 @@ export function InstagramBusinessBasicPage() {
         })}
       </div>
 
-      {/* Nota de diferença */}
+      {/* Nota de diferenÃ§a */}
       <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-3">
-        <p className="text-xs text-orange-400 font-semibold mb-1">Instagram Login — fluxo independente</p>
+        <p className="text-xs text-orange-400 font-semibold mb-1">Instagram Login â€” fluxo independente</p>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Este fluxo não obriga o usuário a ter ou usar uma conta Facebook.
-          A autenticação ocorre diretamente em <code className="font-mono">api.instagram.com/oauth/authorize</code>,
-          demonstrando o uso de <code className="font-mono">instagram_business_basic</code> sem dependência do Facebook Login.
+          Este fluxo nÃ£o obriga o usuÃ¡rio a ter ou usar uma conta Facebook.
+          A autenticaÃ§Ã£o ocorre diretamente em <code className="font-mono">api.instagram.com/oauth/authorize</code>,
+          demonstrando o uso de <code className="font-mono">instagram_business_basic</code> sem dependÃªncia do Facebook Login.
         </p>
       </div>
 
@@ -206,8 +204,8 @@ export function InstagramBusinessBasicPage() {
                 Connect Instagram
               </CardTitle>
               <CardDescription className="text-xs">
-                Inicia o fluxo OAuth via <code className="font-mono">api.instagram.com</code> —
-                o usuário autentica no Instagram diretamente.
+                Inicia o fluxo OAuth via <code className="font-mono">api.instagram.com</code> â€”
+                o usuÃ¡rio autentica no Instagram diretamente.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -244,25 +242,25 @@ export function InstagramBusinessBasicPage() {
                 <span className={cn(
                   "flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold",
                   step > 3 ? "bg-emerald-500/20 text-emerald-400" : "bg-secondary text-muted-foreground"
-                )}>2–3</span>
-                Authorization → Return to C8
+                )}>2â€“3</span>
+                Authorization â†’ Return to C8
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="rounded-lg border border-border bg-secondary/10 p-3 text-xs text-muted-foreground space-y-1">
-                <p>→ <code className="font-mono">api.instagram.com/oauth/authorize</code></p>
-                <p>→ Usuário faz login com conta Instagram</p>
-                <p>→ Concede permissões <code className="font-mono">instagram_business_*</code></p>
-                <p>→ Callback retorna código para <code className="font-mono">/oauth/callback</code></p>
-                <p>→ Edge Function troca código por token de longa duração</p>
-                <p>→ Token salvo em <code className="font-mono">oauth_tokens</code> (nunca exposto)</p>
-                <p>→ Retorno para <code className="font-mono">/meta-review/instagram-login/basic</code></p>
+                <p>â†’ <code className="font-mono">api.instagram.com/oauth/authorize</code></p>
+                <p>â†’ UsuÃ¡rio faz login com conta Instagram</p>
+                <p>â†’ Concede permissÃµes <code className="font-mono">instagram_business_*</code></p>
+                <p>â†’ Callback retorna cÃ³digo para <code className="font-mono">/oauth/callback</code></p>
+                <p>â†’ Edge Function troca cÃ³digo por token de longa duraÃ§Ã£o</p>
+                <p>â†’ Token salvo em <code className="font-mono">oauth_tokens</code> (nunca exposto)</p>
+                <p>â†’ Retorno para <code className="font-mono">/meta-review/instagram-login/basic</code></p>
               </div>
               {step >= 3 && step < 5 && (
                 <Button onClick={handleRetrieveAccount} disabled={loading}
                   className="w-full mt-3 gap-2" size="sm">
                   {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
-                  Retrieve Account — GET /me
+                  Retrieve Account â€” GET /me
                 </Button>
               )}
             </CardContent>
@@ -309,7 +307,7 @@ export function InstagramBusinessBasicPage() {
                   </div>
                 </div>
 
-                {/* Métricas */}
+                {/* MÃ©tricas */}
                 {(igAccount.followers_count !== undefined || igAccount.media_count !== undefined) && (
                   <div className="grid grid-cols-2 gap-2">
                     {igAccount.followers_count !== undefined && (
@@ -332,14 +330,14 @@ export function InstagramBusinessBasicPage() {
                 {/* Dados retornados */}
                 <div className="rounded-lg border border-border bg-secondary/10 p-3 space-y-1.5">
                   <p className="text-xs font-semibold text-muted-foreground">
-                    Retornado por GET /me — instagram_business_basic
+                    Retornado por GET /me â€” instagram_business_basic
                   </p>
                   {[
                     { label: "Username",    value: `@${igAccount.username}` },
-                    { label: "IG User ID",  value: `${igAccount.id.slice(0, 8)}…` },
-                    { label: "Account Type",value: igAccount.account_type ?? "—" },
+                    { label: "IG User ID",  value: `${igAccount.id.slice(0, 8)}â€¦` },
+                    { label: "Account Type",value: igAccount.account_type ?? "â€”" },
                     { label: "Auth method", value: "Instagram Login (no Facebook)" },
-                    { label: "Access Token",value: "NOT DISPLAYED — server-side only" },
+                    { label: "Access Token",value: "NOT DISPLAYED â€” server-side only" },
                   ].map(({ label, value }) => (
                     <div key={label} className="flex justify-between gap-2 text-xs">
                       <span className="text-muted-foreground">{label}:</span>

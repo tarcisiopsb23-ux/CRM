@@ -1,18 +1,18 @@
-/**
- * PagesReadEngagementPage — /meta-review/pages-read-engagement
+﻿/**
+ * PagesReadEngagementPage â€” /meta-review/pages-read-engagement
  *
- * GRUPO 2 — FACEBOOK PAGES
- * Permissão: pages_read_engagement
+ * GRUPO 2 â€” FACEBOOK PAGES
+ * PermissÃ£o: pages_read_engagement
  *
- * Demonstração real:
- *   1. Selecionar Página conectada
+ * DemonstraÃ§Ã£o real:
+ *   1. Selecionar PÃ¡gina conectada
  *   2. Recuperar dados reais: GET /{page-id}?fields=name,fan_count,followers_count,...
- *   3. Mostrar informações e engagement da Página
+ *   3. Mostrar informaÃ§Ãµes e engagement da PÃ¡gina
  *   4. Identificar Meta como origem do dado
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   Users, Heart, MessageCircle, Share2, TrendingUp,
   Loader2, RefreshCw, Facebook, CheckCircle2,
@@ -48,7 +48,6 @@ const FIELDS = [
 ].join(",");
 
 export function PagesReadEngagementPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [pages, setPages] = useState<{ id: string; name: string }[]>([]);
@@ -57,11 +56,11 @@ export function PagesReadEngagementPage() {
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
   const [apiCalled, setApiCalled] = useState(false);
 
-  // Carrega lista de páginas disponíveis
+  // Carrega lista de pÃ¡ginas disponÃ­veis
   useEffect(() => {
     call({
       permission: "pages_show_list",
-      group_name: "GRUPO 2 — FACEBOOK PAGES",
+      group_name: "GRUPO 2 â€” FACEBOOK PAGES",
       endpoint: "/me/accounts",
       params: { fields: "id,name" },
     }).then((res) => {
@@ -74,10 +73,10 @@ export function PagesReadEngagementPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFetchEngagement = async () => {
-    if (!selectedPageId) { toast.error("Selecione uma Página."); return; }
+    if (!selectedPageId) { toast.error("Selecione uma PÃ¡gina."); return; }
     const res = await call({
       permission: "pages_read_engagement",
-      group_name: "GRUPO 2 — FACEBOOK PAGES",
+      group_name: "GRUPO 2 â€” FACEBOOK PAGES",
       endpoint: `/${selectedPageId}`,
       params: { fields: FIELDS },
       use_page_token: true,
@@ -88,7 +87,7 @@ export function PagesReadEngagementPage() {
       setTestMode("LIVE_META_TEST");
       setApiCalled(true);
     } else {
-      toast.error(res?.error ?? "Não foi possível recuperar os dados da Página.");
+      toast.error(res?.error ?? "NÃ£o foi possÃ­vel recuperar os dados da PÃ¡gina.");
     }
   };
 
@@ -96,7 +95,7 @@ export function PagesReadEngagementPage() {
     <MetaReviewLayout
       permission="pages_read_engagement"
       useCase="Read Page content, engagement data, and follower information"
-      group="GRUPO 2 — FACEBOOK PAGES"
+      group="GRUPO 2 â€” FACEBOOK PAGES"
       groupNumber={2}
       steps={4}
       currentStep={pageData ? 4 : selectedPageId ? 2 : 1}
@@ -108,7 +107,7 @@ export function PagesReadEngagementPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
 
-          {/* Seletor de Página */}
+          {/* Seletor de PÃ¡gina */}
           <Card className="card-surface">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm">1. Select Page</CardTitle>
@@ -117,7 +116,7 @@ export function PagesReadEngagementPage() {
               {pages.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   Conecte o Facebook primeiro em{" "}
-                  <a href={`/${slug}/meta-review/pages-show-list`}
+                  <a href={`/meta-review/pages-show-list`}
                     className="text-violet-400 hover:underline">
                     pages_show_list
                   </a>
@@ -143,14 +142,14 @@ export function PagesReadEngagementPage() {
                       ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       : <TrendingUp className="h-3.5 w-3.5" />
                     }
-                    GET /{selectedPageId?.slice(0, 6)}…?fields=fan_count,followers_count,posts,…
+                    GET /{selectedPageId?.slice(0, 6)}â€¦?fields=fan_count,followers_count,posts,â€¦
                   </Button>
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Dados da Página */}
+          {/* Dados da PÃ¡gina */}
           {pageData && (
             <Card className="card-surface border-emerald-500/20">
               <CardHeader className="pb-3">
@@ -173,12 +172,12 @@ export function PagesReadEngagementPage() {
                 )}
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Métricas */}
+                {/* MÃ©tricas */}
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { icon: Users, label: "Fans", value: pageData.fan_count?.toLocaleString("pt-BR") ?? "—" },
-                    { icon: Heart, label: "Followers", value: pageData.followers_count?.toLocaleString("pt-BR") ?? "—" },
-                    { icon: MessageCircle, label: "Talking about", value: pageData.talking_about_count?.toLocaleString("pt-BR") ?? "—" },
+                    { icon: Users, label: "Fans", value: pageData.fan_count?.toLocaleString("pt-BR") ?? "â€”" },
+                    { icon: Heart, label: "Followers", value: pageData.followers_count?.toLocaleString("pt-BR") ?? "â€”" },
+                    { icon: MessageCircle, label: "Talking about", value: pageData.talking_about_count?.toLocaleString("pt-BR") ?? "â€”" },
                   ].map(({ icon: Icon, label, value }) => (
                     <div key={label} className="rounded-lg border border-border bg-secondary/20 p-3 text-center">
                       <Icon className="h-4 w-4 text-muted-foreground mx-auto mb-1" />
@@ -192,13 +191,13 @@ export function PagesReadEngagementPage() {
                 {pageData.posts?.data && pageData.posts.data.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      Recent Posts — pages_read_engagement
+                      Recent Posts â€” pages_read_engagement
                     </p>
                     {pageData.posts.data.map((post) => (
                       <div key={post.id}
                         className="rounded-lg border border-border bg-secondary/10 p-3 space-y-2">
                         <p className="text-xs text-foreground/80 line-clamp-2">
-                          {post.message ?? "(Sem texto — publicação de mídia)"}
+                          {post.message ?? "(Sem texto â€” publicaÃ§Ã£o de mÃ­dia)"}
                         </p>
                         <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
                           <span className="flex items-center gap-1">
@@ -221,7 +220,7 @@ export function PagesReadEngagementPage() {
 
                 <div className="flex items-center gap-2 text-[11px] text-muted-foreground/60 pt-1">
                   <CheckCircle2 className="h-3 w-3 text-emerald-400/60" />
-                  Source: Meta Graph API v21.0 — pages_read_engagement
+                  Source: Meta Graph API v21.0 â€” pages_read_engagement
                 </div>
 
                 <Button

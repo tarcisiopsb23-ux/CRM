@@ -23,7 +23,7 @@
  */
 
 import { useEffect, useState, createContext, useContext } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ChevronLeft, Video, VideoOff, Shield, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LiveMetaIndicator } from "./LiveMetaIndicator";
@@ -79,7 +79,6 @@ export function MetaReviewLayout({
   permissionGranted = false,
 }: MetaReviewLayoutProps) {
   const navigate = useNavigate();
-  const { slug } = useParams<{ slug: string }>();
   const [isScreencast, setIsScreencast] = useState(() => {
     return new URLSearchParams(window.location.search).has("screencast");
   });
@@ -204,7 +203,7 @@ export function MetaReviewLayout({
                 variant="ghost"
                 size="sm"
                 className="gap-1.5 text-muted-foreground"
-                onClick={() => navigate(`/${slug}/meta-review`)}
+                onClick={() => navigate(`/meta-review`)}
               >
                 <ChevronLeft className="h-4 w-4" />
                 Meta Review

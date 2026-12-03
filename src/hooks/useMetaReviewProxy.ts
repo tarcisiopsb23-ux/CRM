@@ -10,7 +10,6 @@
  */
 
 import { useState, useCallback } from "react";
-import { useClientAuth } from "@/hooks/useClientAuth";
 import { supabase } from "@/lib/supabase";
 import type { ApiCallResult } from "@/pages/meta-review/shared/types";
 
@@ -39,24 +38,13 @@ export function useMetaReviewProxy(): UseMetaReviewProxyReturn {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Usa a sessão do ClientAuthContext para enviar o JWT correto na Edge Function
-  const { auth } = useClientAuth();
-  const accessToken = auth?.session?.access_token;
-
   const call = useCallback(async (options: ProxyCallOptions): Promise<ApiCallResult | null> => {
     setLoading(true);
     setError(null);
 
     try {
-      // Envia o JWT do dashboard do cliente no header Authorization
-      const headers: Record<string, string> = {};
-      if (accessToken) {
-        headers["Authorization"] = `Bearer ${accessToken}`;
-      }
-
       const { data, error: fnError } = await supabase.functions.invoke("meta-review-proxy", {
         body: options,
-        headers,
       });
 
       if (fnError) {
@@ -82,7 +70,7 @@ export function useMetaReviewProxy(): UseMetaReviewProxyReturn {
     } finally {
       setLoading(false);
     }
-  }, [accessToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reset = useCallback(() => {
     setResult(null);

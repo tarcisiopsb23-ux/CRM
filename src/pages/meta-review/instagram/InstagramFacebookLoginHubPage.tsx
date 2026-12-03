@@ -1,16 +1,16 @@
-/**
- * InstagramFacebookLoginHubPage — /meta-review/instagram-facebook-login
+﻿/**
+ * InstagramFacebookLoginHubPage â€” /meta-review/instagram-facebook-login
  *
- * GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN
- * Hub com as três permissões do grupo e links para cada demo.
+ * GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN
+ * Hub com as trÃªs permissÃµes do grupo e links para cada demo.
  *
- * Contexto técnico:
- *   Este fluxo usa o Facebook Login para autenticar e, a partir da Página
+ * Contexto tÃ©cnico:
+ *   Este fluxo usa o Facebook Login para autenticar e, a partir da PÃ¡gina
  *   Facebook conectada, acessar a conta profissional do Instagram vinculada.
- *   É diferente do Instagram Login (Grupo 4), que autentica diretamente no Instagram.
+ *   Ã‰ diferente do Instagram Login (Grupo 4), que autentica diretamente no Instagram.
  */
 
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Instagram, ChevronRight, CheckCircle2, Clock,
   Eye, MessageSquare, Heart, Image,
@@ -72,7 +72,6 @@ const PERMISSIONS: {
 ];
 
 export function InstagramFacebookLoginHubPage() {
-  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
   const ready = PERMISSIONS.filter((p) => p.status === "KEEP");
@@ -84,11 +83,11 @@ export function InstagramFacebookLoginHubPage() {
       {/* Breadcrumb */}
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground"
-          onClick={() => navigate(`/${slug}/meta-review`)}>
-          ← Meta Review
+          onClick={() => navigate(`/meta-review`)}>
+          â† Meta Review
         </Button>
         <span className="text-muted-foreground/30">/</span>
-        <span className="text-xs text-muted-foreground">GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN</span>
+        <span className="text-xs text-muted-foreground">GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN</span>
       </div>
 
       {/* Header */}
@@ -99,30 +98,30 @@ export function InstagramFacebookLoginHubPage() {
         <div>
           <h1 className="text-xl font-bold">Instagram via Facebook Login</h1>
           <p className="text-sm text-muted-foreground">
-            Acesso ao Instagram profissional via conta Facebook e Página vinculada
+            Acesso ao Instagram profissional via conta Facebook e PÃ¡gina vinculada
           </p>
         </div>
       </div>
 
-      {/* Nota técnica */}
+      {/* Nota tÃ©cnica */}
       <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 space-y-2">
         <p className="text-xs font-semibold text-blue-400 uppercase tracking-wider">Como funciona este fluxo</p>
         <div className="space-y-1 text-xs text-muted-foreground leading-relaxed">
-          <p>1. Usuário autentica com Facebook Login (permissões: <code className="font-mono">pages_show_list</code> + <code className="font-mono">instagram_basic</code>)</p>
-          <p>2. C8 Control lista as Páginas Facebook do usuário</p>
-          <p>3. Para cada Página, busca a conta Instagram profissional vinculada</p>
-          <p>4. Usuário confirma qual conta conectar ao C8 Control</p>
+          <p>1. UsuÃ¡rio autentica com Facebook Login (permissÃµes: <code className="font-mono">pages_show_list</code> + <code className="font-mono">instagram_basic</code>)</p>
+          <p>2. C8 Control lista as PÃ¡ginas Facebook do usuÃ¡rio</p>
+          <p>3. Para cada PÃ¡gina, busca a conta Instagram profissional vinculada</p>
+          <p>4. UsuÃ¡rio confirma qual conta conectar ao C8 Control</p>
         </div>
         <p className="text-[11px] text-blue-400/60 italic">
           Diferente do Grupo 4 (Instagram Login), que autentica diretamente no Instagram sem passar pelo Facebook.
         </p>
       </div>
 
-      {/* Permissões com demo */}
+      {/* PermissÃµes com demo */}
       <div className="rounded-xl border border-border overflow-hidden divide-y divide-border/50">
         {ready.map((p) => (
           <button key={p.permission}
-            onClick={() => navigate(`/${slug}/meta-review/${p.path}`)}
+            onClick={() => navigate(`/meta-review/${p.path}`)}
             className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-secondary/20 group">
             <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
             <div className="flex-1 min-w-0 space-y-1">
@@ -141,7 +140,7 @@ export function InstagramFacebookLoginHubPage() {
         ))}
       </div>
 
-      {/* Permissões futuras */}
+      {/* PermissÃµes futuras */}
       <div className="space-y-3">
         {later.map((p) => (
           <NotReadyBanner
@@ -149,8 +148,8 @@ export function InstagramFacebookLoginHubPage() {
             permission={p.permission}
             reason="planned"
             plannedFor={p.permission === "instagram_content_publish"
-              ? "Fase 8 — Conteúdo IA / Publicação Automática"
-              : "Módulo Analytics futuro"}
+              ? "Fase 8 â€” ConteÃºdo IA / PublicaÃ§Ã£o AutomÃ¡tica"
+              : "MÃ³dulo Analytics futuro"}
           />
         ))}
       </div>

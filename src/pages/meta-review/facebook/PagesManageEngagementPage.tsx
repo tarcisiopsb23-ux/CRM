@@ -1,11 +1,11 @@
-/**
- * PagesManageEngagementPage — /meta-review/pages-manage-engagement
- * Permissão: pages_manage_engagement
- * Demonstra: POST /{comment-id}/comments para responder comentário real
+﻿/**
+ * PagesManageEngagementPage â€” /meta-review/pages-manage-engagement
+ * PermissÃ£o: pages_manage_engagement
+ * Demonstra: POST /{comment-id}/comments para responder comentÃ¡rio real
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import { MessageCircle, Loader2, Send, CheckCircle2, Hash, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,18 +20,17 @@ import { toast } from "sonner";
 interface Post { id: string; message?: string; story?: string; comments?: { data: { id: string; message: string; from?: { name: string } }[] }; }
 
 export function PagesManageEngagementPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
   const [pages, setPages] = useState<{ id: string; name: string }[]>([]);
   const [selectedPageId, setSelectedPageId] = useState("");
   const [posts, setPosts] = useState<Post[]>([]);
   const [selectedComment, setSelectedComment] = useState<{ postId: string; commentId: string; commentText: string } | null>(null);
-  const [replyText, setReplyText] = useState("Olá! Obrigado pelo comentário. Em que posso ajudar?");
+  const [replyText, setReplyText] = useState("OlÃ¡! Obrigado pelo comentÃ¡rio. Em que posso ajudar?");
   const [replySent, setReplySent] = useState(false);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
   useEffect(() => {
-    call({ permission: "pages_show_list", group_name: "GRUPO 2 — FACEBOOK PAGES", endpoint: "/me/accounts", params: { fields: "id,name" } })
+    call({ permission: "pages_show_list", group_name: "GRUPO 2 â€” FACEBOOK PAGES", endpoint: "/me/accounts", params: { fields: "id,name" } })
       .then((res) => {
         if (res?.success) {
           const pgs = ((res.data as any)?.data ?? []) as { id: string; name: string }[];
@@ -45,7 +44,7 @@ export function PagesManageEngagementPage() {
     if (!selectedPageId) return;
     const res = await call({
       permission: "pages_read_engagement",
-      group_name: "GRUPO 2 — FACEBOOK PAGES",
+      group_name: "GRUPO 2 â€” FACEBOOK PAGES",
       endpoint: `/${selectedPageId}/posts`,
       params: { fields: "id,message,story,comments{id,message,from}", limit: 5 },
       use_page_token: true, page_id: selectedPageId,
@@ -57,10 +56,10 @@ export function PagesManageEngagementPage() {
   };
 
   const handleReply = async () => {
-    if (!selectedComment || !replyText.trim()) { toast.error("Selecione um comentário e escreva a resposta."); return; }
+    if (!selectedComment || !replyText.trim()) { toast.error("Selecione um comentÃ¡rio e escreva a resposta."); return; }
     const res = await call({
       permission: "pages_manage_engagement",
-      group_name: "GRUPO 2 — FACEBOOK PAGES",
+      group_name: "GRUPO 2 â€” FACEBOOK PAGES",
       endpoint: `/${selectedComment.commentId}/comments`,
       method: "POST",
       params: { message: replyText.trim() },
@@ -79,7 +78,7 @@ export function PagesManageEngagementPage() {
     <MetaReviewLayout
       permission="pages_manage_engagement"
       useCase="Reply to Facebook Page comments via Meta API"
-      group="GRUPO 2 — FACEBOOK PAGES" groupNumber={2}
+      group="GRUPO 2 â€” FACEBOOK PAGES" groupNumber={2}
       steps={4} currentStep={replySent ? 4 : selectedComment ? 3 : posts.length > 0 ? 2 : 1}
       testMode={testMode}
       docsUrl="https://developers.facebook.com/docs/graph-api/reference/comment/"
@@ -104,7 +103,7 @@ export function PagesManageEngagementPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {pages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Conecte uma Página em pages_show_list primeiro.</p>
+                <p className="text-sm text-muted-foreground">Conecte uma PÃ¡gina em pages_show_list primeiro.</p>
               ) : (
                 <>
                   <select value={selectedPageId} onChange={(e) => { setSelectedPageId(e.target.value); setPosts([]); }}
@@ -120,7 +119,7 @@ export function PagesManageEngagementPage() {
             </CardContent>
           </Card>
 
-          {/* Posts e comentários */}
+          {/* Posts e comentÃ¡rios */}
           {posts.length > 0 && (
             <Card className="card-surface">
               <CardHeader className="pb-3">
@@ -151,7 +150,7 @@ export function PagesManageEngagementPage() {
                       </button>
                     ))}
                     {(!post.comments?.data || post.comments.data.length === 0) && (
-                      <p className="text-[11px] text-muted-foreground/40 ml-4">Sem comentários neste post</p>
+                      <p className="text-[11px] text-muted-foreground/40 ml-4">Sem comentÃ¡rios neste post</p>
                     )}
                   </div>
                 ))}

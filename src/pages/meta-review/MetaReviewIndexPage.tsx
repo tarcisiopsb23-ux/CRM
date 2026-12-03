@@ -5,7 +5,7 @@
  * Mostra status real de cada permissão, link para a demo e recomendação.
  */
 
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Shield, ExternalLink, ChevronRight, CheckCircle2,
   AlertTriangle, Clock, XCircle, Eye,
@@ -410,7 +410,6 @@ function StatusIcon({ status }: { status: PermissionStatus }) {
 
 export function MetaReviewIndexPage() {
   const navigate = useNavigate();
-  const { slug } = useParams<{ slug: string }>();
   const stats = useStats();
 
   const groupedPermissions = GROUPS.map((group) => ({
@@ -501,7 +500,7 @@ export function MetaReviewIndexPage() {
                           : "opacity-70"
                       )}
                       onClick={() => {
-                        if (p.demoPath) navigate(`/${slug}/meta-review/${p.demoPath}`);
+                        if (p.demoPath) navigate(`/meta-review/${p.demoPath}`);
                       }}
                     >
                       {/* Permission */}
