@@ -282,10 +282,7 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
   const conversationKpis = useClientConversationKpis(organizationId, clientId, dateRange);
 
   const totals = useMemo(() => {
-<<<<<<< HEAD
-=======
     // Usa daily_metrics quando disponível; fallback para campaign_data quando vazia
->>>>>>> maestria/main
     const source = dailyMetrics.length > 0 ? dailyMetrics : null;
     if (source) {
       return source.reduce((acc, curr) => ({
@@ -297,11 +294,7 @@ export function ClientPerformanceTab({ organizationId, clientId }: { organizatio
         clicks:      acc.clicks      + (curr.total_clicks      || curr.clicks      || 0),
       }), { spend: 0, leads: 0, sales: 0, revenue: 0, impressions: 0, clicks: 0 });
     }
-<<<<<<< HEAD
-    // Fallback: agrega de campaign_data quando daily_metrics estiver vazia
-=======
     // Fallback: agrega de campaign_data (granularidade por campanha × dia)
->>>>>>> maestria/main
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((campaignDataQuery.data ?? []) as any[]).reduce((acc, curr) => ({
       spend:       acc.spend       + (curr.spend       || 0),

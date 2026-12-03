@@ -26,17 +26,12 @@ export function EmailTemplatesTab() {
   useEffect(() => {
     if (isLoading || seeded || !organizationId) return;
     setSeeded(true);
-<<<<<<< HEAD
-    const existingSlugs = new Set(templates.map(t => t.slug));
-    const missingSlugs  = DEFAULT_TEMPLATES.filter(t => !existingSlugs.has(t.slug));
-=======
 
     // Verifica quais slugs já existem no banco
     const existingSlugs = new Set(templates.map(t => t.slug));
     const missingSlugs  = DEFAULT_TEMPLATES.filter(t => !existingSlugs.has(t.slug));
 
     // Se há templates novos que ainda não estão no banco, faz o seed deles
->>>>>>> maestria/main
     if (missingSlugs.length > 0 || templates.length === 0) {
       seedDefaults.mutate();
     }

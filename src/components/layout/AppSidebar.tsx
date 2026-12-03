@@ -26,11 +26,6 @@ import {
   ShieldCheck,
   TrendingUp,
   ImagePlay,
-<<<<<<< HEAD
-  GitBranch,
-  Inbox,
-  Users,
-=======
   Bot,
   BookOpen,
   GitBranch,
@@ -40,7 +35,6 @@ import {
   Wifi,
   Headphones,
   Inbox,
->>>>>>> maestria/main
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -78,22 +72,12 @@ const navItems: (
     label: "Mensagens",
     icon: MessageCircle,
     children: [
-<<<<<<< HEAD
-      { title: "Caixa de Entrada", url: "/whatsapp", icon: Inbox, module: "whatsapp" },
-      { title: "Histórico", url: "/whatsapp/historico", icon: History, module: "whatsapp" },
-      { title: "Templates WhatsApp", url: "/whatsapp/templates", icon: FileText, module: "whatsapp" },
-      { title: "Contatos", url: "/contacts", icon: Users, module: "whatsapp" },
-    ]
-  },
-  { type: "item", title: "Flow Builder", url: "/flow-builder", icon: GitBranch, module: null },
-=======
       { title: "Caixa de Entrada",    url: "/whatsapp",           icon: Inbox,          module: "whatsapp" },
       { title: "Histórico",           url: "/whatsapp/historico", icon: History,         module: "whatsapp" },
       { title: "Templates WhatsApp",  url: "/whatsapp/templates", icon: MessageSquare,   module: "whatsapp" },
       { title: "Contatos",            url: "/contacts",           icon: Users,           module: "whatsapp" },
     ],
   },
->>>>>>> maestria/main
   // { type: "item", title: "Reuniões IA", url: "/meetings", icon: Sparkles, module: "meetings" }, // módulo desativado
   { type: "item", title: "Gestão de Pessoas", url: "/team", icon: UsersRound, module: "team" },
   {
@@ -131,11 +115,8 @@ export function AppSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [comercialExpanded, setComercialExpanded] = useState(true);
   const [mensagensExpanded, setMensagensExpanded] = useState(true);
-<<<<<<< HEAD
-=======
   const [conteudoExpanded, setConteudoExpanded] = useState(false);
   const [maestriaExpanded, setMaestriaExpanded] = useState(false);
->>>>>>> maestria/main
   const location = useLocation();
   const orgId = useOrganization();
   const { data: orgData } = useOrganizationData(orgId);
@@ -239,11 +220,7 @@ export function AppSidebar() {
             return (
               <div key={item.label} className="mb-1">
                 <button
-<<<<<<< HEAD
-                  onClick={toggleExpanded}
-=======
                   onClick={() => item.label === "Comercial" ? setComercialExpanded(!comercialExpanded) : item.label === "Chatbot" ? setMaestriaExpanded(!maestriaExpanded) : item.label === "Mensagens" ? setMensagensExpanded(!mensagensExpanded) : setConteudoExpanded(!conteudoExpanded)}
->>>>>>> maestria/main
                   className={cn(
                     "w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 group relative overflow-hidden",
                     "text-sidebar-foreground/80 hover:text-sidebar-foreground",
@@ -258,11 +235,7 @@ export function AppSidebar() {
                     <>
                       <span className="flex-1 text-left">{item.label}</span>
                       <ChevronDown
-<<<<<<< HEAD
-                        className={cn("h-4 w-4 transition-all duration-300 text-sidebar-foreground/50 group-hover:text-sidebar-foreground", isExpanded && "rotate-180")}
-=======
                         className={cn("h-4 w-4 transition-all duration-300 text-sidebar-foreground/50 group-hover:text-sidebar-foreground", (item.label === "Comercial" ? comercialExpanded : item.label === "Chatbot" ? maestriaExpanded : item.label === "Mensagens" ? mensagensExpanded : conteudoExpanded) && "rotate-180")}
->>>>>>> maestria/main
                       />
                     </>
                   )}
@@ -270,11 +243,7 @@ export function AppSidebar() {
                 <div 
                   className={cn(
                     "overflow-hidden transition-all duration-300 ease-out",
-<<<<<<< HEAD
-                    !collapsed && isExpanded ? "max-h-96 opacity-100 mt-1.5" : "max-h-0 opacity-0 mt-0"
-=======
                     !collapsed && (item.label === "Comercial" ? comercialExpanded : item.label === "Chatbot" ? maestriaExpanded : item.label === "Mensagens" ? mensagensExpanded : conteudoExpanded) ? "max-h-96 opacity-100 mt-1.5" : "max-h-0 opacity-0 mt-0"
->>>>>>> maestria/main
                   )}
                 >
                   <div className="space-y-0.5 pl-1 border-l-2 border-sidebar-primary/40 ml-3">

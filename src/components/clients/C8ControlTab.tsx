@@ -384,40 +384,16 @@ export function C8ControlTab({ clientId, clientName, organizationId, c8ControlEn
     if (!resetTarget?.email) return;
     setIsResetting(true);
     try {
-<<<<<<< HEAD
-      const fnUrl   = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-reset-password`;
-      const { data: { session } } = await supabase.auth.getSession();
-      const accessToken = session?.access_token ?? "";
-=======
       const fnUrl   = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/c8-forgot-password`;
       const { data: { session } } = await supabase.auth.getSession();
       const accessToken = session?.access_token ?? "";
       // clientId is a UUID (clients.id), not a slug — omit slug and let EF resolve by email
->>>>>>> maestria/main
       const res = await fetch(fnUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
-<<<<<<< HEAD
-        body: JSON.stringify({
-          client_id:   clientId,
-          email:       resetTarget.email.trim().toLowerCase(),
-          client_name: resetTarget.name ?? undefined,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error((data as any).error ?? "Erro ao resetar senha.");
-        return;
-      }
-      toast.success(`Nova senha temporária enviada para ${resetTarget.email}`);
-      if ((data as any).warning) toast.warning((data as any).warning);
-      setResetTarget(null);
-    } catch {
-      toast.error("Erro ao resetar senha.");
-=======
         body: JSON.stringify({ email: resetTarget.email.trim().toLowerCase() }),
       });
       const data = await res.json().catch(() => ({}));
@@ -434,7 +410,6 @@ export function C8ControlTab({ clientId, clientName, organizationId, c8ControlEn
       setResetTarget(null);
     } catch {
       toast.error("Erro ao enviar e-mail de redefinição.");
->>>>>>> maestria/main
     } finally {
       setIsResetting(false);
     }
