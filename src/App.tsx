@@ -154,8 +154,10 @@ export default function App() {
               <UserPreferencesProvider>
                 <Routes>
 
-                  {/* ÔöÇÔöÇ Admin Login ÔöÇÔöÇ */}
+                  {/* ── Admin Login ── */}
                   <Route path="/admin/login" element={<LoginPage />} />
+                  {/* Redirect /login → /admin/login para compatibilidade */}
+                  <Route path="/login" element={<Navigate to="/admin/login" replace />} />
                   <Route path="/complete-registration" element={<CompleteRegistrationPage />} />
                   <Route path="/set-password" element={<SetPasswordPage />} />
                   <Route path="/redefine-senha" element={<SetPasswordPage />} />
