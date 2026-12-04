@@ -89,44 +89,55 @@ Deno.serve(async (req: Request) => {
       const bankB = await getClientBankB(tenantId);
       if (!bankB) return json({ users: [], count: 0, tenant_id: tenantId });
 
-      // Tenta com filtro is_support; se a coluna não existir (banco legado), faz sem o filtro
-      let users: Record<string, unknown>[] = [];
-      const { data: usersWithFilter, error: errWithFilter } = await bankB
-        .from("crm_users")
-        .select("id, email, full_name, role, active, is_support, last_seen_at, created_at")
+      // Lê dashboard_users (tabela atual do Banco B — crm_users era legado e não existe mais)
+      const { data: dashUsers, error: dashErr } = await bankB
+        .from("dashboard_users")
+        .select("id, email, full_name, role, active, is_support, auth_user_id, created_at")
         .eq("active", true)
-        .neq("is_support", true)
         .order("created_at", { ascending: true });
 
-      if (errWithFilter) {
-        // Coluna is_support não existe — banco legado, busca sem filtro
-        // O frontend filtrará pelo email quando necessário
-        console.warn("[c8-data-proxy] is_support não existe, usando fallback sem filtro:", errWithFilter.message);
-        const { data: fallbackUsers, error: fallbackErr } = await bankB
-          .from("crm_users")
-          .select("id, email, full_name, role, active, last_seen_at, created_at")
-          .eq("active", true)
-          .order("created_at", { ascending: true });
-        if (fallbackErr) {
-          console.error("[c8-data-proxy] crm_users fallback error:", fallbackErr);
-          return json({ users: [], count: 0, tenant_id: tenantId });
-        }
-        users = (fallbackUsers ?? []) as Record<string, unknown>[];
-      } else {
-        users = (usersWithFilter ?? []) as Record<string, unknown>[];
+      if (dashErr) {
+        console.error("[c8-data-proxy] dashboard_users error:", dashErr);
+        return json({ users: [], count: 0, tenant_id: tenantId });
       }
 
-      const mapped = users.map((u) => ({
-        id:             u.id,
-        user_id:        u.id,
-        email:          u.email,
-        name:           u.full_name ?? null,
-        role:           u.role,
-        active:         u.active,
-        is_support:     u.is_support ?? false,
-        last_access_at: u.last_seen_at ?? null,
-        created_at:     u.created_at,
-      }));
+      const users = (dashUsers ?? []) as Record<string, unknown>[];
+
+      // Busca last_sign_in_at de auth.users via admin API para cruzar com os usuários
+      // Supabase Auth atualiza last_sign_in_at automaticamente a cada login
+      const authUserMap = new Map<string, string>();
+      try {
+        const { data: authList } = await bankB.auth.admin.listUsers({ perPage: 1000 });
+        for (const au of authList?.users ?? []) {
+          if (au.last_sign_in_at) {
+            authUserMap.set(au.id, au.last_sign_in_at);
+            if (au.email) authUserMap.set(au.email, au.last_sign_in_at);
+          }
+        }
+      } catch (e) {
+        console.warn("[c8-data-proxy] auth.admin.listUsers failed:", e);
+      }
+
+      const mapped = users
+        .filter((u) => !(u.is_support as boolean))
+        .map((u) => {
+          // Tenta encontrar last_sign_in_at pelo auth_user_id ou pelo email
+          const lastSignIn =
+            authUserMap.get(u.auth_user_id as string) ??
+            authUserMap.get(u.email as string) ??
+            null;
+          return {
+            id:             u.id,
+            user_id:        u.auth_user_id ?? u.id,
+            email:          u.email,
+            name:           u.full_name ?? null,
+            role:           u.role ?? null,
+            active:         u.active,
+            is_support:     u.is_support ?? false,
+            last_access_at: lastSignIn,
+            created_at:     u.created_at,
+          };
+        });
 
       return json({ users: mapped, count: mapped.length, tenant_id: tenantId });
     }
