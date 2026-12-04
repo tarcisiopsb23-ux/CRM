@@ -1,21 +1,21 @@
-/**
- * FacebookLoginDemoPage — /meta-review/facebook-login
+﻿/**
+ * FacebookLoginDemoPage â€” /meta-review/facebook-login
  *
- * GRUPO 1 — FACEBOOK AUTHENTICATION
- * Permissões: public_profile, email
+ * GRUPO 1 â€” FACEBOOK AUTHENTICATION
+ * PermissÃµes: public_profile, email
  *
- * Demonstração real:
- *   1. Botão Connect Facebook
+ * DemonstraÃ§Ã£o real:
+ *   1. BotÃ£o Connect Facebook
  *   2. Fluxo OAuth Meta com scopes public_profile + email
  *   3. Callback retorna ao C8
  *   4. Chamada real a GET /me?fields=id,name,email,picture
- *   5. Exibição segura do usuário autenticado (sem token)
+ *   5. ExibiÃ§Ã£o segura do usuÃ¡rio autenticado (sem token)
  *
- * NÃO exibe access_token em nenhum momento.
+ * NÃƒO exibe access_token em nenhum momento.
  */
 
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Facebook, CheckCircle2, Loader2, User,
   ArrowRight, RefreshCw, LogOut,
@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 
 const META_APP_ID = import.meta.env.VITE_META_APP_ID as string;
 
-// Scopes mínimos para demo: apenas identidade + email
+// Scopes mÃ­nimos para demo: apenas identidade + email
 const FB_LOGIN_SCOPES = "public_profile,email";
 
 interface MetaUser {
@@ -45,7 +45,7 @@ interface MetaUser {
   picture?: { data: { url: string } };
 }
 
-// ── Steps da demonstração ─────────────────────────────────────────────────────
+// â”€â”€ Steps da demonstraÃ§Ã£o â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const STEPS = [
   "Connect Facebook",
   "Authorization",
@@ -55,7 +55,6 @@ const STEPS = [
 ];
 
 export function FacebookLoginDemoPage() {
-  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const organizationId = useMetaReviewOrg();
   const { call, loading: apiLoading } = useMetaReviewProxy();
@@ -66,7 +65,7 @@ export function FacebookLoginDemoPage() {
   const [checkingToken, setCheckingToken] = useState(true);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
-  // Verifica se já há token Meta salvo para esta org
+  // Verifica se jÃ¡ hÃ¡ token Meta salvo para esta org
   useEffect(() => {
     if (!organizationId) return;
     setCheckingToken(true);
@@ -86,15 +85,15 @@ export function FacebookLoginDemoPage() {
       .maybeSingle()
       .then(({ data }) => {
         setHasToken(!!data?.id);
-        if (data?.id) setStep(3); // já conectado, pula para "Retrieve"
+        if (data?.id) setStep(3); // jÃ¡ conectado, pula para "Retrieve"
       })
       .catch(() => {})
       .finally(() => setCheckingToken(false));
 
-    // Alternativa mais simples: chama o proxy e vê se tem token
+    // Alternativa mais simples: chama o proxy e vÃª se tem token
     call({
       permission: "public_profile",
-      group_name: "GRUPO 1 — FACEBOOK AUTHENTICATION",
+      group_name: "GRUPO 1 â€” FACEBOOK AUTHENTICATION",
       endpoint: "/me",
       params: { fields: "id" },
     }).then((res) => {
@@ -109,15 +108,14 @@ export function FacebookLoginDemoPage() {
   // Inicia fluxo OAuth Meta para obter public_profile + email
   const handleConnect = () => {
     if (!META_APP_ID) {
-      toast.error("META_APP_ID não configurado. Verifique o .env do C8 Control.");
+      toast.error("META_APP_ID nÃ£o configurado. Verifique o .env do C8 Control.");
       return;
     }
     const redirectUri = `${window.location.origin}/oauth/callback`;
     const state = btoa(JSON.stringify({
       provider: "meta",
-      clientId: slug,  // usado pelo OAuthCallbackPage para retornar aqui
-      slug,
-      returnTo: `/${slug}/meta-review/facebook-login`,
+      clientId: "",
+      returnTo: `/meta-review/facebook-login`,
     }));
 
     const params = new URLSearchParams({
@@ -126,7 +124,7 @@ export function FacebookLoginDemoPage() {
       scope:         FB_LOGIN_SCOPES,
       response_type: "code",
       state,
-      auth_type:     "rerequest", // força mostrar tela de permissão
+      auth_type:     "rerequest", // forÃ§a mostrar tela de permissÃ£o
     });
 
     setStep(1);
@@ -138,7 +136,7 @@ export function FacebookLoginDemoPage() {
     setStep(3);
     const res = await call({
       permission: "public_profile",
-      group_name: "GRUPO 1 — FACEBOOK AUTHENTICATION",
+      group_name: "GRUPO 1 â€” FACEBOOK AUTHENTICATION",
       endpoint: "/me",
       method: "GET",
       params: { fields: "id,name,email,picture.type(large)" },
@@ -148,9 +146,9 @@ export function FacebookLoginDemoPage() {
       setMetaUser(res.data as MetaUser);
       setTestMode("LIVE_META_TEST");
       setStep(4);
-      toast.success("Usuário Meta recuperado com sucesso!");
+      toast.success("UsuÃ¡rio Meta recuperado com sucesso!");
     } else {
-      toast.error(res?.error ?? "Erro ao recuperar dados do usuário Meta.");
+      toast.error(res?.error ?? "Erro ao recuperar dados do usuÃ¡rio Meta.");
     }
   };
 
@@ -164,8 +162,8 @@ export function FacebookLoginDemoPage() {
   return (
     <MetaReviewLayout
       permission="public_profile + email"
-      useCase="Facebook Login — identify authenticated user and display connected account"
-      group="GRUPO 1 — FACEBOOK AUTHENTICATION"
+      useCase="Facebook Login â€” identify authenticated user and display connected account"
+      group="GRUPO 1 â€” FACEBOOK AUTHENTICATION"
       groupNumber={1}
       steps={STEPS.length}
       currentStep={Math.max(step, 1)}
@@ -174,7 +172,7 @@ export function FacebookLoginDemoPage() {
       currentAction={STEPS[step - 1]}
       permissionGranted={hasToken}
     >
-      {/* ── Step Progress ── */}
+      {/* â”€â”€ Step Progress â”€â”€ */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {STEPS.map((label, i) => {
           const stepNum = i + 1;
@@ -205,10 +203,10 @@ export function FacebookLoginDemoPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* ── Coluna esquerda: fluxo de demonstração ── */}
+        {/* â”€â”€ Coluna esquerda: fluxo de demonstraÃ§Ã£o â”€â”€ */}
         <div className="space-y-4">
 
-          {/* Step 1 — Connect */}
+          {/* Step 1 â€” Connect */}
           <Card className={cn("card-surface transition-all", step >= 1 && "border-violet-500/20")}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -223,19 +221,19 @@ export function FacebookLoginDemoPage() {
               </div>
               <CardDescription className="text-xs">
                 Inicia o fluxo oficial OAuth 2.0 com o Meta App C8 Control.
-                Permissões solicitadas: <code className="font-mono">public_profile</code>, <code className="font-mono">email</code>
+                PermissÃµes solicitadas: <code className="font-mono">public_profile</code>, <code className="font-mono">email</code>
               </CardDescription>
             </CardHeader>
             <CardContent>
               {checkingToken ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Verificando conexão...
+                  Verificando conexÃ£o...
                 </div>
               ) : hasToken ? (
                 <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                  <span className="text-sm text-emerald-400">Conta Meta já conectada</span>
+                  <span className="text-sm text-emerald-400">Conta Meta jÃ¡ conectada</span>
                 </div>
               ) : (
                 <Button
@@ -250,7 +248,7 @@ export function FacebookLoginDemoPage() {
             </CardContent>
           </Card>
 
-          {/* Step 2 — Authorization */}
+          {/* Step 2 â€” Authorization */}
           <Card className={cn("card-surface transition-all", step >= 2 && "border-violet-500/20", step < 2 && "opacity-50")}>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -261,13 +259,13 @@ export function FacebookLoginDemoPage() {
                 Authorization
               </CardTitle>
               <CardDescription className="text-xs">
-                Usuário autoriza as permissões solicitadas no diálogo oficial do Meta.
+                UsuÃ¡rio autoriza as permissÃµes solicitadas no diÃ¡logo oficial do Meta.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="rounded-lg border border-border bg-secondary/20 p-3 space-y-1.5">
-                <p className="text-xs font-semibold text-muted-foreground">Permissões solicitadas:</p>
-                {["public_profile — Nome e foto do perfil", "email — Endereço de e-mail"].map((p) => (
+                <p className="text-xs font-semibold text-muted-foreground">PermissÃµes solicitadas:</p>
+                {["public_profile â€” Nome e foto do perfil", "email â€” EndereÃ§o de e-mail"].map((p) => (
                   <div key={p} className="flex items-center gap-2 text-xs text-muted-foreground">
                     <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
                     <code className="font-mono">{p}</code>
@@ -277,7 +275,7 @@ export function FacebookLoginDemoPage() {
             </CardContent>
           </Card>
 
-          {/* Step 3 — Return to C8 */}
+          {/* Step 3 â€” Return to C8 */}
           <Card className={cn("card-surface transition-all", step >= 3 && "border-violet-500/20", step < 3 && "opacity-50")}>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -290,10 +288,10 @@ export function FacebookLoginDemoPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="rounded-lg border border-border bg-secondary/20 p-3 text-xs text-muted-foreground space-y-1">
-                <p>→ Meta redireciona para <code className="font-mono text-foreground/70">/oauth/callback</code></p>
-                <p>→ C8 troca o código por token via Edge Function <code className="font-mono text-foreground/70">oauth-exchange</code></p>
-                <p>→ Token salvo em <code className="font-mono text-foreground/70">oauth_tokens</code> (nunca exposto ao browser)</p>
-                <p>→ Retorno para <code className="font-mono text-foreground/70">/meta-review/facebook-login</code></p>
+                <p>â†’ Meta redireciona para <code className="font-mono text-foreground/70">/oauth/callback</code></p>
+                <p>â†’ C8 troca o cÃ³digo por token via Edge Function <code className="font-mono text-foreground/70">oauth-exchange</code></p>
+                <p>â†’ Token salvo em <code className="font-mono text-foreground/70">oauth_tokens</code> (nunca exposto ao browser)</p>
+                <p>â†’ Retorno para <code className="font-mono text-foreground/70">/meta-review/facebook-login</code></p>
               </div>
               {hasToken && step === 3 && (
                 <Button
@@ -303,13 +301,13 @@ export function FacebookLoginDemoPage() {
                   size="sm"
                 >
                   {apiLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
-                  Retrieve User — GET /me
+                  Retrieve User â€” GET /me
                 </Button>
               )}
             </CardContent>
           </Card>
 
-          {/* Step 4 — Retrieve + Step 5 — Display */}
+          {/* Step 4 â€” Retrieve + Step 5 â€” Display */}
           {step >= 4 && metaUser && (
             <Card className="card-surface border-emerald-500/20">
               <CardHeader className="pb-3">
@@ -322,7 +320,7 @@ export function FacebookLoginDemoPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Perfil do usuário */}
+                {/* Perfil do usuÃ¡rio */}
                 <div className="flex items-center gap-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
                   {metaUser.picture?.data.url ? (
                     <img
@@ -346,21 +344,21 @@ export function FacebookLoginDemoPage() {
                         Connected
                       </Badge>
                       <span className="text-[10px] text-muted-foreground/50 font-mono">
-                        ID: {metaUser.id.slice(0, 8)}…
+                        ID: {metaUser.id.slice(0, 8)}â€¦
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Nota de segurança */}
+                {/* Nota de seguranÃ§a */}
                 <div className="rounded-lg border border-border bg-secondary/20 p-3">
                   <p className="text-xs font-semibold text-muted-foreground mb-1">Dados exibidos</p>
                   <div className="space-y-1">
                     {[
                       { label: "Name", value: metaUser.name, source: "public_profile" },
                       { label: "Email", value: metaUser.email ?? "Not granted", source: "email" },
-                      { label: "User ID (app-scoped)", value: `${metaUser.id.slice(0, 8)}…`, source: "public_profile" },
-                      { label: "Access Token", value: "NOT DISPLAYED — stored server-side only", source: "security" },
+                      { label: "User ID (app-scoped)", value: `${metaUser.id.slice(0, 8)}â€¦`, source: "public_profile" },
+                      { label: "Access Token", value: "NOT DISPLAYED â€” stored server-side only", source: "security" },
                     ].map(({ label, value, source }) => (
                       <div key={label} className="flex items-start justify-between gap-2 text-xs">
                         <span className="text-muted-foreground">{label}:</span>
@@ -410,7 +408,7 @@ export function FacebookLoginDemoPage() {
           )}
         </div>
 
-        {/* ── Coluna direita: logs + checklist ── */}
+        {/* â”€â”€ Coluna direita: logs + checklist â”€â”€ */}
         <div className="space-y-4">
           <ApiRequestLog permission="public_profile" limit={10} />
           <ScreencastChecklist

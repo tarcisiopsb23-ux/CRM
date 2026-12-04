@@ -1,4 +1,4 @@
-﻿/**
+/**
  * callAdsWebhook
  *
  * Dispara o webhook n8n `adsWebhookUrl` ("Sync de Ads — Meta + Google") para

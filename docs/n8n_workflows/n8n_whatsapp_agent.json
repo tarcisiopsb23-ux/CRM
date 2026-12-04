@@ -1,0 +1,567 @@
+{
+  "name": "WhatsApp Agent — C8 Control",
+  "description": "Workflow independente para WhatsApp: recebe webhook da Meta ou eventos de ciclo de vida (handoff_requested, message_outbound, conversation_resolved), verifica bot_active via get_agent_context_by_phone, responde com IA (gpt-4o-mini) ou distribui para atendente humano via round-robin com timer de fallback.",
+  "version": "1.2.0",
+  "nodes": [
+    {
+      "id": "wa-webhook",
+      "name": "Webhook WhatsApp",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "path": "whatsapp-agent",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "position": [240, 300]
+    },
+    {
+      "id": "wa-respond-200",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": { "responseCode": 200, "responseBody": "{\"ok\":true}" },
+      "position": [460, 160]
+    },
+    {
+      "id": "wa-extract",
+      "name": "Extrair Campos WhatsApp",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "phone_number_id", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id ?? ''}}" },
+            { "name": "from", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.from ?? ''}}" },
+            { "name": "message_text", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body ?? ''}}" },
+            { "name": "wa_message_id", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.id ?? ''}}" },
+            { "name": "timestamp", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.timestamp ?? ''}}" },
+            { "name": "sender_name", "value": "={{$json.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name ?? 'Contato'}}" },
+            { "name": "event_type", "value": "={{$json.event_type ?? 'message_inbound'}}" },
+            { "name": "conversation_id", "value": "={{$json.conversation_id ?? ''}}" },
+            { "name": "client_id", "value": "={{$json.client_id ?? ''}}" },
+            { "name": "fallback_assign_after_mins", "value": "={{$json.fallback_assign_after_mins ?? 2}}" },
+            { "name": "source", "value": "={{$json.source ?? 'client'}}" }
+          ]
+        }
+      },
+      "position": [460, 380]
+    },
+    {
+      "id": "wa-source-router",
+      "name": "Rotear por source (agency/client)",
+      "type": "n8n-nodes-base.switch",
+      "parameters": {
+        "routing": [
+          { "outputIndex": 0, "conditions": { "string": [{ "value1": "={{$json.source}}", "operation": "equal", "value2": "agency" }] } },
+          { "outputIndex": 1, "conditions": { "string": [{ "value1": "={{$json.source}}", "operation": "equal", "value2": "client" }] } }
+        ],
+        "fallbackOutput": 1
+      },
+      "position": [680, 380]
+    },
+    {
+      "id": "wa-switch",
+      "name": "Rotear por event_type",
+      "type": "n8n-nodes-base.switch",
+      "parameters": {
+        "routing": [
+          { "outputIndex": 0, "conditions": { "string": [{ "value1": "={{$json.event_type}}", "operation": "equal", "value2": "message_inbound" }] } },
+          { "outputIndex": 1, "conditions": { "string": [{ "value1": "={{$json.event_type}}", "operation": "equal", "value2": "handoff_requested" }] } },
+          { "outputIndex": 2, "conditions": { "string": [{ "value1": "={{$json.event_type}}", "operation": "equal", "value2": "message_outbound" }] } },
+          { "outputIndex": 3, "conditions": { "string": [{ "value1": "={{$json.event_type}}", "operation": "equal", "value2": "conversation_resolved" }] } }
+        ],
+        "fallbackOutput": 0
+      },
+      "position": [860, 380]
+    },
+    {
+      "id": "wa-get-context",
+      "name": "Buscar Contexto do Agente",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/get_agent_context_by_phone",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\"p_phone_number_id\": \"{{$('wa-extract').first().json.phone_number_id}}\"}"
+      },
+      "position": [1080, 260]
+    },
+    {
+      "id": "wa-if-bot-active",
+      "name": "Bot Ativo?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.bot_active}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "position": [1300, 260]
+    },
+    {
+      "id": "wa-get-history",
+      "name": "Buscar Histórico (10 msgs)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/client_channel_messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "select", "value": "direction,content,sender_type,created_at" },
+            { "name": "order", "value": "created_at.desc" },
+            { "name": "limit", "value": "10" }
+          ]
+        }
+      },
+      "position": [1520, 160]
+    },
+    {
+      "id": "wa-get-behavior",
+      "name": "Buscar Comportamento do Agente",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/get_agent_behavior",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\"p_client_id\": \"{{$('wa-get-context').first().json.client_id}}\"}"
+      },
+      "position": [1520, 160]
+    },
+    {
+      "id": "wa-build-prompt",
+      "name": "Montar System Prompt",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "const behavior = $('wa-get-behavior').first().json;\nconst ctx = $('wa-get-context').first().json;\nconst contact = behavior.contact || {};\nconst notices = (behavior.notices || []).map(n => n.message).join('\\n');\n\n// Override de canal (WhatsApp)\nconst chOverride = behavior.channel_overrides?.whatsapp || {};\nconst tone = chOverride.tone || behavior.tone || 'amigavel';\nconst responseLength = chOverride.response_length || behavior.response_length || 'medio';\nconst channelInstructions = chOverride.instructions || '';\n\n// Mapeamento de tom para instrução\nconst toneMap = { amigavel: 'seja amigável e próximo', profissional: 'seja profissional e formal', descontraido: 'seja descontraído e informal', tecnico: 'seja técnico e preciso' };\nconst lengthMap = { curto: 'Responda de forma curta e direta (máx 2 linhas).', medio: 'Responda de forma objetiva (3-4 linhas).', longo: 'Pode dar respostas detalhadas quando necessário.' };\n\nconst systemPrompt = [\n  `Você é ${behavior.agent_name || 'Assistente'}, ${behavior.agent_role || 'assistente de atendimento'}.`,\n  behavior.agent_description ? behavior.agent_description : '',\n  `\\nTom: ${toneMap[tone] || tone}. ${behavior.use_emojis ? 'Use emojis moderadamente.' : 'Não use emojis.'} ${lengthMap[responseLength] || ''}`,\n  behavior.objective ? `\\nObjetivo principal: ${behavior.objective}` : '',\n  behavior.instructions ? `\\n\\nInstruções específicas:\\n${behavior.instructions}` : '',\n  channelInstructions ? `\\n\\nInstruções para WhatsApp:\\n${channelInstructions}` : '',\n  contact.establishment_name ? `\\n\\nVocê representa: ${contact.establishment_name}` : '',\n  contact.address ? `Endereço: ${contact.address}` : '',\n  contact.phone ? `Telefone: ${contact.phone}` : '',\n  contact.opening_hours ? `Horários: ${contact.opening_hours}` : '',\n  contact.google_business_url ? `Avaliações: ${contact.google_business_url}` : '',\n  notices ? `\\n\\nAvisos importantes:\\n${notices}` : '',\n  `\\n\\nSe o cliente pedir para falar com atendente humano, ou se você não souber responder com segurança, responda exatamente [HANDOFF].`,\n  behavior.handoff_keywords?.length ? `Palavras que indicam pedido de atendimento humano: ${behavior.handoff_keywords.join(', ')}.` : ''\n].filter(Boolean).join('\\n');\n\nconst history = $('wa-get-history').all()\n  .map(m => ({ role: m.json.direction === 'outbound' ? 'assistant' : 'user', content: m.json.content ?? '' }))\n  .reverse();\n\nconst extract = $('wa-extract').first().json;\n\nreturn [{\n  json: {\n    system_prompt: systemPrompt,\n    messages: [\n      { role: 'system', content: systemPrompt },\n      ...history,\n      { role: 'user', content: extract.message_text }\n    ],\n    client_id: ctx.client_id,\n    org_id: ctx.org_id,\n    from: extract.from,\n    phone_number_id: extract.phone_number_id,\n    wa_message_id: extract.wa_message_id,\n    auto_assign: ctx.auto_assign ?? true,\n    source: extract.source\n  }\n}];"
+      },
+      "position": [1740, 160]
+    },
+    {
+      "id": "wa-openai",
+      "name": "OpenAI gpt-4o-mini",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.OPENAI_API_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', messages: $json.messages, max_tokens: 500, temperature: 0.6 }) }}"
+      },
+      "position": [1960, 160]
+    },
+    {
+      "id": "wa-if-handoff",
+      "name": "Detectar Handoff?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.choices[0].message.content}}",
+              "operation": "contains",
+              "value2": "[HANDOFF]"
+            }
+          ]
+        }
+      },
+      "position": [2180, 160]
+    },
+    {
+      "id": "wa-send-reply",
+      "name": "Enviar Resposta Bot",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/functions/v1/send-message",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ connection_id: $('wa-get-context').first().json.meta_connection_id, organization_id: $('wa-build-prompt').first().json.org_id, channel_type: 'whatsapp', recipient_id: $('wa-build-prompt').first().json.from, message_type: 'text', content: $json.choices[0].message.content.replace('[HANDOFF]', '').trim(), client_id: $('wa-build-prompt').first().json.client_id }) }}"
+      },
+      "position": [2400, 80]
+    },
+    {
+      "id": "wa-get-agent",
+      "name": "Buscar Agente Disponível",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/get_next_available_agent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_client_id: $('wa-build-prompt').first().json.client_id, p_channel_type: 'whatsapp', p_rule_type: 'round_robin' }) }}"
+      },
+      "position": [2400, 260]
+    },
+    {
+      "id": "wa-if-agent-found",
+      "name": "Agente Encontrado?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.agent_id ?? $json}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "position": [2620, 260]
+    },
+    {
+      "id": "wa-assign-conv",
+      "name": "Atribuir Conversa ao Agente",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/assign_client_conversation",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ p_conversation_id: $('wa-get-context').first().json.conversation_id, p_agent_id: $json.agent_id ?? $json, p_from_bot: false, p_reason: 'Auto-assign WhatsApp' }) }}"
+      },
+      "position": [2840, 180]
+    },
+    {
+      "id": "wa-add-queue",
+      "name": "Adicionar à Fila de Espera",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/client_queue_entries",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "Prefer", "value": "return=minimal" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ client_id: $('wa-build-prompt').first().json.client_id, channel_type: 'whatsapp', sender_id: $('wa-build-prompt').first().json.from, status: 'waiting' }) }}"
+      },
+      "position": [2840, 340]
+    },
+    {
+      "id": "wa-send-wait-msg",
+      "name": "Enviar Mensagem de Espera",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/functions/v1/send-message",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ JSON.stringify({ connection_id: $('wa-get-context').first().json.meta_connection_id, organization_id: $('wa-build-prompt').first().json.org_id, channel_type: 'whatsapp', recipient_id: $('wa-build-prompt').first().json.from, message_type: 'text', content: 'Todos os atendentes estão ocupados no momento. Você foi adicionado à fila e será atendido em breve. 🙏', client_id: $('wa-build-prompt').first().json.client_id }) }}"
+      },
+      "position": [3060, 340]
+    },
+    {
+      "id": "wa-if-auto-assign",
+      "name": "Auto Assign Ativo?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$('wa-get-context').first().json.auto_assign ?? true}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "position": [1520, 380]
+    },
+    {
+      "id": "wa-noop",
+      "name": "Ignorar (No-op)",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [{ "name": "status", "value": "ignored" }]
+        }
+      },
+      "position": [1740, 480]
+    },
+    {
+      "id": "wa-hf-wait",
+      "name": "Aguardar Atribuição (handoff)",
+      "type": "n8n-nodes-base.wait",
+      "parameters": {
+        "amount": "={{$('wa-extract').first().json.fallback_assign_after_mins ?? 2}}",
+        "unit": "minutes"
+      },
+      "position": [1080, 520]
+    },
+    {
+      "id": "wa-hf-get-conv",
+      "name": "Verificar Atribuição da Conversa",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/client_channel_conversations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "id", "value": "=eq.{{$('wa-extract').first().json.conversation_id}}" },
+            { "name": "select", "value": "assigned_agent_id" },
+            { "name": "limit", "value": "1" }
+          ]
+        }
+      },
+      "position": [1300, 520]
+    },
+    {
+      "id": "wa-hf-if-assigned",
+      "name": "Já foi atribuída?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[0].assigned_agent_id ?? $json.assigned_agent_id ?? ''}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "position": [1520, 520]
+    },
+    {
+      "id": "wa-hf-get-online",
+      "name": "Buscar Agentes Online (handoff)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/get_online_agents_for_client",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\"p_client_id\": \"{{$('wa-extract').first().json.client_id}}\"}"
+      },
+      "position": [1740, 620]
+    },
+    {
+      "id": "wa-hf-if-online",
+      "name": "Há agente online?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{JSON.stringify($json)}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "position": [1960, 620]
+    },
+    {
+      "id": "wa-hf-assign",
+      "name": "Atribuir Conversa (fallback handoff)",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SUPABASE_URL}}/rest/v1/rpc/assign_client_conversation",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "apikey", "value": "={{$env.SUPABASE_SERVICE_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\"p_conversation_id\": \"{{$('wa-extract').first().json.conversation_id}}\", \"p_agent_id\": \"{{$json[0].agent_id}}\", \"p_from_bot\": false}"
+      },
+      "position": [2180, 540]
+    },
+    {
+      "id": "wa-hf-noagent",
+      "name": "Sem Agente Disponível (handoff)",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [{ "name": "status", "value": "no_online_agent" }]
+        }
+      },
+      "position": [2180, 700]
+    },
+    {
+      "id": "wa-out-log",
+      "name": "Log Outbound",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "status", "value": "outbound_logged" },
+            { "name": "conversation_id", "value": "={{$('wa-extract').first().json.conversation_id}}" }
+          ]
+        }
+      },
+      "position": [1080, 720]
+    },
+    {
+      "id": "wa-resolved-placeholder",
+      "name": "Conversa Resolvida (placeholder)",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [{ "name": "status", "value": "resolved_placeholder" }]
+        }
+      },
+      "position": [1080, 860]
+    }
+  ],
+  "connections": {
+    "wa-webhook": {
+      "main": [[
+        { "node": "wa-respond-200", "type": "main", "index": 0 },
+        { "node": "wa-extract", "type": "main", "index": 0 }
+      ]]
+    },
+    "wa-extract": { "main": [[{ "node": "wa-source-router", "type": "main", "index": 0 }]] },
+    "wa-source-router": {
+      "main": [
+        [{ "node": "wa-switch", "type": "main", "index": 0 }],
+        [{ "node": "wa-switch", "type": "main", "index": 0 }]
+      ]
+    },
+    "wa-switch": {
+      "main": [
+        [{ "node": "wa-get-context", "type": "main", "index": 0 }],
+        [{ "node": "wa-hf-wait", "type": "main", "index": 0 }],
+        [{ "node": "wa-out-log", "type": "main", "index": 0 }],
+        [{ "node": "wa-resolved-placeholder", "type": "main", "index": 0 }]
+      ]
+    },
+    "wa-get-context": { "main": [[{ "node": "wa-if-bot-active", "type": "main", "index": 0 }]] },
+    "wa-if-bot-active": {
+      "main": [
+        [{ "node": "wa-get-history", "type": "main", "index": 0 }],
+        [{ "node": "wa-if-auto-assign", "type": "main", "index": 0 }]
+      ]
+    },
+    "wa-get-history": { "main": [[{ "node": "wa-build-prompt", "type": "main", "index": 0 }]] },
+    "wa-build-prompt": { "main": [[{ "node": "wa-openai", "type": "main", "index": 0 }]] },
+    "wa-openai": { "main": [[{ "node": "wa-if-handoff", "type": "main", "index": 0 }]] },
+    "wa-if-handoff": {
+      "main": [
+        [{ "node": "wa-send-reply", "type": "main", "index": 0 }],
+        [{ "node": "wa-get-agent", "type": "main", "index": 0 }]
+      ]
+    },
+    "wa-get-agent": { "main": [[{ "node": "wa-if-agent-found", "type": "main", "index": 0 }]] },
+    "wa-if-agent-found": {
+      "main": [
+        [{ "node": "wa-assign-conv", "type": "main", "index": 0 }],
+        [{ "node": "wa-add-queue", "type": "main", "index": 0 }]
+      ]
+    },
+    "wa-add-queue": { "main": [[{ "node": "wa-send-wait-msg", "type": "main", "index": 0 }]] },
+    "wa-if-auto-assign": {
+      "main": [
+        [{ "node": "wa-get-agent", "type": "main", "index": 0 }],
+        [{ "node": "wa-noop", "type": "main", "index": 0 }]
+      ]
+    },
+    "wa-hf-wait": { "main": [[{ "node": "wa-hf-get-conv", "type": "main", "index": 0 }]] },
+    "wa-hf-get-conv": { "main": [[{ "node": "wa-hf-if-assigned", "type": "main", "index": 0 }]] },
+    "wa-hf-if-assigned": {
+      "main": [
+        [],
+        [{ "node": "wa-hf-get-online", "type": "main", "index": 0 }]
+      ]
+    },
+    "wa-hf-get-online": { "main": [[{ "node": "wa-hf-if-online", "type": "main", "index": 0 }]] },
+    "wa-hf-if-online": {
+      "main": [
+        [{ "node": "wa-hf-assign", "type": "main", "index": 0 }],
+        [{ "node": "wa-hf-noagent", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "instanceId": "c8-control-client", "channel": "whatsapp" }
+}

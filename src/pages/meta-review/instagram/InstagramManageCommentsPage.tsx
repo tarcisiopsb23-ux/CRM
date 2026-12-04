@@ -1,19 +1,19 @@
-/**
- * InstagramManageCommentsPage — /meta-review/instagram-facebook-login/comments
+﻿/**
+ * InstagramManageCommentsPage â€” /meta-review/instagram-facebook-login/comments
  *
- * GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN
- * Permissão: instagram_manage_comments
+ * GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN
+ * PermissÃ£o: instagram_manage_comments
  *
- * Demonstração real:
- *   1. Instagram test post com comentário real
- *   2. C8 recebe/lista o comentário via GET /{media-id}/comments
- *   3. Exibe comentário na interface
- *   4. Agente responde → POST /{comment-id}/replies
- *   5. Resposta visível no Instagram
+ * DemonstraÃ§Ã£o real:
+ *   1. Instagram test post com comentÃ¡rio real
+ *   2. C8 recebe/lista o comentÃ¡rio via GET /{media-id}/comments
+ *   3. Exibe comentÃ¡rio na interface
+ *   4. Agente responde â†’ POST /{comment-id}/replies
+ *   5. Resposta visÃ­vel no Instagram
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   MessageCircle, Loader2, Send, CheckCircle2,
   Instagram, ArrowRight, Heart, RefreshCw,
@@ -50,7 +50,6 @@ interface IgComment {
 }
 
 export function InstagramManageCommentsPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [igUserId, setIgUserId] = useState<string | null>(null);
@@ -58,15 +57,15 @@ export function InstagramManageCommentsPage() {
   const [selectedMedia, setSelectedMedia] = useState<IgMedia | null>(null);
   const [comments, setComments] = useState<IgComment[]>([]);
   const [selectedComment, setSelectedComment] = useState<IgComment | null>(null);
-  const [replyText, setReplyText] = useState("Obrigado pelo seu comentário! Ficamos felizes em ajudar.");
+  const [replyText, setReplyText] = useState("Obrigado pelo seu comentÃ¡rio! Ficamos felizes em ajudar.");
   const [replySent, setReplySent] = useState(false);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
-  // Resolve IG user ID via Página Facebook
+  // Resolve IG user ID via PÃ¡gina Facebook
   useEffect(() => {
     call({
       permission: "pages_show_list",
-      group_name: "GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN",
+      group_name: "GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN",
       endpoint: "/me/accounts",
       params: { fields: "id,instagram_business_account" },
     }).then(async (res) => {
@@ -76,7 +75,7 @@ export function InstagramManageCommentsPage() {
       if (firstWithIg?.instagram_business_account?.id) {
         const igId = firstWithIg.instagram_business_account.id;
         setIgUserId(igId);
-        // Carrega mídia automaticamente
+        // Carrega mÃ­dia automaticamente
         await loadMedia(igId);
       }
     });
@@ -85,7 +84,7 @@ export function InstagramManageCommentsPage() {
   const loadMedia = async (igId: string) => {
     const res = await call({
       permission: "instagram_manage_comments",
-      group_name: "GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN",
+      group_name: "GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN",
       endpoint: `/${igId}/media`,
       params: { fields: "id,caption,media_type,media_url,thumbnail_url,timestamp,like_count,comments_count", limit: 6 },
     });
@@ -99,7 +98,7 @@ export function InstagramManageCommentsPage() {
   const loadComments = async (mediaId: string) => {
     const res = await call({
       permission: "instagram_manage_comments",
-      group_name: "GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN",
+      group_name: "GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN",
       endpoint: `/${mediaId}/comments`,
       params: { fields: "id,text,username,timestamp,like_count,replies{id,text,username}", limit: 10 },
     });
@@ -116,10 +115,10 @@ export function InstagramManageCommentsPage() {
   };
 
   const handleReply = async () => {
-    if (!selectedComment || !replyText.trim()) { toast.error("Selecione um comentário e escreva a resposta."); return; }
+    if (!selectedComment || !replyText.trim()) { toast.error("Selecione um comentÃ¡rio e escreva a resposta."); return; }
     const res = await call({
       permission: "instagram_manage_comments",
-      group_name: "GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN",
+      group_name: "GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN",
       endpoint: `/${selectedComment.id}/replies`,
       method: "POST",
       params: { message: replyText.trim() },
@@ -138,7 +137,7 @@ export function InstagramManageCommentsPage() {
     <MetaReviewLayout
       permission="instagram_manage_comments"
       useCase="Read Instagram comments and reply via Meta API"
-      group="GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN"
+      group="GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN"
       groupNumber={3}
       steps={5}
       currentStep={currentStep}
@@ -166,19 +165,19 @@ export function InstagramManageCommentsPage() {
             <Card className="card-surface">
               <CardContent className="p-6 text-center text-sm text-muted-foreground">
                 Conecte o Instagram primeiro em{" "}
-                <a href={`/${slug}/meta-review/instagram-facebook-login/basic`}
+                <a href={`/meta-review/instagram-facebook-login/basic`}
                   className="text-pink-400 hover:underline">instagram_basic</a>
               </CardContent>
             </Card>
           ) : (
             <Card className="card-surface">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm">Instagram Posts — Select to view comments</CardTitle>
+                <CardTitle className="text-sm">Instagram Posts â€” Select to view comments</CardTitle>
               </CardHeader>
               <CardContent>
                 {media.length === 0 ? (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />Loading media…
+                    <Loader2 className="h-4 w-4 animate-spin" />Loading mediaâ€¦
                   </div>
                 ) : (
                   <div className="grid grid-cols-3 gap-2">
@@ -215,12 +214,12 @@ export function InstagramManageCommentsPage() {
             </Card>
           )}
 
-          {/* Comentários */}
+          {/* ComentÃ¡rios */}
           {comments.length > 0 && (
             <Card className="card-surface">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm">Comments — instagram_manage_comments</CardTitle>
+                  <CardTitle className="text-sm">Comments â€” instagram_manage_comments</CardTitle>
                   <LiveMetaIndicator mode="LIVE_META_TEST" />
                 </div>
               </CardHeader>
@@ -240,7 +239,7 @@ export function InstagramManageCommentsPage() {
                       <span className="text-foreground/70">{c.text}</span>
                       <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground/50">
                         <Heart className="h-2.5 w-2.5" />{c.like_count ?? 0}
-                        <span>· {new Date(c.timestamp).toLocaleDateString("pt-BR")}</span>
+                        <span>Â· {new Date(c.timestamp).toLocaleDateString("pt-BR")}</span>
                       </div>
                     </div>
                     {selectedComment?.id === c.id && <CheckCircle2 className="h-3.5 w-3.5 text-pink-400 shrink-0" />}
@@ -259,7 +258,7 @@ export function InstagramManageCommentsPage() {
             <Card className={cn("card-surface", replySent ? "border-emerald-500/20" : "border-pink-500/20")}>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm">
-                  {replySent ? "Reply sent to Instagram" : "Reply inside C8 → Meta API"}
+                  {replySent ? "Reply sent to Instagram" : "Reply inside C8 â†’ Meta API"}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">

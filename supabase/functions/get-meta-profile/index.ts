@@ -44,6 +44,7 @@ function json(body: unknown, status = 200): Response {
 
 // ── Resolve token via meta-credential-provider ────────────────────────────────
 
+<<<<<<< HEAD
 async function callProvider(
   connectionId: string,
   orgId: string,
@@ -91,11 +92,14 @@ async function callProvider(
   }
 }
 
+=======
+>>>>>>> maestria/main
 async function resolveToken(
   connectionId: string,
   orgId: string,
   supabaseUrl: string,
 ): Promise<string> {
+<<<<<<< HEAD
   const data = await callProvider(connectionId, orgId, supabaseUrl, "get_token");
   return data.access_token as string;
 }
@@ -138,6 +142,31 @@ async function resolvePageToken(
   }
 
   return body.access_token as string;
+=======
+  const internalSecret = Deno.env.get("INTERNAL_SECRET");
+  if (!internalSecret) throw new Error("INTERNAL_SECRET not configured");
+
+  const res = await fetch(`${supabaseUrl}/functions/v1/meta-credential-provider`, {
+    method: "POST",
+    headers: {
+      "Content-Type":      "application/json",
+      "X-Internal-Secret": internalSecret,
+    },
+    body: JSON.stringify({
+      connection_id:   connectionId,
+      organization_id: orgId,
+      action:          "get_token",
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json() as Record<string, unknown>;
+    throw new Error((err.error as string) ?? "credential_provider_error");
+  }
+
+  const data = await res.json() as { access_token: string };
+  return data.access_token;
+>>>>>>> maestria/main
 }
 
 // ── Handler ───────────────────────────────────────────────────────────────────
@@ -201,6 +230,7 @@ Deno.serve(async (req) => {
   }
 
   // Resolve access token
+<<<<<<< HEAD
   // Instagram requer Page Access Token; Facebook pode usar o token base
   let accessToken: string;
   try {
@@ -209,6 +239,11 @@ Deno.serve(async (req) => {
     } else {
       accessToken = await resolveToken(connection_id, organization_id, supabaseUrl);
     }
+=======
+  let accessToken: string;
+  try {
+    accessToken = await resolveToken(connection_id, organization_id, supabaseUrl);
+>>>>>>> maestria/main
   } catch (e: unknown) {
     const message = (e as Error).message;
     console.warn("[get-meta-profile] token_resolution_failed:", message);

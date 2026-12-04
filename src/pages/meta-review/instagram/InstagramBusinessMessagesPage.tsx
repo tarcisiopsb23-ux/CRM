@@ -1,18 +1,18 @@
-/**
- * InstagramBusinessMessagesPage — /meta-review/instagram-login/messages
+﻿/**
+ * InstagramBusinessMessagesPage â€” /meta-review/instagram-login/messages
  *
- * GRUPO 4 — INSTAGRAM LOGIN
- * Permissão: instagram_business_manage_messages
+ * GRUPO 4 â€” INSTAGRAM LOGIN
+ * PermissÃ£o: instagram_business_manage_messages
  *
- * Demonstração equivalente ao Grupo 3 instagram_manage_messages,
+ * DemonstraÃ§Ã£o equivalente ao Grupo 3 instagram_manage_messages,
  * mas autenticada via Instagram Login (instagram_business_* token).
  *
- * O fluxo é idêntico ao do Grupo 3, mas o token usado é obtido via
- * Instagram Login (api.instagram.com), não via Facebook Login.
+ * O fluxo Ã© idÃªntico ao do Grupo 3, mas o token usado Ã© obtido via
+ * Instagram Login (api.instagram.com), nÃ£o via Facebook Login.
  */
 
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   MessageSquare, Loader2, Send, CheckCircle2,
   ArrowRight, Instagram, Webhook,
@@ -31,17 +31,16 @@ import { cn } from "@/lib/utils";
 const MOCK_DM = {
   id: "ig_biz_msg_demo_001",
   from: { id: "TEST_USER_BIZ", username: "testuser_ig_login" },
-  message: "Olá! Gostaria de saber mais sobre os serviços de vocês.",
+  message: "OlÃ¡! Gostaria de saber mais sobre os serviÃ§os de vocÃªs.",
   timestamp: new Date().toISOString(),
 };
 
 export function InstagramBusinessMessagesPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [webhookReceived, setWebhookReceived] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
-  const [replyText, setReplyText] = useState("Olá! Obrigado pelo contato. Como posso ajudar?");
+  const [replyText, setReplyText] = useState("OlÃ¡! Obrigado pelo contato. Como posso ajudar?");
   const [replySent, setReplySent] = useState(false);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
@@ -56,7 +55,7 @@ export function InstagramBusinessMessagesPage() {
     if (!replyText.trim()) { toast.error("Escreva a resposta."); return; }
     const res = await call({
       permission: "instagram_business_manage_messages",
-      group_name: "GRUPO 4 — INSTAGRAM LOGIN",
+      group_name: "GRUPO 4 â€” INSTAGRAM LOGIN",
       endpoint: "/me/messages",
       method: "POST",
       params: {
@@ -80,7 +79,7 @@ export function InstagramBusinessMessagesPage() {
     <MetaReviewLayout
       permission="instagram_business_manage_messages"
       useCase="Receive and reply to Instagram DMs using Instagram Login authentication"
-      group="GRUPO 4 — INSTAGRAM LOGIN"
+      group="GRUPO 4 â€” INSTAGRAM LOGIN"
       groupNumber={4}
       steps={5}
       currentStep={currentStep}
@@ -89,13 +88,13 @@ export function InstagramBusinessMessagesPage() {
       currentAction={["", "External user sends DM", "Webhook received", "C8 Inbox opens", "Agent replies", "Message received in Instagram"][currentStep]}
       permissionGranted={replySent}
     >
-      {/* Diferença de autenticação */}
+      {/* DiferenÃ§a de autenticaÃ§Ã£o */}
       <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-3">
-        <p className="text-xs text-orange-400 font-semibold mb-1">Autenticação: Instagram Login</p>
+        <p className="text-xs text-orange-400 font-semibold mb-1">AutenticaÃ§Ã£o: Instagram Login</p>
         <p className="text-xs text-muted-foreground">
-          Esta demonstração usa o token obtido via <strong>Instagram Login</strong> (Grupo 4),
-          não o token do Facebook Login (Grupo 3). O fluxo de mensagens é idêntico — apenas
-          a origem do token é diferente.
+          Esta demonstraÃ§Ã£o usa o token obtido via <strong>Instagram Login</strong> (Grupo 4),
+          nÃ£o o token do Facebook Login (Grupo 3). O fluxo de mensagens Ã© idÃªntico â€” apenas
+          a origem do token Ã© diferente.
         </p>
       </div>
 
@@ -121,7 +120,7 @@ export function InstagramBusinessMessagesPage() {
                 Receive DM via Webhook
               </CardTitle>
               <CardDescription className="text-xs">
-                instagram_business_manage_messages — O Meta entrega DMs em tempo real.
+                instagram_business_manage_messages â€” O Meta entrega DMs em tempo real.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -173,14 +172,14 @@ export function InstagramBusinessMessagesPage() {
                   <div className="space-y-2 border-t border-border/50 pt-3">
                     <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                       <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                      Human agent active — automation paused
+                      Human agent active â€” automation paused
                     </p>
                     <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} rows={2}
                       className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none resize-none" />
                     <Button onClick={handleReply} disabled={loading}
                       className="w-full gap-2 bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 hover:opacity-90 text-white" size="sm">
                       {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                      Send via Meta API — POST /me/messages
+                      Send via Meta API â€” POST /me/messages
                     </Button>
                   </div>
                 )}

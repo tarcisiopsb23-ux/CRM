@@ -1,17 +1,17 @@
-/**
- * AnalyticsAdsPage — /meta-review/analytics-ads
+﻿/**
+ * AnalyticsAdsPage â€” /meta-review/analytics-ads
  *
- * GRUPO 8 — ANALYTICS / ADS
- * Permissões:
- *   ads_read         → KEEP — demo real com GET /act_{ad-account-id}/campaigns
- *   read_insights    → KEEP — demo real com GET /{ad-account-id}/insights
- *   pages_manage_ads → KEEP — demo real com GET /{page-id}/ads
- *   ads_management   → NOT READY FOR REVIEW (criar/editar campanhas — não implementado)
- *   Marketing API Access Tier → standard access (automático para Business Apps)
+ * GRUPO 8 â€” ANALYTICS / ADS
+ * PermissÃµes:
+ *   ads_read         â†’ KEEP â€” demo real com GET /act_{ad-account-id}/campaigns
+ *   read_insights    â†’ KEEP â€” demo real com GET /{ad-account-id}/insights
+ *   pages_manage_ads â†’ KEEP â€” demo real com GET /{page-id}/ads
+ *   ads_management   â†’ NOT READY FOR REVIEW (criar/editar campanhas â€” nÃ£o implementado)
+ *   Marketing API Access Tier â†’ standard access (automÃ¡tico para Business Apps)
  */
 
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   BarChart3, TrendingUp, DollarSign, Eye, MousePointerClick,
   Loader2, RefreshCw, CheckCircle2, ChevronDown, ChevronUp,
@@ -30,7 +30,7 @@ import { useMetaReviewProxy } from "@/hooks/useMetaReviewProxy";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-// ── Tipos ────────────────────────────────────────────────────────────────────
+// â”€â”€ Tipos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface AdAccount {
   id: string;
@@ -62,23 +62,23 @@ interface InsightMetric {
   date_stop: string;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function fmtNum(n: string | undefined): string {
-  if (!n) return "—";
+  if (!n) return "â€”";
   const num = parseFloat(n);
   if (isNaN(num)) return n;
   return num >= 1000 ? `${(num / 1000).toFixed(1)}k` : num.toLocaleString("pt-BR");
 }
 
 function fmtCurrency(n: string | undefined, currency = "BRL"): string {
-  if (!n) return "—";
+  if (!n) return "â€”";
   const num = parseFloat(n);
   if (isNaN(num)) return n;
   return num.toLocaleString("pt-BR", { style: "currency", currency });
 }
 
-// ── Subcomponentes ────────────────────────────────────────────────────────────
+// â”€â”€ Subcomponentes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function MetricCard({
   icon: Icon, label, value, sub, color = "text-primary",
@@ -101,10 +101,9 @@ function MetricCard({
   );
 }
 
-// ── Página principal ──────────────────────────────────────────────────────────
+// â”€â”€ PÃ¡gina principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export function AnalyticsAdsPage() {
-  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { call, loading } = useMetaReviewProxy();
 
@@ -129,11 +128,11 @@ export function AnalyticsAdsPage() {
   const [pageAdsCalled, setPageAdsCalled] = useState(false);
   const [pageAdsMode, setPageAdsMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
-  // Carrega contas de anúncio ao montar
+  // Carrega contas de anÃºncio ao montar
   useEffect(() => {
     call({
       permission: "ads_read",
-      group_name: "GRUPO 8 — ANALYTICS / ADS",
+      group_name: "GRUPO 8 â€” ANALYTICS / ADS",
       endpoint:   "/me/adaccounts",
       params:     { fields: "id,name,account_status,currency,amount_spent", limit: 10 },
     }).then((res) => {
@@ -145,10 +144,10 @@ export function AnalyticsAdsPage() {
       }
     });
 
-    // Carrega páginas para pages_manage_ads
+    // Carrega pÃ¡ginas para pages_manage_ads
     call({
       permission: "pages_show_list",
-      group_name: "GRUPO 8 — ANALYTICS / ADS",
+      group_name: "GRUPO 8 â€” ANALYTICS / ADS",
       endpoint:   "/me/accounts",
       params:     { fields: "id,name" },
     }).then((res) => {
@@ -160,12 +159,12 @@ export function AnalyticsAdsPage() {
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── ads_read: carrega campanhas ──────────────────────────────────────────
+  // â”€â”€ ads_read: carrega campanhas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleFetchCampaigns = async () => {
-    if (!selectedAccount) { toast.error("Selecione uma conta de anúncio."); return; }
+    if (!selectedAccount) { toast.error("Selecione uma conta de anÃºncio."); return; }
     const res = await call({
       permission: "ads_read",
-      group_name: "GRUPO 8 — ANALYTICS / ADS",
+      group_name: "GRUPO 8 â€” ANALYTICS / ADS",
       endpoint:   `/${selectedAccount.id}/campaigns`,
       params:     { fields: "id,name,status,objective,created_time,daily_budget,lifetime_budget", limit: 10 },
     });
@@ -178,12 +177,12 @@ export function AnalyticsAdsPage() {
     }
   };
 
-  // ── read_insights: busca métricas ────────────────────────────────────────
+  // â”€â”€ read_insights: busca mÃ©tricas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleFetchInsights = async () => {
-    if (!selectedAccount) { toast.error("Selecione uma conta de anúncio."); return; }
+    if (!selectedAccount) { toast.error("Selecione uma conta de anÃºncio."); return; }
     const res = await call({
       permission: "read_insights",
-      group_name: "GRUPO 8 — ANALYTICS / ADS",
+      group_name: "GRUPO 8 â€” ANALYTICS / ADS",
       endpoint:   `/${selectedAccount.id}/insights`,
       params:     {
         fields: "impressions,clicks,spend,reach,cpc,ctr,cpp",
@@ -196,18 +195,18 @@ export function AnalyticsAdsPage() {
       setInsights(data[0] ?? null);
       setInsightsCalled(true);
       setInsightsMode("LIVE_META_TEST");
-      if (!data[0]) toast.info("Sem dados de insights nos últimos 30 dias.");
+      if (!data[0]) toast.info("Sem dados de insights nos Ãºltimos 30 dias.");
     } else {
       toast.error(res?.error ?? "Erro ao buscar insights.");
     }
   };
 
-  // ── pages_manage_ads: busca anúncios da página ───────────────────────────
+  // â”€â”€ pages_manage_ads: busca anÃºncios da pÃ¡gina â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleFetchPageAds = async () => {
-    if (!selectedPageAds) { toast.error("Selecione uma Página."); return; }
+    if (!selectedPageAds) { toast.error("Selecione uma PÃ¡gina."); return; }
     const res = await call({
       permission: "pages_manage_ads",
-      group_name: "GRUPO 8 — ANALYTICS / ADS",
+      group_name: "GRUPO 8 â€” ANALYTICS / ADS",
       endpoint:   `/${selectedPageAds.id}/ads`,
       params:     { fields: "id,name,status", limit: 10 },
       use_page_token: true,
@@ -218,11 +217,11 @@ export function AnalyticsAdsPage() {
       setPageAdsCalled(true);
       setPageAdsMode("LIVE_META_TEST");
     } else {
-      toast.error(res?.error ?? "Erro ao buscar anúncios da Página.");
+      toast.error(res?.error ?? "Erro ao buscar anÃºncios da PÃ¡gina.");
     }
   };
 
-  // ── Seção activa ─────────────────────────────────────────────────────────
+  // â”€â”€ SeÃ§Ã£o activa â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   const SECTIONS = [
     { key: "ads_read"         as const, label: "ads_read",         status: "KEEP"          as const },
@@ -235,7 +234,7 @@ export function AnalyticsAdsPage() {
     <MetaReviewLayout
       permission="ads_read + read_insights + pages_manage_ads"
       useCase="Read ad account campaigns, retrieve insights metrics, manage Page ads"
-      group="GRUPO 8 — ANALYTICS / ADS"
+      group="GRUPO 8 â€” ANALYTICS / ADS"
       groupNumber={8}
       testMode={
         activeSection === "ads_read"         ? adsReadMode :
@@ -249,14 +248,14 @@ export function AnalyticsAdsPage() {
       {/* Breadcrumb */}
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground"
-          onClick={() => navigate(`/${slug}/meta-review`)}>
-          ← Meta Review
+          onClick={() => navigate(`/meta-review`)}>
+          â† Meta Review
         </Button>
         <span className="text-muted-foreground/30">/</span>
-        <span className="text-xs text-muted-foreground">GRUPO 8 — ANALYTICS / ADS</span>
+        <span className="text-xs text-muted-foreground">GRUPO 8 â€” ANALYTICS / ADS</span>
       </div>
 
-      {/* Tabs de permissão */}
+      {/* Tabs de permissÃ£o */}
       <div className="flex gap-1 border-b border-border/50 overflow-x-auto pb-px">
         {SECTIONS.map(({ key, label, status }) => (
           <button
@@ -275,7 +274,7 @@ export function AnalyticsAdsPage() {
         ))}
       </div>
 
-      {/* ── ads_read ─────────────────────────────────────────────────────── */}
+      {/* â”€â”€ ads_read â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeSection === "ads_read" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
@@ -283,16 +282,16 @@ export function AnalyticsAdsPage() {
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <BarChart3 className="h-4 w-4 text-blue-400" />
-                  Ad Account — Campaigns
+                  Ad Account â€” Campaigns
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  GET /act_{"{ad-account-id}"}/campaigns — ads_read
+                  GET /act_{"{ad-account-id}"}/campaigns â€” ads_read
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {adAccounts.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    Conecte uma conta Meta com permissão <code className="font-mono">ads_read</code> primeiro.
+                    Conecte uma conta Meta com permissÃ£o <code className="font-mono">ads_read</code> primeiro.
                   </p>
                 ) : (
                   <>
@@ -321,7 +320,7 @@ export function AnalyticsAdsPage() {
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-sm">
-                      Campaigns — {campaigns.length} found
+                      Campaigns â€” {campaigns.length} found
                     </CardTitle>
                     <LiveMetaIndicator mode={adsReadMode} />
                   </div>
@@ -347,7 +346,7 @@ export function AnalyticsAdsPage() {
                         )}
                       </div>
                       <p className="text-[10px] text-muted-foreground/50 font-mono">
-                        ID: {c.id} · Source: Meta Marketing API
+                        ID: {c.id} Â· Source: Meta Marketing API
                       </p>
                     </div>
                   ))}
@@ -372,7 +371,7 @@ export function AnalyticsAdsPage() {
         </div>
       )}
 
-      {/* ── read_insights ──────────────────────────────────────────────────── */}
+      {/* â”€â”€ read_insights â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeSection === "read_insights" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
@@ -383,12 +382,12 @@ export function AnalyticsAdsPage() {
                   Account Insights
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  GET /{"{ad-account-id}"}/insights — read_insights (last 30 days)
+                  GET /{"{ad-account-id}"}/insights â€” read_insights (last 30 days)
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {adAccounts.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Conecte uma conta de anúncio primeiro.</p>
+                  <p className="text-sm text-muted-foreground">Conecte uma conta de anÃºncio primeiro.</p>
                 ) : (
                   <>
                     <select
@@ -413,11 +412,11 @@ export function AnalyticsAdsPage() {
               <Card className="card-surface border-violet-500/20">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm">Insights — Last 30 Days</CardTitle>
+                    <CardTitle className="text-sm">Insights â€” Last 30 Days</CardTitle>
                     <LiveMetaIndicator mode={insightsMode} />
                   </div>
                   <CardDescription className="text-xs">
-                    {insights.date_start} → {insights.date_stop}
+                    {insights.date_start} â†’ {insights.date_stop}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -431,9 +430,9 @@ export function AnalyticsAdsPage() {
                     <div className="rounded-lg border border-border bg-secondary/10 p-3 space-y-1.5">
                       <p className="text-xs font-semibold text-muted-foreground">Ratios</p>
                       {[
-                        { label: "CTR",  value: insights.ctr  ? `${parseFloat(insights.ctr).toFixed(2)}%`  : "—" },
-                        { label: "CPC",  value: insights.cpc  ? fmtCurrency(insights.cpc, selectedAccount?.currency) : "—" },
-                        { label: "CPP",  value: insights.cpp  ? fmtCurrency(insights.cpp, selectedAccount?.currency) : "—" },
+                        { label: "CTR",  value: insights.ctr  ? `${parseFloat(insights.ctr).toFixed(2)}%`  : "â€”" },
+                        { label: "CPC",  value: insights.cpc  ? fmtCurrency(insights.cpc, selectedAccount?.currency) : "â€”" },
+                        { label: "CPP",  value: insights.cpp  ? fmtCurrency(insights.cpp, selectedAccount?.currency) : "â€”" },
                       ].map(({ label, value }) => (
                         <div key={label} className="flex justify-between text-xs">
                           <span className="text-muted-foreground">{label}:</span>
@@ -443,7 +442,7 @@ export function AnalyticsAdsPage() {
                     </div>
                   )}
                   <p className="text-[10px] text-muted-foreground/50">
-                    Source: Meta Marketing API — read_insights
+                    Source: Meta Marketing API â€” read_insights
                   </p>
                 </CardContent>
               </Card>
@@ -461,7 +460,7 @@ export function AnalyticsAdsPage() {
         </div>
       )}
 
-      {/* ── pages_manage_ads ─────────────────────────────────────────────── */}
+      {/* â”€â”€ pages_manage_ads â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeSection === "pages_manage_ads" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
@@ -472,14 +471,14 @@ export function AnalyticsAdsPage() {
                   Page Ads
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  GET /{"{page-id}"}/ads — pages_manage_ads
+                  GET /{"{page-id}"}/ads â€” pages_manage_ads
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {pages.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    Conecte uma Página em{" "}
-                    <a href={`/${slug}/meta-review/pages-show-list`} className="text-violet-400 hover:underline">
+                    Conecte uma PÃ¡gina em{" "}
+                    <a href={`/meta-review/pages-show-list`} className="text-violet-400 hover:underline">
                       pages_show_list
                     </a>{" "}primeiro.
                   </p>
@@ -507,13 +506,13 @@ export function AnalyticsAdsPage() {
               <Card className="card-surface border-orange-500/20">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm">Page Ads — {pageAds.length} found</CardTitle>
+                    <CardTitle className="text-sm">Page Ads â€” {pageAds.length} found</CardTitle>
                     <LiveMetaIndicator mode={pageAdsMode} />
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2">
                   {pageAds.length === 0 ? (
-                    <p className="text-sm text-muted-foreground/60">Nenhum anúncio encontrado para esta Página.</p>
+                    <p className="text-sm text-muted-foreground/60">Nenhum anÃºncio encontrado para esta PÃ¡gina.</p>
                   ) : (
                     pageAds.map((ad) => (
                       <div key={ad.id}
@@ -533,7 +532,7 @@ export function AnalyticsAdsPage() {
                     ))
                   )}
                   <p className="text-[10px] text-muted-foreground/50">
-                    Source: Meta Graph API — pages_manage_ads
+                    Source: Meta Graph API â€” pages_manage_ads
                   </p>
                 </CardContent>
               </Card>
@@ -551,13 +550,13 @@ export function AnalyticsAdsPage() {
         </div>
       )}
 
-      {/* ── ads_management — NOT READY ──────────────────────────────────── */}
+      {/* â”€â”€ ads_management â€” NOT READY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeSection === "ads_management" && (
         <NotReadyBanner
           permission="ads_management"
           reason="planned"
-          plannedFor="Módulo avançado de Gestão de Anúncios (roadmap futuro)"
-          notes="A criação e edição programática de campanhas (POST /act_{ad-account-id}/campaigns) requer uma UI dedicada com confirmação explícita antes de qualquer operação real. Não criar campanha real sem confirmação explícita do usuário."
+          plannedFor="MÃ³dulo avanÃ§ado de GestÃ£o de AnÃºncios (roadmap futuro)"
+          notes="A criaÃ§Ã£o e ediÃ§Ã£o programÃ¡tica de campanhas (POST /act_{ad-account-id}/campaigns) requer uma UI dedicada com confirmaÃ§Ã£o explÃ­cita antes de qualquer operaÃ§Ã£o real. NÃ£o criar campanha real sem confirmaÃ§Ã£o explÃ­cita do usuÃ¡rio."
         />
       )}
     </MetaReviewLayout>

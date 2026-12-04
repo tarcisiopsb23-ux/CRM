@@ -1,11 +1,11 @@
-/**
- * PagesManageMetadataPage — /meta-review/pages-manage-metadata
- * Permissão: pages_manage_metadata
- * Demonstra: inscrição de webhook — POST /{page-id}/subscribed_apps
+﻿/**
+ * PagesManageMetadataPage â€” /meta-review/pages-manage-metadata
+ * PermissÃ£o: pages_manage_metadata
+ * Demonstra: inscriÃ§Ã£o de webhook â€” POST /{page-id}/subscribed_apps
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import { Webhook, CheckCircle2, Loader2, Bell, MessageCircle, Hash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -20,7 +20,6 @@ import { toast } from "sonner";
 const WEBHOOK_FIELDS = ["messages", "messaging_postbacks", "feed", "mention"];
 
 export function PagesManageMetadataPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
   const [pages, setPages] = useState<{ id: string; name: string }[]>([]);
   const [selectedPageId, setSelectedPageId] = useState("");
@@ -29,7 +28,7 @@ export function PagesManageMetadataPage() {
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
   useEffect(() => {
-    call({ permission: "pages_show_list", group_name: "GRUPO 2 — FACEBOOK PAGES", endpoint: "/me/accounts", params: { fields: "id,name" } })
+    call({ permission: "pages_show_list", group_name: "GRUPO 2 â€” FACEBOOK PAGES", endpoint: "/me/accounts", params: { fields: "id,name" } })
       .then((res) => {
         if (res?.success) {
           const pgs = ((res.data as any)?.data ?? []) as { id: string; name: string }[];
@@ -40,10 +39,10 @@ export function PagesManageMetadataPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubscribe = async () => {
-    if (!selectedPageId) { toast.error("Selecione uma Página."); return; }
+    if (!selectedPageId) { toast.error("Selecione uma PÃ¡gina."); return; }
     const res = await call({
       permission: "pages_manage_metadata",
-      group_name: "GRUPO 2 — FACEBOOK PAGES",
+      group_name: "GRUPO 2 â€” FACEBOOK PAGES",
       endpoint: `/${selectedPageId}/subscribed_apps`,
       method: "POST",
       params: { subscribed_fields: WEBHOOK_FIELDS.join(",") },
@@ -53,9 +52,9 @@ export function PagesManageMetadataPage() {
       setSubscribed(true);
       setSubscriptionResult(res.data);
       setTestMode("LIVE_META_TEST");
-      toast.success("Página inscrita em webhooks com sucesso!");
+      toast.success("PÃ¡gina inscrita em webhooks com sucesso!");
     } else {
-      toast.error(res?.error ?? "Erro ao inscrever a Página em webhooks.");
+      toast.error(res?.error ?? "Erro ao inscrever a PÃ¡gina em webhooks.");
     }
   };
 
@@ -63,7 +62,7 @@ export function PagesManageMetadataPage() {
     <MetaReviewLayout
       permission="pages_manage_metadata"
       useCase="Subscribe Page to webhooks for real-time messages, comments, and feed events"
-      group="GRUPO 2 — FACEBOOK PAGES" groupNumber={2}
+      group="GRUPO 2 â€” FACEBOOK PAGES" groupNumber={2}
       steps={4} currentStep={subscribed ? 4 : selectedPageId ? 2 : 1}
       testMode={testMode}
       docsUrl="https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks-for-pages"
@@ -72,12 +71,12 @@ export function PagesManageMetadataPage() {
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
-          {/* Explicação */}
+          {/* ExplicaÃ§Ã£o */}
           <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 space-y-2">
-            <p className="text-xs font-semibold text-blue-400">pages_manage_metadata — O que esta permissão faz</p>
+            <p className="text-xs font-semibold text-blue-400">pages_manage_metadata â€” O que esta permissÃ£o faz</p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Permite inscrever a Página em webhooks do Meta, recebendo notificações em
-              tempo real quando chegam mensagens, comentários ou publicações.
+              Permite inscrever a PÃ¡gina em webhooks do Meta, recebendo notificaÃ§Ãµes em
+              tempo real quando chegam mensagens, comentÃ¡rios ou publicaÃ§Ãµes.
               O C8 Control usa isso para alimentar o inbox de atendimento.
             </p>
           </div>
@@ -90,12 +89,12 @@ export function PagesManageMetadataPage() {
                 Facebook Integration Status
               </CardTitle>
               <CardDescription className="text-xs">
-                Configure Page Integration — inscreve a Página em webhooks via API real
+                Configure Page Integration â€” inscreve a PÃ¡gina em webhooks via API real
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {pages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Conecte uma Página em pages_show_list primeiro.</p>
+                <p className="text-sm text-muted-foreground">Conecte uma PÃ¡gina em pages_show_list primeiro.</p>
               ) : (
                 <>
                   <div className="space-y-1.5">

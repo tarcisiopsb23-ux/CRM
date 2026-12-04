@@ -5,7 +5,7 @@
  * Valida a assinatura HMAC-SHA256 antes de processar qualquer evento.
  *
  * Eventos suportados:
- *   - nfse.autorizada: atualiza Invoice com status='autorizada', numero, pdf_url, xml_url, emitida_em
+ *   - nfse.autorizada: atualiza Invoice com status='emitida', numero, pdf_url, xml_url, emitida_em
  *   - nfse.rejeitada:  atualiza Invoice com status='rejeitada', erro_mensagem
  *
  * Respostas:
@@ -193,19 +193,19 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Req 7.8: Idempotency — if already autorizada, return 200 without re-updating
-      if (invoice.status === "autorizada") {
+      // Req 7.8: Idempotency — if already emitida/autorizada, return 200 without re-updating
+      if (invoice.status === "emitida" || invoice.status === "autorizada") {
         return new Response(
           JSON.stringify({ ok: true, idempotent: true }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      // Update Invoice as autorizada
+      // Update Invoice as emitida (status unificado — 'autorizada' foi o nome antigo)
       const { error: updateError } = await supabaseAdmin
         .from("invoices")
         .update({
-          status:     "autorizada",
+          status:     "emitida",
           numero:     (payload.numero as string | null) ?? null,
           pdf_url:    (payload.pdf_url as string | null) ?? null,
           xml_url:    (payload.xml_url as string | null) ?? null,

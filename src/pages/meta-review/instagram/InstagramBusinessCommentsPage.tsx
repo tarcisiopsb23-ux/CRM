@@ -1,15 +1,15 @@
-/**
- * InstagramBusinessCommentsPage — /meta-review/instagram-login/comments
+﻿/**
+ * InstagramBusinessCommentsPage â€” /meta-review/instagram-login/comments
  *
- * GRUPO 4 — INSTAGRAM LOGIN
- * Permissão: instagram_business_manage_comments
+ * GRUPO 4 â€” INSTAGRAM LOGIN
+ * PermissÃ£o: instagram_business_manage_comments
  *
- * Demonstração equivalente ao Grupo 3 instagram_manage_comments,
+ * DemonstraÃ§Ã£o equivalente ao Grupo 3 instagram_manage_comments,
  * autenticada via Instagram Login (token instagram_business_*).
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   MessageCircle, Loader2, Send, CheckCircle2,
   Instagram, ArrowRight, RefreshCw, Heart,
@@ -29,7 +29,6 @@ interface IgMedia { id: string; caption?: string; media_type: string; media_url?
 interface IgComment { id: string; text: string; username?: string; timestamp: string; like_count?: number; }
 
 export function InstagramBusinessCommentsPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [igUserId, setIgUserId] = useState<string | null>(null);
@@ -37,14 +36,14 @@ export function InstagramBusinessCommentsPage() {
   const [selectedMedia, setSelectedMedia] = useState<IgMedia | null>(null);
   const [comments, setComments] = useState<IgComment[]>([]);
   const [selectedComment, setSelectedComment] = useState<IgComment | null>(null);
-  const [replyText, setReplyText] = useState("Obrigado pelo comentário! Estamos aqui para ajudar.");
+  const [replyText, setReplyText] = useState("Obrigado pelo comentÃ¡rio! Estamos aqui para ajudar.");
   const [replySent, setReplySent] = useState(false);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
   useEffect(() => {
     call({
       permission: "instagram_business_basic",
-      group_name: "GRUPO 4 — INSTAGRAM LOGIN",
+      group_name: "GRUPO 4 â€” INSTAGRAM LOGIN",
       endpoint: "/me",
       params: { fields: "id,username" },
     }).then(async (res) => {
@@ -53,7 +52,7 @@ export function InstagramBusinessCommentsPage() {
         setIgUserId(igId);
         const mediaRes = await call({
           permission: "instagram_business_manage_comments",
-          group_name: "GRUPO 4 — INSTAGRAM LOGIN",
+          group_name: "GRUPO 4 â€” INSTAGRAM LOGIN",
           endpoint: `/${igId}/media`,
           params: { fields: "id,caption,media_type,media_url,comments_count", limit: 6 },
         });
@@ -68,7 +67,7 @@ export function InstagramBusinessCommentsPage() {
   const loadComments = async (mediaId: string) => {
     const res = await call({
       permission: "instagram_business_manage_comments",
-      group_name: "GRUPO 4 — INSTAGRAM LOGIN",
+      group_name: "GRUPO 4 â€” INSTAGRAM LOGIN",
       endpoint: `/${mediaId}/comments`,
       params: { fields: "id,text,username,timestamp,like_count", limit: 10 },
     });
@@ -83,10 +82,10 @@ export function InstagramBusinessCommentsPage() {
   };
 
   const handleReply = async () => {
-    if (!selectedComment || !replyText.trim()) { toast.error("Selecione um comentário e escreva a resposta."); return; }
+    if (!selectedComment || !replyText.trim()) { toast.error("Selecione um comentÃ¡rio e escreva a resposta."); return; }
     const res = await call({
       permission: "instagram_business_manage_comments",
-      group_name: "GRUPO 4 — INSTAGRAM LOGIN",
+      group_name: "GRUPO 4 â€” INSTAGRAM LOGIN",
       endpoint: `/${selectedComment.id}/replies`,
       method: "POST",
       params: { message: replyText.trim() },
@@ -105,7 +104,7 @@ export function InstagramBusinessCommentsPage() {
     <MetaReviewLayout
       permission="instagram_business_manage_comments"
       useCase="Read and reply to Instagram comments using Instagram Login authentication"
-      group="GRUPO 4 — INSTAGRAM LOGIN"
+      group="GRUPO 4 â€” INSTAGRAM LOGIN"
       groupNumber={4}
       steps={5}
       currentStep={currentStep}
@@ -116,9 +115,9 @@ export function InstagramBusinessCommentsPage() {
     >
       {/* Auth note */}
       <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-3">
-        <p className="text-xs text-orange-400 font-semibold mb-1">Autenticação: Instagram Login</p>
+        <p className="text-xs text-orange-400 font-semibold mb-1">AutenticaÃ§Ã£o: Instagram Login</p>
         <p className="text-xs text-muted-foreground">
-          Token obtido via <code className="font-mono">api.instagram.com</code> —
+          Token obtido via <code className="font-mono">api.instagram.com</code> â€”
           Grupo 4 usa <code className="font-mono">instagram_business_manage_comments</code> em vez
           de <code className="font-mono">instagram_manage_comments</code> do Grupo 3.
         </p>
@@ -132,7 +131,7 @@ export function InstagramBusinessCommentsPage() {
             <Card className="card-surface">
               <CardContent className="p-6 text-center text-sm text-muted-foreground">
                 Conecte o Instagram em{" "}
-                <a href={`/${slug}/meta-review/instagram-login/basic`} className="text-orange-400 hover:underline">
+                <a href={`/meta-review/instagram-login/basic`} className="text-orange-400 hover:underline">
                   instagram_business_basic
                 </a>{" "}primeiro.
               </CardContent>
@@ -145,7 +144,7 @@ export function InstagramBusinessCommentsPage() {
               <CardContent>
                 {media.length === 0 ? (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />Loading media…
+                    <Loader2 className="h-4 w-4 animate-spin" />Loading mediaâ€¦
                   </div>
                 ) : (
                   <div className="grid grid-cols-3 gap-2">
@@ -179,12 +178,12 @@ export function InstagramBusinessCommentsPage() {
             </Card>
           )}
 
-          {/* Comentários */}
+          {/* ComentÃ¡rios */}
           {comments.length > 0 && (
             <Card className="card-surface">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm">Comments — instagram_business_manage_comments</CardTitle>
+                  <CardTitle className="text-sm">Comments â€” instagram_business_manage_comments</CardTitle>
                   <LiveMetaIndicator mode={testMode} />
                 </div>
               </CardHeader>
@@ -201,7 +200,7 @@ export function InstagramBusinessCommentsPage() {
                       <span className="text-foreground/70">{c.text}</span>
                       <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground/50">
                         <Heart className="h-2.5 w-2.5" />{c.like_count ?? 0}
-                        <span>· {new Date(c.timestamp).toLocaleDateString("pt-BR")}</span>
+                        <span>Â· {new Date(c.timestamp).toLocaleDateString("pt-BR")}</span>
                       </div>
                     </div>
                     {selectedComment?.id === c.id && <CheckCircle2 className="h-3.5 w-3.5 text-orange-400 shrink-0" />}
@@ -246,7 +245,7 @@ export function InstagramBusinessCommentsPage() {
                       <LiveMetaIndicator mode={testMode} showPulse />
                     </div>
                     <p className="text-xs text-muted-foreground/60 font-mono">
-                      POST /{selectedComment.id}/replies — instagram_business_manage_comments
+                      POST /{selectedComment.id}/replies â€” instagram_business_manage_comments
                     </p>
                     <Badge className="bg-orange-500/15 text-orange-400 border-orange-500/20 text-[10px]">
                       Instagram Login Auth

@@ -1,0 +1,20 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "insert-mutation-no-org-guard",
+      "severity": "low",
+      "confidence": "confirmed",
+      "summary": "QuickRepliesPage.insertMutation não tem guard if (!organizationId) throw antes do insert, ao contrário das mutations de update e delete. Se organizationId for null, a operação falha com um erro Postgres genérico em vez de um throw explícito no cliente.",
+      "action": "Adicionar if (!organizationId) throw new Error('organization_id obrigatório') no início de insertMutation.mutationFn para consistência com o padrão dos outros hooks."
+    },
+    {
+      "id": "channel-tab-state-init-race",
+      "severity": "low",
+      "confidence": "confirmed",
+      "summary": "ChannelTab inicializa useState com existing?.field ?? default no corpo do componente. Se channelConfigs ainda estiver carregando no mount, existing é undefined e o formulário renderiza com valores padrão antes do useEffect sincronizar — usuário pode interagir com dados incorretos em primeira visita ou após invalidação de cache.",
+      "action": "Mover a inicialização dos estados para dentro do useEffect, ou adicionar um loading guard no início do componente que mostra um spinner enquanto channelConfigs não tiver resolvido."
+    }
+  ],
+  "reviewDoc": "c:\\automacoes\\CRM\\.agents\\tasks\\maestria-agency-review.md"
+}

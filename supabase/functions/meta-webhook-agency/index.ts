@@ -237,16 +237,24 @@ Deno.serve(async (req) => {
   for (const event of events) {
     try {
       // 1. Lookup: encontra organization_id pelo asset
+      // Issue 2 fix: guarda o array antes do join e retorna cedo se vazio
+      const orFilters = [
+        event.page_id              ? `facebook_page_id.eq.${event.page_id}` : null,
+        event.instagram_account_id ? `instagram_account_id.eq.${event.instagram_account_id}` : null,
+        event.waba_id              ? `waba_id.eq.${event.waba_id}` : null,
+        event.phone_number_id      ? `whatsapp_phone_number_id.eq.${event.phone_number_id}` : null,
+      ].filter(Boolean) as string[];
+
+      if (orFilters.length === 0) {
+        console.warn("[meta-webhook-agency] evento sem asset IDs — não é possível identificar conexão Meta");
+        continue;
+      }
+
       const { data: conn } = await admin
         .from("meta_connections")
         .select("organization_id, id")
         .eq("status", "active")
-        .or([
-          event.page_id              ? `facebook_page_id.eq.${event.page_id}` : null,
-          event.instagram_account_id ? `instagram_account_id.eq.${event.instagram_account_id}` : null,
-          event.waba_id              ? `waba_id.eq.${event.waba_id}` : null,
-          event.phone_number_id      ? `whatsapp_phone_number_id.eq.${event.phone_number_id}` : null,
-        ].filter(Boolean).join(","))
+        .or(orFilters.join(","))
         .maybeSingle();
 
       if (!conn) {
@@ -256,77 +264,94 @@ Deno.serve(async (req) => {
 
       const { organization_id } = conn;
 
-      // 2. Busca contato existente ou cria
+      // 2. Upsert de contato/identidade unificado via RPC
       let contactId: string | null = null;
-      const { data: existingContact } = await admin
-        .from("whatsapp_contacts")
-        .select("id")
-        .eq("organization_id", organization_id)
-        .eq("phone", event.sender_phone ?? event.sender_id)
-        .maybeSingle();
+      const externalUserId =
+        event.event_type === 'whatsapp_message'
+          ? (event.sender_phone ?? event.sender_id)
+          : event.sender_id;
 
-      if (existingContact) {
-        contactId = existingContact.id;
-      } else {
-        // Cria contato + lead via RPC existente
-        const { data: rpcResult } = await admin.rpc("process_incoming_whatsapp_message", {
-          p_organization_id:    organization_id,
-          p_phone:              event.sender_phone ?? event.sender_id,
-          p_contact_name:       event.sender_name ?? null,
-          p_message_content:    event.content ?? null,
-          p_message_external_id: event.external_event_id,
-          p_direction:          "inbound",
-        });
-        if (rpcResult?.ok) {
-          contactId = rpcResult.contact_id;
-        }
-      }
+      const channelType =
+        event.event_type === 'whatsapp_message' ? 'whatsapp'
+        : event.event_type === 'instagram_dm' || event.event_type === 'instagram_comment' ? 'instagram'
+        : 'facebook';
+
+      const { data: contactRpc } = await admin.rpc('upsert_omni_contact_identity', {
+        p_organization_id:   organization_id,
+        p_channel_type:      channelType,
+        p_external_user_id:  externalUserId,
+        p_display_name:      event.sender_name ?? null,
+        p_username:          event.sender_name ?? null,
+      });
+      contactId = (contactRpc as { contact_id: string } | null)?.contact_id ?? null;
 
       // 3. Para WhatsApp: persiste mensagem com todos os novos campos
       if (event.event_type === "whatsapp_message" && event.sender_phone) {
-        // A RPC já persistiu se o contato era novo. Para contatos existentes, inserimos:
-        if (existingContact) {
-          const { data: conv } = await admin
-            .from("whatsapp_conversations")
-            .select("id")
-            .eq("organization_id", organization_id)
-            .eq("contact_id", contactId)
-            .order("last_message_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
+        const { data: conv } = await admin
+          .from("omni_conversations")
+          .select("id")
+          .eq("organization_id", organization_id)
+          .eq("contact_id", contactId)
+          .order("last_message_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
-          if (conv) {
-            await admin.from("whatsapp_messages").insert({
-              organization_id,
-              conversation_id: conv.id,
-              direction:       "inbound",
-              content:         event.content,
-              external_id:     event.external_event_id,
-              sender_type:     "customer",
-              channel_type:    "whatsapp",
-              message_type:    event.message_type,
-              media_url:       event.media_url,
-              media_type:      event.media_type,
-              meta_timestamp:  event.timestamp,
-            }).onConflict("conversation_id, external_id");
-          }
+        if (conv) {
+          await admin.from("omni_messages").upsert({
+            organization_id,
+            conversation_id: conv.id,
+            direction:       "inbound",
+            content:         event.content,
+            external_id:     event.external_event_id,
+            sender_type:     "customer",
+            channel_type:    "whatsapp",
+            message_type:    event.message_type,
+            media_url:       event.media_url,
+            media_type:      event.media_type,
+          }, { onConflict: "conversation_id,external_id", ignoreDuplicates: true });
         }
       }
 
-      // 4. Busca webhook n8n da organização e dispara assincronamente
-      const { data: n8nCfg } = await admin
-        .from("organization_integrations")
-        .select("config")
-        .eq("organization_id", organization_id)
-        .eq("integration_type", "n8n")
-        .maybeSingle();
+      // 4. Busca webhook n8n + config de atendimento da organização
+      const [n8nRow, distRow] = await Promise.all([
+        admin.from("organization_integrations").select("config")
+          .eq("organization_id", organization_id).eq("integration_type", "n8n").maybeSingle(),
+        admin.from("omni_distribution_rules").select("whatsapp_bot_active,instagram_bot_active,facebook_bot_active")
+          .eq("organization_id", organization_id).maybeSingle(),
+      ]);
 
-      const webhookUrl = (n8nCfg?.config as Record<string, string> | null)?.metaInboundAgencyWebhookUrl;
+      const n8nCfg  = (n8nRow.data?.config ?? {}) as Record<string, string>;
+      const distCfg = (distRow.data ?? {}) as Record<string, boolean>;
+
+      // Verifica se o bot está ativo para o canal — default true se não configurado
+      const botActiveForChannel =
+        event.event_type === 'whatsapp_message'
+          ? (distCfg.whatsapp_bot_active ?? true)
+          : (event.event_type === 'instagram_dm' || event.event_type === 'instagram_comment')
+          ? (distCfg.instagram_bot_active ?? true)
+          : (distCfg.facebook_bot_active ?? true);
+
+      let webhookUrl: string | undefined;
+      // Só despacha para o n8n se o bot estiver ativo no canal
+      if (botActiveForChannel) {
+        if (event.event_type === 'whatsapp_message') {
+          webhookUrl = n8nCfg.whatsappAgentWebhookUrl;
+        } else if (event.event_type === 'instagram_dm' || event.event_type === 'instagram_comment') {
+          webhookUrl = n8nCfg.instagramAgentWebhookUrl;
+        } else if (event.event_type === 'facebook_dm' || event.event_type === 'facebook_comment') {
+          webhookUrl = n8nCfg.facebookAgentWebhookUrl;
+        }
+      } else {
+        console.log(`[meta-webhook-agency] bot desativado para canal ${event.event_type} — mensagem vai para fila humana`);
+      }
+
       if (webhookUrl) {
         fetch(webhookUrl, {
-          method:  "POST",
-          headers: { "Content-Type": "application/json" },
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
           body:    JSON.stringify({
+            source:             'agency',
+            client_id:          null,
             organization_id,
             meta_connection_id: conn.id,
             event_type:         event.event_type,
@@ -341,7 +366,9 @@ Deno.serve(async (req) => {
             timestamp:          event.timestamp,
             contact_id:         contactId,
           }),
-        }).catch(e => console.error("[meta-webhook-agency] n8n dispatch error:", e.message));
+        }).catch(e => console.error('[meta-webhook-agency] n8n dispatch error:', (e as Error).message));
+      } else {
+        console.warn('[meta-webhook-agency] no webhook configured for channel:', event.event_type);
       }
 
       processed++;

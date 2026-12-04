@@ -1,21 +1,21 @@
-/**
- * WhatsAppMessagingPage — /meta-review/whatsapp/messaging
+﻿/**
+ * WhatsAppMessagingPage â€” /meta-review/whatsapp/messaging
  *
- * GRUPO 5 — WHATSAPP
- * Permissão: whatsapp_business_messaging
+ * GRUPO 5 â€” WHATSAPP
+ * PermissÃ£o: whatsapp_business_messaging
  *
- * Demonstração obrigatória para App Review:
- *   1. WhatsApp test user sends: "Olá, esta é uma mensagem de teste."
+ * DemonstraÃ§Ã£o obrigatÃ³ria para App Review:
+ *   1. WhatsApp test user sends: "OlÃ¡, esta Ã© uma mensagem de teste."
  *   2. C8 Control receives webhook
  *   3. Exibir conversa no Inbox
- *   4. Responder: "Olá! Esta resposta foi enviada pelo C8 Control."
- *   5. Send → POST /{phone-number-id}/messages
+ *   4. Responder: "OlÃ¡! Esta resposta foi enviada pelo C8 Control."
+ *   5. Send â†’ POST /{phone-number-id}/messages
  *   6. Message sent successfully
  *   7. Demonstrar no cliente WhatsApp real que a mensagem chegou
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   MessageCircle, Loader2, Send, CheckCircle2,
   ArrowRight, Phone,
@@ -33,9 +33,9 @@ import { cn } from "@/lib/utils";
 
 interface PhoneNumber { id: string; display_phone_number: string; verified_name: string; }
 
-// Mensagem de teste obrigatória conforme spec
-const TEST_RECEIVED_MESSAGE = "Olá, esta é uma mensagem de teste.";
-const TEST_REPLY_MESSAGE    = "Olá! Esta resposta foi enviada pelo C8 Control.";
+// Mensagem de teste obrigatÃ³ria conforme spec
+const TEST_RECEIVED_MESSAGE = "OlÃ¡, esta Ã© uma mensagem de teste.";
+const TEST_REPLY_MESSAGE    = "OlÃ¡! Esta resposta foi enviada pelo C8 Control.";
 
 const STEPS = [
   "Test User Sends",
@@ -48,7 +48,6 @@ const STEPS = [
 ];
 
 export function WhatsAppMessagingPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [step, setStep] = useState(1);
@@ -59,14 +58,14 @@ export function WhatsAppMessagingPage() {
   const [replySent, setReplySent] = useState(false);
   const [messageId, setMessageId] = useState<string | null>(null);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
-  // Número do usuário de teste (para envio real via API)
+  // NÃºmero do usuÃ¡rio de teste (para envio real via API)
   const [testUserPhone, setTestUserPhone] = useState("+5511999999999");
 
-  // Carrega números disponíveis
+  // Carrega nÃºmeros disponÃ­veis
   useEffect(() => {
     call({
       permission: "whatsapp_business_management",
-      group_name: "GRUPO 5 — WHATSAPP",
+      group_name: "GRUPO 5 â€” WHATSAPP",
       endpoint: "/me/whatsapp_business_accounts",
       params: { fields: "id" },
     }).then(async (res) => {
@@ -75,7 +74,7 @@ export function WhatsAppMessagingPage() {
         if (accounts.length > 0) {
           const phoneRes = await call({
             permission: "whatsapp_business_management",
-            group_name: "GRUPO 5 — WHATSAPP",
+            group_name: "GRUPO 5 â€” WHATSAPP",
             endpoint: `/${accounts[0].id}/phone_numbers`,
             params: { fields: "id,display_phone_number,verified_name" },
           });
@@ -97,14 +96,14 @@ export function WhatsAppMessagingPage() {
 
   const handleSendReply = async () => {
     if (!selectedPhone) {
-      toast.error("Nenhum número de telefone disponível. Configure o WhatsApp primeiro.");
+      toast.error("Nenhum nÃºmero de telefone disponÃ­vel. Configure o WhatsApp primeiro.");
       return;
     }
     setStep(5);
 
     const res = await call({
       permission: "whatsapp_business_messaging",
-      group_name: "GRUPO 5 — WHATSAPP",
+      group_name: "GRUPO 5 â€” WHATSAPP",
       endpoint: `/${selectedPhone.id}/messages`,
       method: "POST",
       params: {
@@ -128,7 +127,7 @@ export function WhatsAppMessagingPage() {
       setReplySent(true);
       setStep(6);
       setTestMode(res?.meta.status === 200 ? "LIVE_META_TEST" : "DEVELOPMENT_MOCK");
-      toast.info("Para teste real, configure o número de teste no Meta App Dashboard.");
+      toast.info("Para teste real, configure o nÃºmero de teste no Meta App Dashboard.");
     }
   };
 
@@ -136,7 +135,7 @@ export function WhatsAppMessagingPage() {
     <MetaReviewLayout
       permission="whatsapp_business_messaging"
       useCase="Receive and send WhatsApp messages via Cloud API"
-      group="GRUPO 5 — WHATSAPP"
+      group="GRUPO 5 â€” WHATSAPP"
       groupNumber={5}
       steps={STEPS.length}
       currentStep={step}
@@ -173,7 +172,7 @@ export function WhatsAppMessagingPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
 
-          {/* Número de telefone */}
+          {/* NÃºmero de telefone */}
           {phones.length > 0 && (
             <Card className="card-surface">
               <CardHeader className="pb-3">
@@ -190,7 +189,7 @@ export function WhatsAppMessagingPage() {
                 >
                   {phones.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.display_phone_number} — {p.verified_name}
+                      {p.display_phone_number} â€” {p.verified_name}
                     </option>
                   ))}
                 </select>
@@ -200,10 +199,10 @@ export function WhatsAppMessagingPage() {
 
           {phones.length === 0 && (
             <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
-              <p className="text-xs text-amber-400 font-semibold mb-1">Nenhum número conectado</p>
+              <p className="text-xs text-amber-400 font-semibold mb-1">Nenhum nÃºmero conectado</p>
               <p className="text-xs text-muted-foreground">
                 Configure o WhatsApp primeiro em{" "}
-                <a href={`/${slug}/meta-review/whatsapp/management`} className="text-[#25D366] hover:underline">
+                <a href={`/meta-review/whatsapp/management`} className="text-[#25D366] hover:underline">
                   whatsapp_business_management
                 </a>.
               </p>
@@ -215,17 +214,17 @@ export function WhatsAppMessagingPage() {
             <CardHeader className="pb-3">
               <CardTitle className="text-sm">1. WhatsApp Test User Sends</CardTitle>
               <CardDescription className="text-xs">
-                Usando a conta de teste do Meta App, envie a mensagem abaixo para o número conectado.
+                Usando a conta de teste do Meta App, envie a mensagem abaixo para o nÃºmero conectado.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              {/* Mensagem obrigatória */}
+              {/* Mensagem obrigatÃ³ria */}
               <div className="rounded-lg border border-[#25D366]/20 bg-[#25D366]/5 p-3">
-                <p className="text-xs text-muted-foreground/60 mb-1 font-semibold">Mensagem de teste obrigatória:</p>
+                <p className="text-xs text-muted-foreground/60 mb-1 font-semibold">Mensagem de teste obrigatÃ³ria:</p>
                 <p className="text-sm font-mono text-foreground">"{TEST_RECEIVED_MESSAGE}"</p>
               </div>
               <div className="space-y-1.5">
-                <p className="text-xs text-muted-foreground">Número do usuário de teste:</p>
+                <p className="text-xs text-muted-foreground">NÃºmero do usuÃ¡rio de teste:</p>
                 <input
                   type="text"
                   value={testUserPhone}
@@ -247,12 +246,12 @@ export function WhatsAppMessagingPage() {
             </CardContent>
           </Card>
 
-          {/* Steps 2-3: Webhook → Inbox */}
+          {/* Steps 2-3: Webhook â†’ Inbox */}
           {webhookReceived && (
             <Card className={cn("card-surface", step >= 3 && "border-[#25D366]/20")}>
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm">3. C8 Inbox — Conversation</CardTitle>
+                  <CardTitle className="text-sm">3. C8 Inbox â€” Conversation</CardTitle>
                   {step >= 3 && <LiveMetaIndicator mode={testMode} />}
                 </div>
               </CardHeader>
@@ -271,7 +270,7 @@ export function WhatsAppMessagingPage() {
                       <p className="text-sm">{TEST_RECEIVED_MESSAGE}</p>
                     </div>
                     <p className="text-[10px] text-muted-foreground/50 mt-1 ml-1">
-                      {new Date().toLocaleTimeString("pt-BR")} · Delivered via webhook
+                      {new Date().toLocaleTimeString("pt-BR")} Â· Delivered via webhook
                     </p>
                   </div>
                 </div>
@@ -281,7 +280,7 @@ export function WhatsAppMessagingPage() {
                   <div className="space-y-2 border-t border-border/50 pt-3">
                     <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                       <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                      Human agent active — automation paused
+                      Human agent active â€” automation paused
                     </p>
                     <textarea
                       value={replyText}
@@ -297,7 +296,7 @@ export function WhatsAppMessagingPage() {
                       size="sm"
                     >
                       {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                      Send — POST /{selectedPhone?.id?.slice(0, 8)}…/messages
+                      Send â€” POST /{selectedPhone?.id?.slice(0, 8)}â€¦/messages
                     </Button>
                   </div>
                 )}
@@ -317,7 +316,7 @@ export function WhatsAppMessagingPage() {
                         <span className="text-[10px] text-emerald-400 font-semibold">Message sent successfully</span>
                         {messageId && (
                           <span className="text-[10px] text-muted-foreground/50 font-mono">
-                            ID: {messageId.slice(0, 12)}…
+                            ID: {messageId.slice(0, 12)}â€¦
                           </span>
                         )}
                       </div>
@@ -328,7 +327,7 @@ export function WhatsAppMessagingPage() {
             </Card>
           )}
 
-          {/* Step 7: Verificação final */}
+          {/* Step 7: VerificaÃ§Ã£o final */}
           {replySent && (
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-2">
               <div className="flex items-center gap-2">
@@ -344,7 +343,7 @@ export function WhatsAppMessagingPage() {
                 <p className="text-xs text-amber-400 font-semibold">Para o screencast:</p>
                 <p className="text-xs text-muted-foreground">
                   Mostre o celular com o app WhatsApp recebendo a mensagem enviada pelo C8 Control.
-                  Isso é obrigatório para o App Review da Meta.
+                  Isso Ã© obrigatÃ³rio para o App Review da Meta.
                 </p>
               </div>
             </div>

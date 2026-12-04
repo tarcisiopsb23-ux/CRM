@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "C8 Control: ContactSheet modal on the OmnichannelInboxPage CenterColumn header (4 sections managing omni_contacts via existing RPCs) + add omniSummaryWebhookUrl to N8nConfig. Works on Banco A via the existing @/lib/supabase client. No DDL (all omni_* objects and RPCs already exist in Banco A migrations 141).",
+  "status": "pending",
+  "steps": [
+    "Add `omni_contact_id?: string | null` as an OPTIONAL field to the `Conversation` interface in c:/automacoes/C8 Control/src/hooks/useOmnichannelInbox.ts. Do NOT change mapConversation or the fetchConversations select (the column does not exist on client_channel_conversations, so selecting it would 400). It stays undefined so `activeConversation?.omni_contact_id ?? activeConversation?.contact_id` resolves to contact_id.",
+    "Add `omniSummaryWebhookUrl?: string;` with comment `// Workflow de resumo histórico do contato (sob demanda)` to the N8nConfig interface in c:/automacoes/C8 Control/src/types/settings.ts, placed immediately after the `omniTransferWebhookUrl?: string;` line.",
+    "Read c:/automacoes/C8 Control/src/components/ui/sheet.tsx and select.tsx to confirm exact exported component names, then in OmnichannelInboxPage.tsx import Sheet/SheetContent/SheetHeader/SheetTitle (+ body export if present), Select parts, and Label. Add `contactSheetOpen` state to CenterColumn. Wrap the contact-name `<span>` in the CenterColumn header in a clickable button that opens the Sheet. Render `<ContactSheet .../>` inside CenterColumn with props contactId={conv.omni_contact_id ?? conv.contact_id}, organizationId (from auth), clientId (existing prop), userId (add `userId?: string | null` to CenterColumnProps and pass auth?.user?.id from the page), channelType={conv.channel_type}, seedName={conv.contact_name}, seedPhone={conv.contact_phone}. Pass the page's auth.user.id into CenterColumn.",
+    "Implement the ContactSheet component (same file) with Sheet side=right and 4 sections. On open load via `supabase.rpc('get_omni_contact_with_identities', { p_contact_id: contactId })`; if data.contact is null (gap), seed display_name/phone from seedName/seedPhone. Section 1 Identificação: inputs display_name/phone/email + Save -> `supabase.from('omni_contacts').update({display_name,phone,email}).eq('id',contactId)` then reload (no-op if row absent — see findings). Section 2 Canais conectados: list data.identities rows (channel icon + channel_type + external_user_id/username + X button that `supabase.from('omni_contact_identities').delete().eq('id', identity.id)`); show 'Nenhum canal identificado' when empty. Section 3 Vínculo a cliente: if contact.client_id set show client name (fetch clients.name) + Desvincular (update client_id=null); else a Select/search over `supabase.from('clients').select('id,name').ilike('name',`%${q}%`).limit(10)` with on-select `update({client_id: selectedId}).eq('id',contactId)`. Section 4 Unificar: yellow warning + search `supabase.from('omni_contacts').select('id,display_name,phone').ilike('display_name',`%${q}%`).neq('id',contactId).is('merged_into_id',null).limit(10)`; on select open a confirm Dialog then `supabase.rpc('merge_omni_contacts', { p_winner_id: contactId, p_loser_id: selectedId, p_merged_by: userId })`. Use toasts (sonner) for feedback.",
+    "Commit locally (NEVER push): cwd c:/automacoes/C8 Control; `git add src/pages/public-dashboard/OmnichannelInboxPage.tsx src/hooks/useOmnichannelInbox.ts src/types/settings.ts && git commit -m \"feat: ContactSheet modal + omniSummaryWebhookUrl\"`. Record the commit SHA in findings."
+  ],
+  "acceptance_criteria": [
+    "The contact name in the CenterColumn header is clickable and opens a right-side Sheet.",
+    "The Sheet has 4 sections (Identificação, Canais conectados, Vínculo a cliente, Unificar cadastros).",
+    "Identificação Save updates omni_contacts; Canais DELETE removes an omni_contact_identities row; Vínculo updates omni_contacts.client_id; Unificar calls merge_omni_contacts with p_winner_id/p_loser_id/p_merged_by.",
+    "`node ./node_modules/typescript/bin/tsc -b` (cwd c:/automacoes/C8 Control) exits 0.",
+    "omniSummaryWebhookUrl exists on the N8nConfig type in c:/automacoes/C8 Control/src/types/settings.ts."
+  ],
+  "verification": [
+    "cd \"c:/automacoes/C8 Control\"; node ./node_modules/typescript/bin/tsc -b   (expect exit 0, no TS errors)",
+    "cd \"c:/automacoes/C8 Control\"; git log -1 --format='%H %s'   (expect the feat commit at HEAD)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

@@ -1,21 +1,21 @@
-/**
- * PagesShowListPage — /meta-review/pages-show-list
+﻿/**
+ * PagesShowListPage â€” /meta-review/pages-show-list
  *
- * GRUPO 2 — FACEBOOK PAGES
- * Permissão: pages_show_list
+ * GRUPO 2 â€” FACEBOOK PAGES
+ * PermissÃ£o: pages_show_list
  *
- * Demonstração real:
+ * DemonstraÃ§Ã£o real:
  *   1. Connect Facebook (OAuth com pages_show_list scope)
  *   2. Authorization
  *   3. Return to C8
- *   4. Retrieve Pages — GET /me/accounts
+ *   4. Retrieve Pages â€” GET /me/accounts
  *   5. Display Pages
  *   6. User selects a Page
  *   7. Save connection
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   CheckCircle2, Loader2, Facebook, ChevronRight,
   ArrowRight, Globe, Users,
@@ -55,7 +55,6 @@ interface FacebookPage {
 }
 
 export function PagesShowListPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [step, setStep] = useState(1);
@@ -64,11 +63,11 @@ export function PagesShowListPage() {
   const [saved, setSaved] = useState(false);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
-  // Tenta recuperar páginas se já há token
+  // Tenta recuperar pÃ¡ginas se jÃ¡ hÃ¡ token
   useEffect(() => {
     call({
       permission: "pages_show_list",
-      group_name: "GRUPO 2 — FACEBOOK PAGES",
+      group_name: "GRUPO 2 â€” FACEBOOK PAGES",
       endpoint: "/me/accounts",
       params: { fields: "id,name,category,fan_count,followers_count,picture.type(small)" },
     }).then((res) => {
@@ -81,12 +80,12 @@ export function PagesShowListPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleConnect = () => {
-    if (!META_APP_ID) { toast.error("META_APP_ID não configurado."); return; }
+    if (!META_APP_ID) { toast.error("META_APP_ID nÃ£o configurado."); return; }
     setStep(2);
     const redirectUri = `${window.location.origin}/oauth/callback`;
     const state = btoa(JSON.stringify({
-      provider: "meta", clientId: slug, slug,
-      returnTo: `/${slug}/meta-review/pages-show-list`,
+      provider: "meta", clientId: "",
+      returnTo: `/meta-review/pages-show-list`,
     }));
     const params = new URLSearchParams({
       client_id: META_APP_ID, redirect_uri: redirectUri,
@@ -99,7 +98,7 @@ export function PagesShowListPage() {
     setStep(4);
     const res = await call({
       permission: "pages_show_list",
-      group_name: "GRUPO 2 — FACEBOOK PAGES",
+      group_name: "GRUPO 2 â€” FACEBOOK PAGES",
       endpoint: "/me/accounts",
       params: { fields: "id,name,category,fan_count,followers_count,picture.type(small)" },
     });
@@ -108,7 +107,7 @@ export function PagesShowListPage() {
       setTestMode("LIVE_META_TEST");
       setStep(5);
     } else {
-      toast.error(res?.error ?? "Não foi possível recuperar as Páginas.");
+      toast.error(res?.error ?? "NÃ£o foi possÃ­vel recuperar as PÃ¡ginas.");
     }
   };
 
@@ -120,14 +119,14 @@ export function PagesShowListPage() {
   const handleSave = () => {
     setSaved(true);
     setStep(7);
-    toast.success(`Página "${selectedPage?.name}" salva com sucesso!`);
+    toast.success(`PÃ¡gina "${selectedPage?.name}" salva com sucesso!`);
   };
 
   return (
     <MetaReviewLayout
       permission="pages_show_list"
       useCase="List Facebook Pages the authenticated user is authorized to access"
-      group="GRUPO 2 — FACEBOOK PAGES"
+      group="GRUPO 2 â€” FACEBOOK PAGES"
       groupNumber={2}
       steps={STEPS.length}
       currentStep={step}
@@ -164,15 +163,15 @@ export function PagesShowListPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
 
-          {/* Nota sobre o que a permissão faz */}
+          {/* Nota sobre o que a permissÃ£o faz */}
           <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
             <p className="text-xs font-semibold text-blue-400 mb-1">
-              pages_show_list — O que esta permissão faz
+              pages_show_list â€” O que esta permissÃ£o faz
             </p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Permite que o C8 Control liste todas as Páginas do Facebook que o usuário
-              autenticado administra. Essa lista é usada para que o cliente selecione
-              qual Página conectar ao inbox de mensagens e ao monitoramento de comentários.
+              Permite que o C8 Control liste todas as PÃ¡ginas do Facebook que o usuÃ¡rio
+              autenticado administra. Essa lista Ã© usada para que o cliente selecione
+              qual PÃ¡gina conectar ao inbox de mensagens e ao monitoramento de comentÃ¡rios.
             </p>
             <p className="text-xs text-blue-400/70 mt-2 font-medium">
               "This list contains Facebook Pages the authenticated user is authorized to access."
@@ -196,7 +195,7 @@ export function PagesShowListPage() {
                   </Button>
                 ) : (
                   <div className="flex items-center gap-2 text-sm text-emerald-400">
-                    <CheckCircle2 className="h-4 w-4" /> Token disponível
+                    <CheckCircle2 className="h-4 w-4" /> Token disponÃ­vel
                   </div>
                 )}
               </CardContent>
@@ -232,7 +231,7 @@ export function PagesShowListPage() {
                   <LiveMetaIndicator mode="LIVE_META_TEST" />
                 </div>
                 <CardDescription className="text-xs">
-                  {pages.length} Página(s) encontrada(s) para o usuário autenticado
+                  {pages.length} PÃ¡gina(s) encontrada(s) para o usuÃ¡rio autenticado
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -285,7 +284,7 @@ export function PagesShowListPage() {
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm">Save Connection</CardTitle>
                 <CardDescription className="text-xs">
-                  Página selecionada: <strong>{selectedPage.name}</strong>
+                  PÃ¡gina selecionada: <strong>{selectedPage.name}</strong>
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -306,11 +305,11 @@ export function PagesShowListPage() {
                 <LiveMetaIndicator mode="LIVE_META_TEST" showPulse />
               </div>
               <p className="text-sm text-muted-foreground">
-                Página <strong>{selectedPage.name}</strong> conectada ao C8 Control.
+                PÃ¡gina <strong>{selectedPage.name}</strong> conectada ao C8 Control.
               </p>
               <div className="flex gap-2 text-xs text-muted-foreground pt-1">
                 <Globe className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                <span>Esta Página será usada para acesso a mensagens, comentários e dados de engagement.</span>
+                <span>Esta PÃ¡gina serÃ¡ usada para acesso a mensagens, comentÃ¡rios e dados de engagement.</span>
               </div>
             </div>
           )}

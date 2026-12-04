@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { useDynamicClient } from "@/hooks/useDynamicClient";
 
 /**
  * useOrganicInsights
@@ -10,7 +9,7 @@ import { useDynamicClient } from "@/hooks/useDynamicClient";
  * e agrega as métricas orgânicas de Facebook Page e Instagram Business
  * para o período informado, no padrão de useCampaignDemographics.
  *
- * Também lê a tabela organic_posts (Banco A via useDynamicClient) com
+ * Também lê a tabela organic_posts (Banco A via VITE_SUPABASE_URL) com
  * métricas por publicação para o componente Top Publicações.
  */
 
@@ -83,8 +82,6 @@ export function useOrganicInsights(
   clientId: string | undefined,
   range?: { from: string; to: string }
 ) {
-  const dc = useDynamicClient();
-
   const { data: rows = [], isLoading } = useQuery<OrganicRow[]>({
     queryKey: ["organic_insights", organizationId, clientId, range?.from, range?.to],
     queryFn: async () => {
@@ -99,7 +96,7 @@ export function useOrganicInsights(
       if (range?.from) q = q.gte("period_date", range.from);
       if (range?.to)   q = q.lte("period_date", range.to);
       const { data, error } = await q;
-      if (error) throw error;
+      if (error) { console.error(error); return []; }
       return (data ?? []) as unknown as OrganicRow[];
     },
     enabled: !!organizationId && !!clientId,
@@ -107,10 +104,10 @@ export function useOrganicInsights(
   });
 
   const { data: posts = [], isLoading: isLoadingPosts } = useQuery<OrganicPost[]>({
-    queryKey: ["organic_posts", clientId, range?.from, range?.to],
+    queryKey: ["organic_posts", organizationId, clientId, range?.from, range?.to],
     queryFn: async () => {
-      if (!dc || !clientId) return [];
-      let q = dc
+      if (!clientId) return [];
+      let q = supabase
         .from("organic_posts")
         .select("id,platform,post_id,post_type,message,permalink,thumbnail_url,published_at,period_date,reach,impressions,likes,comments,shares,saves,video_views,engagement_rate")
         .eq("client_id", clientId);
@@ -118,13 +115,13 @@ export function useOrganicInsights(
       if (range?.to)   q = q.lte("period_date", range.to);
       const { data, error } = await q;
       if (error) {
-        // Tabela pode não existir ainda em bancos não provisionados
+        // Tabela pode não existir ainda para todos os clientes
         console.warn("[useOrganicInsights] organic_posts:", error.message);
         return [];
       }
       return (data ?? []) as OrganicPost[];
     },
-    enabled: !!dc && !!clientId,
+    enabled: !!clientId,
     staleTime: 5 * 60_000,
   });
 

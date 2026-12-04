@@ -2,13 +2,11 @@
  * Edge Function: c8-delete-user
  * Projeto: Maestr.ia
  *
- * Remove o usuário do auth.users do Banco B de um cliente específico.
- * Recebe client_id para buscar as credenciais do Banco B correto.
+ * Remove o usuário do Banco A (dashboard_users + auth.users).
+ * Opera exclusivamente no Banco A — sem referências a client_supabase_url.
  *
- * Não usa mais C8_SUPABASE_URL, C8_SUPABASE_SERVICE_KEY.
- *
- * Secrets necessários:
- *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY — Banco A (injetados automaticamente)
+ * Secrets (injetados automaticamente):
+ *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -23,25 +21,29 @@ Deno.serve(async (req: Request) => {
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
-      status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return json({ error: "Não autorizado" }, 401);
 
-    const maestriaAdmin = createClient(
+    const adminClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { auth: { persistSession: false } }
     );
 
     const jwt = authHeader.replace("Bearer ", "").trim();
-    const { data: { user: caller }, error: jwtErr } = await maestriaAdmin.auth.getUser(jwt);
+    const { data: { user: caller }, error: jwtErr } = await adminClient.auth.getUser(jwt);
     if (jwtErr || !caller) return json({ error: "Sessão inválida" }, 401);
 
-    const { data: callerProfile } = await maestriaAdmin
-      .from("profiles").select("role").eq("id", caller.id).single();
+    const { data: callerProfile } = await adminClient
+      .from("profiles")
+      .select("role")
+      .eq("id", caller.id)
+      .single();
     if (!["owner", "admin"].includes(callerProfile?.role ?? ""))
       return json({ error: "Apenas owner/admin podem excluir usuários" }, 403);
 
@@ -51,46 +53,46 @@ Deno.serve(async (req: Request) => {
     if (!client_id) return json({ error: "client_id é obrigatório" }, 400);
     if (!email?.includes("@")) return json({ error: "E-mail inválido" }, 400);
 
-    // ── Busca credenciais do Banco B ──────────────────────────────────────────
-    const { data: clientRow, error: clientErr } = await maestriaAdmin
-      .from("clients")
-      .select("name, client_supabase_url, client_supabase_service_key")
-      .eq("id", client_id)
+    // Find user in dashboard_users (Banco A)
+    const { data: dashUser, error: duErr } = await adminClient
+      .from("dashboard_users")
+      .select("id, auth_user_id")
+      .eq("client_id", client_id)
+      .ilike("real_email", email)
       .maybeSingle();
 
-    if (clientErr || !clientRow) return json({ error: "Cliente não encontrado" }, 404);
-
-    const bankBUrl = (clientRow as Record<string, unknown>).client_supabase_url as string | null;
-    const bankBKey = (clientRow as Record<string, unknown>).client_supabase_service_key as string | null;
-
-    if (!bankBUrl || !bankBKey) {
-      // Banco B não configurado — nada a deletar lá, retorna sucesso
-      console.log("[c8-delete-user] Banco B não configurado para cliente:", client_id);
-      return json({ success: true, message: "Banco B não configurado — nada a remover." });
+    if (duErr) {
+      console.error("[c8-delete-user] dashboard_users query error:", duErr);
+      return json({ error: `Erro ao buscar usuário: ${duErr.message}` }, 500);
     }
 
-    const bankBAdmin = createClient(bankBUrl, bankBKey, { auth: { persistSession: false } });
-
-    // ── Localiza usuário pelo e-mail ──────────────────────────────────────────
-    const { data: usersPage } = await bankBAdmin.auth.admin.listUsers({ perPage: 1000 });
-    const target = usersPage?.users?.find(
-      (u: { email?: string }) => u.email?.toLowerCase() === email.toLowerCase()
-    );
-
-    if (!target) {
-      console.log("[c8-delete-user] usuário não encontrado no Banco B:", email, client_id);
-      return json({ success: true, message: "Usuário não encontrado no Banco B (já removido ou nunca criado)." });
+    if (!dashUser) {
+      console.log("[c8-delete-user] usuário não encontrado em dashboard_users:", email, client_id);
+      return json({ success: true, message: "Usuário não encontrado (já removido ou nunca criado)." });
     }
 
-    // ── Remove do auth.users do Banco B ───────────────────────────────────────
-    const { error: deleteErr } = await bankBAdmin.auth.admin.deleteUser(target.id);
-    if (deleteErr) {
-      console.error("[c8-delete-user] erro ao deletar:", deleteErr);
-      return json({ error: `Erro ao excluir usuário: ${deleteErr.message}` }, 500);
+    // Delete from dashboard_users
+    const { error: deleteDuErr } = await adminClient
+      .from("dashboard_users")
+      .delete()
+      .eq("id", dashUser.id);
+
+    if (deleteDuErr) {
+      console.error("[c8-delete-user] delete dashboard_users error:", deleteDuErr);
+      return json({ error: `Erro ao excluir registro: ${deleteDuErr.message}` }, 500);
     }
 
-    console.log("[c8-delete-user] usuário removido:", target.id, email, "client:", client_id);
-    return json({ success: true, message: `Usuário ${email} removido do Banco B.` });
+    // Delete from auth.users (Banco A)
+    if (dashUser.auth_user_id) {
+      const { error: deleteAuthErr } = await adminClient.auth.admin.deleteUser(dashUser.auth_user_id);
+      if (deleteAuthErr) {
+        console.error("[c8-delete-user] deleteUser auth error:", deleteAuthErr);
+        return json({ error: `Erro ao excluir auth user: ${deleteAuthErr.message}` }, 500);
+      }
+    }
+
+    console.log("[c8-delete-user] usuário removido:", email, "auth_user_id:", dashUser.auth_user_id, "client:", client_id);
+    return json({ success: true, message: `Usuário ${email} removido do Banco A.` });
 
   } catch (err) {
     console.error("[c8-delete-user]", err);

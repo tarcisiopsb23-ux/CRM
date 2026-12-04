@@ -1,0 +1,34 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "B1",
+      "file": "migrations/ (nenhuma)",
+      "description": "Colunas `pixel_id`, `capi_token_enc` e `capi_token_set` não existem na tabela `meta_connections`. Nenhuma migration (101–175) as adiciona.",
+      "consequence": "Em runtime, `connection.pixel_id` e `connection.capi_token_set` são `undefined`. Salvar Pixel ID via RPC falha com 'function does not exist'.",
+      "correction": "Criar migration `176_meta_connections_add_capi_pixel.sql` com `ALTER TABLE meta_connections ADD COLUMN IF NOT EXISTS pixel_id TEXT`, `capi_token_enc TEXT`, `capi_token_set BOOLEAN NOT NULL DEFAULT FALSE`."
+    },
+    {
+      "id": "B2",
+      "file": "migrations/117_meta_connections_add_client_id.sql",
+      "description": "A view `meta_connections_safe` (última versão em migration 117) não inclui `pixel_id` nem `capi_token_set` nas colunas selecionadas.",
+      "consequence": "Mesmo que as colunas existissem na tabela, o frontend não as recebe via view. Badge e campo Pixel ID mostram sempre valor vazio/falso.",
+      "correction": "Na migration 176, recriar a view incluindo `pixel_id` e `capi_token_set` (nunca `capi_token_enc`)."
+    },
+    {
+      "id": "B3",
+      "file": "migrations/ (nenhuma)",
+      "description": "RPC `upsert_meta_connection_capi` referenciada em `ConfigIntegracoesPage.tsx` linha 82 não existe em nenhuma migration.",
+      "consequence": "`handleSavePixelId` sempre falha com erro Postgres 'function upsert_meta_connection_capi does not exist'.",
+      "correction": "Criar a RPC em migration 176 como SECURITY DEFINER com GRANT EXECUTE TO authenticated, aceitando `p_connection_id`, `p_pixel_id`, `p_capi_token_enc`."
+    },
+    {
+      "id": "B4",
+      "file": "supabase/functions/ (ausente)",
+      "description": "Edge function `meta-capi-update` referenciada em `ConfigIntegracoesPage.tsx` linha 134 não existe no repositório (`supabase/functions/` não contém pasta `meta-capi-update`).",
+      "consequence": "`handleSaveCapi` sempre recebe HTTP 404 do Supabase. Salvar token CAPI falha sempre.",
+      "correction": "Criar `supabase/functions/meta-capi-update/index.ts` que valida JWT, verifica role owner/admin, e proxia para `meta-credential-provider` com `X-Internal-Secret` usando action `store_capi_token`. Também adicionar action `store_capi_token` em `meta-credential-provider`."
+    }
+  ],
+  "reviewDoc": "c:\\automacoes\\CRM\\.agents\\tasks\\crm-reorg\\review.md"
+}

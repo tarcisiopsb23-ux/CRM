@@ -1,21 +1,21 @@
-/**
- * InstagramBasicPage — /meta-review/instagram-facebook-login/basic
+﻿/**
+ * InstagramBasicPage â€” /meta-review/instagram-facebook-login/basic
  *
- * GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN
- * Permissão: instagram_basic
+ * GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN
+ * PermissÃ£o: instagram_basic
  *
- * Demonstração real:
+ * DemonstraÃ§Ã£o real:
  *   1. Facebook Page linked to Instagram professional account
  *   2. GET /{page-id}?fields=instagram_business_account
  *   3. GET /{ig-user-id}?fields=id,username,name,profile_picture_url,biography,followers_count
  *   4. Display Instagram account
  *   5. User confirms connection
  *
- * NÃO exibe access_token em nenhum momento.
+ * NÃƒO exibe access_token em nenhum momento.
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import {
   Instagram, CheckCircle2, Loader2, Users,
   ArrowRight, RefreshCw, Link2,
@@ -52,7 +52,6 @@ const STEPS = [
 ];
 
 export function InstagramBasicPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
 
   const [step, setStep] = useState(1);
@@ -63,11 +62,11 @@ export function InstagramBasicPage() {
   const [confirmed, setConfirmed] = useState(false);
   const [testMode, setTestMode] = useState<"LIVE_META_TEST" | "DEVELOPMENT_MOCK">("DEVELOPMENT_MOCK");
 
-  // Carrega páginas disponíveis
+  // Carrega pÃ¡ginas disponÃ­veis
   useEffect(() => {
     call({
       permission: "pages_show_list",
-      group_name: "GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN",
+      group_name: "GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN",
       endpoint: "/me/accounts",
       params: { fields: "id,name" },
     }).then((res) => {
@@ -79,13 +78,13 @@ export function InstagramBasicPage() {
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Busca conta Instagram vinculada à Página
+  // Busca conta Instagram vinculada Ã  PÃ¡gina
   const handleFetchIgAccount = async () => {
-    if (!selectedPage) { toast.error("Selecione uma Página primeiro."); return; }
+    if (!selectedPage) { toast.error("Selecione uma PÃ¡gina primeiro."); return; }
     setStep(2);
     const res = await call({
       permission: "instagram_basic",
-      group_name: "GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN",
+      group_name: "GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN",
       endpoint: `/${selectedPage.id}`,
       params: { fields: "instagram_business_account" },
       use_page_token: true,
@@ -95,7 +94,7 @@ export function InstagramBasicPage() {
     if (res?.success) {
       const igId = (res.data as any)?.instagram_business_account?.id;
       if (!igId) {
-        toast.error("Esta Página não tem conta Instagram profissional vinculada.");
+        toast.error("Esta PÃ¡gina nÃ£o tem conta Instagram profissional vinculada.");
         return;
       }
       setIgAccountId(igId);
@@ -111,7 +110,7 @@ export function InstagramBasicPage() {
     setStep(3);
     const res = await call({
       permission: "instagram_basic",
-      group_name: "GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN",
+      group_name: "GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN",
       endpoint: `/${igId}`,
       params: {
         fields: "id,username,name,profile_picture_url,biography,followers_count,media_count,website",
@@ -136,7 +135,7 @@ export function InstagramBasicPage() {
     <MetaReviewLayout
       permission="instagram_basic"
       useCase="Access Instagram professional account linked to a Facebook Page"
-      group="GRUPO 3 — INSTAGRAM VIA FACEBOOK LOGIN"
+      group="GRUPO 3 â€” INSTAGRAM VIA FACEBOOK LOGIN"
       groupNumber={3}
       steps={STEPS.length}
       currentStep={step}
@@ -179,24 +178,24 @@ export function InstagramBasicPage() {
               <CardTitle className="text-sm flex items-center gap-2">
                 <span className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold",
                   step > 2 ? "bg-emerald-500/20 text-emerald-400" : "bg-secondary text-muted-foreground")}>1</span>
-                Facebook Page → Linked Instagram Account
+                Facebook Page â†’ Linked Instagram Account
               </CardTitle>
               <CardDescription className="text-xs">
-                O C8 busca a conta Instagram profissional vinculada à Página selecionada
+                O C8 busca a conta Instagram profissional vinculada Ã  PÃ¡gina selecionada
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {pages.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Conecte uma Página em{" "}
-                  <a href={`/${slug}/meta-review/pages-show-list`} className="text-violet-400 hover:underline">
+                  Conecte uma PÃ¡gina em{" "}
+                  <a href={`/meta-review/pages-show-list`} className="text-violet-400 hover:underline">
                     pages_show_list
                   </a>{" "}primeiro.
                 </p>
               ) : (
                 <>
                   <div className="space-y-1.5">
-                    <p className="text-xs text-muted-foreground">Página Facebook selecionada:</p>
+                    <p className="text-xs text-muted-foreground">PÃ¡gina Facebook selecionada:</p>
                     <select
                       value={selectedPage?.id ?? ""}
                       onChange={(e) => {
@@ -262,7 +261,7 @@ export function InstagramBasicPage() {
                   </div>
                 </div>
 
-                {/* Métricas */}
+                {/* MÃ©tricas */}
                 {(igData.followers_count !== undefined || igData.media_count !== undefined) && (
                   <div className="grid grid-cols-2 gap-2">
                     {igData.followers_count !== undefined && (
@@ -287,9 +286,9 @@ export function InstagramBasicPage() {
                   <p className="text-xs font-semibold text-muted-foreground">Dados retornados pela API</p>
                   {[
                     { label: "Username", value: `@${igData.username}`, perm: "instagram_basic" },
-                    { label: "IG User ID", value: `${igData.id.slice(0, 8)}…`, perm: "instagram_basic" },
-                    { label: "Followers", value: igData.followers_count?.toLocaleString("pt-BR") ?? "—", perm: "instagram_basic" },
-                    { label: "Access Token", value: "NOT DISPLAYED — server-side only", perm: "security" },
+                    { label: "IG User ID", value: `${igData.id.slice(0, 8)}â€¦`, perm: "instagram_basic" },
+                    { label: "Followers", value: igData.followers_count?.toLocaleString("pt-BR") ?? "â€”", perm: "instagram_basic" },
+                    { label: "Access Token", value: "NOT DISPLAYED â€” server-side only", perm: "security" },
                   ].map(({ label, value, perm }) => (
                     <div key={label} className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-muted-foreground">{label}:</span>

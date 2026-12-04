@@ -1,11 +1,11 @@
-/**
- * PagesReadUserContentPage — /meta-review/pages-read-user-content
- * Permissão: pages_read_user_content
- * Demonstra GET /{page-id}/feed para ler conteúdo publicado por usuários na Página.
+﻿/**
+ * PagesReadUserContentPage â€” /meta-review/pages-read-user-content
+ * PermissÃ£o: pages_read_user_content
+ * Demonstra GET /{page-id}/feed para ler conteÃºdo publicado por usuÃ¡rios na PÃ¡gina.
  */
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+
 import { MessageSquare, Loader2, RefreshCw, User, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,7 +20,6 @@ import { toast } from "sonner";
 interface FeedPost { id: string; message?: string; story?: string; from?: { name: string }; created_time: string; likes?: { summary: { total_count: number } }; }
 
 export function PagesReadUserContentPage() {
-  const { slug } = useParams<{ slug: string }>();
   const { call, loading } = useMetaReviewProxy();
   const [pages, setPages] = useState<{ id: string; name: string }[]>([]);
   const [selectedPageId, setSelectedPageId] = useState("");
@@ -29,7 +28,7 @@ export function PagesReadUserContentPage() {
   const [apiCalled, setApiCalled] = useState(false);
 
   useEffect(() => {
-    call({ permission: "pages_show_list", group_name: "GRUPO 2 — FACEBOOK PAGES", endpoint: "/me/accounts", params: { fields: "id,name" } })
+    call({ permission: "pages_show_list", group_name: "GRUPO 2 â€” FACEBOOK PAGES", endpoint: "/me/accounts", params: { fields: "id,name" } })
       .then((res) => {
         if (res?.success) {
           const pgs = ((res.data as any)?.data ?? []) as { id: string; name: string }[];
@@ -40,10 +39,10 @@ export function PagesReadUserContentPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFetch = async () => {
-    if (!selectedPageId) { toast.error("Selecione uma Página."); return; }
+    if (!selectedPageId) { toast.error("Selecione uma PÃ¡gina."); return; }
     const res = await call({
       permission: "pages_read_user_content",
-      group_name: "GRUPO 2 — FACEBOOK PAGES",
+      group_name: "GRUPO 2 â€” FACEBOOK PAGES",
       endpoint: `/${selectedPageId}/feed`,
       params: { fields: "id,message,story,from,created_time,likes.summary(true)", limit: 5 },
       use_page_token: true, page_id: selectedPageId,
@@ -53,7 +52,7 @@ export function PagesReadUserContentPage() {
       setTestMode("LIVE_META_TEST");
       setApiCalled(true);
     } else {
-      toast.error(res?.error ?? "Erro ao recuperar feed da Página.");
+      toast.error(res?.error ?? "Erro ao recuperar feed da PÃ¡gina.");
     }
   };
 
@@ -61,7 +60,7 @@ export function PagesReadUserContentPage() {
     <MetaReviewLayout
       permission="pages_read_user_content"
       useCase="Read content published by users on the connected Facebook Page"
-      group="GRUPO 2 — FACEBOOK PAGES" groupNumber={2}
+      group="GRUPO 2 â€” FACEBOOK PAGES" groupNumber={2}
       steps={3} currentStep={feed.length > 0 ? 3 : selectedPageId ? 2 : 1}
       testMode={testMode}
       docsUrl="https://developers.facebook.com/docs/graph-api/reference/page/feed/"
@@ -73,12 +72,12 @@ export function PagesReadUserContentPage() {
           <Card className="card-surface">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm">
-                Retrieve Page Feed — <code className="text-xs font-mono bg-secondary/40 px-1 rounded">GET /{"{page-id}"}/feed</code>
+                Retrieve Page Feed â€” <code className="text-xs font-mono bg-secondary/40 px-1 rounded">GET /{"{page-id}"}/feed</code>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {pages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Conecte uma Página em pages_show_list primeiro.</p>
+                <p className="text-sm text-muted-foreground">Conecte uma PÃ¡gina em pages_show_list primeiro.</p>
               ) : (
                 <>
                   <select value={selectedPageId} onChange={(e) => setSelectedPageId(e.target.value)}
@@ -98,7 +97,7 @@ export function PagesReadUserContentPage() {
             <Card className="card-surface border-emerald-500/20">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm">User Content — {feed.length} posts</CardTitle>
+                  <CardTitle className="text-sm">User Content â€” {feed.length} posts</CardTitle>
                   <LiveMetaIndicator mode="LIVE_META_TEST" showPulse />
                 </div>
               </CardHeader>
@@ -111,7 +110,7 @@ export function PagesReadUserContentPage() {
                       </div>
                     )}
                     <p className="text-sm text-foreground/80 line-clamp-3">
-                      {post.message ?? post.story ?? "(Publicação sem texto)"}
+                      {post.message ?? post.story ?? "(PublicaÃ§Ã£o sem texto)"}
                     </p>
                     <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
                       <span className="flex items-center gap-1">
