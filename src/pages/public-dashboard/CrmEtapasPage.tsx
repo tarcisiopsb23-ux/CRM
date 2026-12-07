@@ -190,18 +190,24 @@ export function CrmEtapasPage() {
 
   const setConversionStage = async (stage: CrmStage) => {
     if (!activePipeline) return;
-    const nextId = stage.id === conversionStageId ? null : stage.id;
+    const isRemoving = stage.id === conversionStageId;
     setSwitchingStar(stage.id);
-    const { data, error } = await dc.rpc("manage_crm_pipeline", {
+    const params: Record<string, unknown> = {
       p_client_id: clientId, p_action: "update",
       p_pipeline_id: activePipeline.id,
-      p_conversion_stage_id: nextId,
-    });
+    };
+    if (isRemoving) {
+      // p_clear_conversion = true instructs the RPC to SET conversion_stage_id = NULL
+      params.p_clear_conversion = true;
+    } else {
+      params.p_conversion_stage_id = stage.id;
+    }
+    const { data, error } = await dc.rpc("manage_crm_pipeline", params);
     setSwitchingStar(null);
     if (error || !data?.success) { toast.error(data?.error ?? "Erro ao definir etapa de conversão"); return; }
-    toast.success(nextId
-      ? `"${stage.name}" definida como etapa de conversão`
-      : "Etapa de conversão removida");
+    toast.success(isRemoving
+      ? "Etapa de conversão removida"
+      : `"${stage.name}" definida como etapa de conversão`);
     await fetchData();
   };
 
@@ -257,10 +263,21 @@ export function CrmEtapasPage() {
     const newIndex = stages.findIndex(s => s.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
 
-    const moved   = stages[oldIndex];
+    const moved    = stages[oldIndex];
     const neighbor = stages[newIndex];
+
+    // Optimistic update: reorder local state immediately so the UI doesn't flicker
+    if (crmData && activePipeline) {
+      const reordered = arrayMove(stages, oldIndex, newIndex);
+      setCrmData(prev => {
+        if (!prev) return prev;
+        const otherStages = prev.stages.filter(s => s.pipeline_id !== activePipeline.id);
+        return { ...prev, stages: [...otherStages, ...reordered] };
+      });
+    }
+
     setReordering(true);
-    // Troca as ordens entre a etapa movida e a que ocupava a posição-alvo
+    // Swap order values between the moved stage and its new neighbour
     const r1 = await dc.rpc("manage_crm_stage", {
       p_client_id: clientId, p_action: "reorder",
       p_stage_id: moved.id, p_order: neighbor.order,
@@ -272,6 +289,8 @@ export function CrmEtapasPage() {
     setReordering(false);
     if (r1.error || !r1.data?.success || r2.error || !r2.data?.success) {
       toast.error(r1.data?.error ?? r2.data?.error ?? "Erro ao reordenar");
+      // Revert optimistic update by fetching authoritative state
+      await fetchData();
       return;
     }
     await fetchData();
