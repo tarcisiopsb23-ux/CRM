@@ -110,25 +110,18 @@ export function SetPasswordPage() {
       });
       if (sessionErr) throw new Error(sessionErr.message);
 
-      // 1. Atualiza senha e remove force_password_change
+      // Atualiza senha, remove force_password_change e salva pergunta/resposta em uma única chamada
+      const hexHash = await sha256Hex(normalizedAnswer);
       const { error: updateErr } = await supabase.auth.updateUser({
         password,
         data: {
           force_password_change:    false,
           temp_password_expires_at: null,
+          secret_question:          question,
+          secret_answer_hash:       hexHash,
         },
       });
       if (updateErr) throw new Error(updateErr.message);
-
-      // 2. Salva pergunta e hash da resposta de segurança
-      const hexHash = await sha256Hex(normalizedAnswer);
-      const { error: secErr } = await supabase.auth.updateUser({
-        data: {
-          secret_question:     question,
-          secret_answer_hash:  hexHash,
-        },
-      });
-      if (secErr) throw new Error(secErr.message);
 
       // Atualiza sessionStorage removendo o flag
       const updated = { ...parsed, force_password_change: false };
@@ -295,6 +288,7 @@ export function SetPasswordPage() {
                   placeholder="Sua resposta"
                   className="bg-slate-900/50 border-slate-700 text-white h-12"
                   autoComplete="off"
+                  required
                 />
               </div>
 
