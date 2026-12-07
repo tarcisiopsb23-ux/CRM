@@ -104,19 +104,32 @@ Deno.serve(async (req: Request) => {
       dashboardUser = data;
     } else {
       // Busca o usuário do tenant.
-      // Quando body.email está presente (ex: reset de usuário secundário sem auth_user_id),
-      // filtra por real_email para não atingir o usuário principal por engano.
+      // Primeiro tenta usar o primary_user_email de crm_client_plans para garantir
+      // que seja o usuário principal correto, não o primeiro por created_at.
+      let targetEmail = body.email ?? null;
+
+      if (!targetEmail) {
+        const { data: planRow } = await adminClient
+          .from("crm_client_plans")
+          .select("primary_user_email")
+          .eq("client_id", tenant_id!)
+          .maybeSingle();
+        targetEmail = planRow?.primary_user_email ?? null;
+      }
+
       let tenantQuery = adminClient
         .from("dashboard_users")
         .select("id, auth_user_id, real_email, login_key, client_id")
         .eq("client_id", tenant_id!)
         .eq("is_support", false);
-      if (body.email) {
-        tenantQuery = tenantQuery.eq("real_email", body.email);
+
+      if (targetEmail) {
+        tenantQuery = tenantQuery.eq("real_email", targetEmail);
       } else {
-        // Sem e-mail específico: pega o primeiro (usuário principal) por ordem de criação
+        // Fallback: pega o primeiro por ordem de criação
         tenantQuery = tenantQuery.order("created_at", { ascending: true }).limit(1);
       }
+
       const { data, error: duErr } = await tenantQuery.maybeSingle();
       if (duErr || !data) {
         return json({ error: "Usuário principal não encontrado em dashboard_users. Provisione o tenant primeiro." }, 404);
