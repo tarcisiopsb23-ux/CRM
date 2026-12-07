@@ -41,7 +41,7 @@ function internalEmail(email: string, slug: string): string {
   return `${slugSafe}.${h.toString(16).padStart(8, "0")}@c8.internal`;
 }
 
-
+function generateTempPassword(): string {
   // Formato: Xxxx-9999-!xxx — garante maiúscula, número e símbolo para políticas de senha forte
   const lower  = "abcdefghjkmnpqrstuvwxyz";
   const upper  = "ABCDEFGHJKMNPQRSTUVWXYZ";
