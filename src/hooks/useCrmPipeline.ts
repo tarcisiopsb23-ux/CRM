@@ -9,6 +9,7 @@ export interface CrmPipelineStage {
   order: number;
   color: string;
   created_at: string;
+  pipeline_id?: string | null;
 }
 
 export interface CrmDeal {
