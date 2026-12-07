@@ -30,7 +30,18 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function generateTempPassword(): string {
+function internalEmail(email: string, slug: string): string {
+  const raw = `${email}::${slug}`;
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i++) {
+    h ^= raw.charCodeAt(i);
+    h  = (h * 16777619) >>> 0;
+  }
+  const slugSafe = slug.replace(/[^a-z0-9-]/g, "-").slice(0, 40);
+  return `${slugSafe}.${h.toString(16).padStart(8, "0")}@c8.internal`;
+}
+
+
   // Formato: Xxxx-9999-!xxx — garante maiúscula, número e símbolo para políticas de senha forte
   const lower  = "abcdefghjkmnpqrstuvwxyz";
   const upper  = "ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -137,21 +148,19 @@ Deno.serve(async (req: Request) => {
 
       // Se auth_user_id é NULL, tentar localizar ou criar o usuário em auth.users
       if (!data.auth_user_id) {
-        // login_key formato: "email::slug" → email interno: "email::slug@c8.internal"
-        const loginKey = data.login_key ?? `${data.real_email}::tenant`;
-        const internalEmail = loginKey.includes('@c8.internal') ? loginKey : `${loginKey}@c8.internal`;
-        console.log("[c8-reset-password] auth_user_id NULL, buscando em auth.users:", internalEmail);
+        // Gera o email interno com o mesmo algoritmo FNV-1a do crm-manage-user
+        const slug = data.login_key?.split('::')[1] ?? resolvedTenantId;
+        const intEmail = internalEmail(data.real_email ?? "", slug);
+        console.log("[c8-reset-password] auth_user_id NULL, buscando em auth.users:", intEmail);
 
-        // Busca via Admin API — tenta páginas para cobrir mais de 1000 usuários
         let existingUserId: string | null = null;
         try {
           let page = 1;
-          let found = false;
-          while (!found) {
+          while (!existingUserId) {
             const { data: { users }, error: listErr } = await adminClient.auth.admin.listUsers({ perPage: 1000, page });
             if (listErr || !users?.length) break;
-            const match = users.find(u => u.email === internalEmail || u.email === data.real_email);
-            if (match) { existingUserId = match.id; found = true; }
+            const match = users.find(u => u.email === intEmail || u.email === data.real_email);
+            if (match) existingUserId = match.id;
             if (users.length < 1000) break;
             page++;
           }
@@ -164,29 +173,27 @@ Deno.serve(async (req: Request) => {
           await adminClient.from('dashboard_users').update({ auth_user_id: existingUserId }).eq('id', data.id);
           data.auth_user_id = existingUserId;
         } else {
-          console.log("[c8-reset-password] Criando novo usuário em auth.users:", internalEmail);
+          console.log("[c8-reset-password] Criando novo usuário em auth.users:", intEmail);
           const { data: newUser, error: createErr } = await adminClient.auth.admin.createUser({
-            email: internalEmail,
+            email: intEmail,
             password: crypto.randomUUID().replace(/-/g, '').slice(0, 16) + 'Aa1!',
             email_confirm: true,
             user_metadata: { real_email: data.real_email, client_id: data.client_id }
           });
           if (createErr) {
-            // Se o email já existe (conflito), tentar buscá-lo novamente
+            // Pode já existir — tentar buscar pelo email gerado
             if (createErr.message?.includes('already registered') || createErr.message?.includes('already exists')) {
-              console.warn("[c8-reset-password] Email já existe, tentando buscar novamente:", internalEmail);
+              console.warn("[c8-reset-password] Email já existe, tentando buscar:", intEmail);
               try {
                 const { data: { users } } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
-                const match = users?.find(u => u.email === internalEmail);
+                const match = users?.find(u => u.email === intEmail);
                 if (match) {
                   await adminClient.from('dashboard_users').update({ auth_user_id: match.id }).eq('id', data.id);
                   data.auth_user_id = match.id;
                 } else {
-                  console.error("[c8-reset-password] Falha ao criar auth user:", createErr);
                   return json({ error: `Falha ao criar usuário: ${createErr.message}` }, 500);
                 }
-              } catch (e2) {
-                console.error("[c8-reset-password] Erro no fallback de busca:", e2);
+              } catch {
                 return json({ error: `Falha ao criar usuário: ${createErr.message}` }, 500);
               }
             } else {
