@@ -137,17 +137,23 @@ Deno.serve(async (req: Request) => {
 
       // Se auth_user_id é NULL, tentar localizar ou criar o usuário em auth.users
       if (!data.auth_user_id) {
-        const slug = data.login_key?.split('::')[1] ?? 'tenant';
-        const internalEmail = `${data.real_email}::${slug}@c8.internal`;
+        // login_key formato: "email::slug" → email interno: "email::slug@c8.internal"
+        const loginKey = data.login_key ?? `${data.real_email}::tenant`;
+        const internalEmail = loginKey.includes('@c8.internal') ? loginKey : `${loginKey}@c8.internal`;
         console.log("[c8-reset-password] auth_user_id NULL, buscando em auth.users:", internalEmail);
 
-        // Busca via Admin API (listUsers com filtro por email)
+        // Busca via Admin API — tenta páginas para cobrir mais de 1000 usuários
         let existingUserId: string | null = null;
         try {
-          const { data: { users }, error: listErr } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
-          if (!listErr && users) {
-            const found = users.find(u => u.email === internalEmail || u.email === data.real_email);
-            if (found) existingUserId = found.id;
+          let page = 1;
+          let found = false;
+          while (!found) {
+            const { data: { users }, error: listErr } = await adminClient.auth.admin.listUsers({ perPage: 1000, page });
+            if (listErr || !users?.length) break;
+            const match = users.find(u => u.email === internalEmail || u.email === data.real_email);
+            if (match) { existingUserId = match.id; found = true; }
+            if (users.length < 1000) break;
+            page++;
           }
         } catch (e) {
           console.error("[c8-reset-password] Erro ao buscar auth.users:", e);
@@ -165,13 +171,35 @@ Deno.serve(async (req: Request) => {
             email_confirm: true,
             user_metadata: { real_email: data.real_email, client_id: data.client_id }
           });
-          if (createErr || !newUser?.user) {
-            console.error("[c8-reset-password] Falha ao criar auth user:", createErr);
-            return json({ error: 'Falha ao criar usuário: ' + (createErr?.message ?? 'erro desconhecido') }, 500);
+          if (createErr) {
+            // Se o email já existe (conflito), tentar buscá-lo novamente
+            if (createErr.message?.includes('already registered') || createErr.message?.includes('already exists')) {
+              console.warn("[c8-reset-password] Email já existe, tentando buscar novamente:", internalEmail);
+              try {
+                const { data: { users } } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
+                const match = users?.find(u => u.email === internalEmail);
+                if (match) {
+                  await adminClient.from('dashboard_users').update({ auth_user_id: match.id }).eq('id', data.id);
+                  data.auth_user_id = match.id;
+                } else {
+                  console.error("[c8-reset-password] Falha ao criar auth user:", createErr);
+                  return json({ error: `Falha ao criar usuário: ${createErr.message}` }, 500);
+                }
+              } catch (e2) {
+                console.error("[c8-reset-password] Erro no fallback de busca:", e2);
+                return json({ error: `Falha ao criar usuário: ${createErr.message}` }, 500);
+              }
+            } else {
+              console.error("[c8-reset-password] Falha ao criar auth user:", createErr);
+              return json({ error: `Falha ao criar usuário: ${createErr.message}` }, 500);
+            }
+          } else if (!newUser?.user) {
+            return json({ error: 'Falha ao criar usuário: resposta vazia' }, 500);
+          } else {
+            await adminClient.from('dashboard_users').update({ auth_user_id: newUser.user.id }).eq('id', data.id);
+            data.auth_user_id = newUser.user.id;
+            console.log("[c8-reset-password] Novo usuário criado:", newUser.user.id);
           }
-          await adminClient.from('dashboard_users').update({ auth_user_id: newUser.user.id }).eq('id', data.id);
-          data.auth_user_id = newUser.user.id;
-          console.log("[c8-reset-password] Novo usuário criado:", newUser.user.id);
         }
       }
 
