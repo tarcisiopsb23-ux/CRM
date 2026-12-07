@@ -201,12 +201,9 @@ export function useContractSecurity() {
     if (error) return { success: false, error: error.message };
 
     const result = data as { success: boolean; message?: string; error?: string };
-    if (result.success) {
-      invalidate(contractId, clientId);
-      qc.invalidateQueries({ queryKey: ["payments", organizationId] });
-    }
+    if (result.success) invalidate(contractId, clientId);
     return result;
-  }, [invalidate, organizationId, qc]);
+  }, [invalidate]);
 
   // ── revertToDraft ───────────────────────────────────────────────────────────
   /**

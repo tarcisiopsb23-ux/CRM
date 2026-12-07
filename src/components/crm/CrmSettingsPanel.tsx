@@ -46,14 +46,13 @@ const FIELD_TYPE_OPTIONS: { value: CustomFieldType; label: string; icon: React.R
 // ─── Sub: linha de etapa ──────────────────────────────────────────────────────
 
 function StageRow({
-  stage, index, total, clientId, onRefresh, isConversion,
+  stage, index, total, clientId, onRefresh,
 }: {
   stage: CrmStage;
   index: number;
   total: number;
   clientId: string;
   onRefresh: () => Promise<void>;
-  isConversion?: boolean;
 }) {
   const [editing, setEditing]   = useState(false);
   const [name, setName]         = useState(stage.name);
@@ -129,10 +128,7 @@ function StageRow({
           </div>
         </div>
       ) : (
-        <span className="flex-1 text-sm text-slate-200 flex items-center gap-1.5">
-          {stage.name}
-          {isConversion && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
-        </span>
+        <span className="flex-1 text-sm text-slate-200">{stage.name}</span>
       )}
 
       {!editing && (
@@ -340,9 +336,7 @@ export function CrmSettingsPanel({ crmData, onRefresh }: CrmSettingsPanelProps) 
     ? crmData.stages.filter(s => s.pipeline_id === activePipeline.id).sort((a, b) => a.order - b.order)
     : [];
 
-  const MAX_STAGES = crmData?.max_stages ?? 12;
-  const MAX_PIPELINES = crmData?.max_pipelines ?? 3;
-  const canAddPipeline = (crmData?.pipelines?.length ?? 0) < MAX_PIPELINES;
+  const MAX_STAGES = 12;
   const canAddStage = stages.length < MAX_STAGES;
 
   // ── Criar funil ──
@@ -460,18 +454,11 @@ export function CrmSettingsPanel({ crmData, onRefresh }: CrmSettingsPanelProps) 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-black uppercase tracking-widest text-slate-500">Funis</p>
-              {canAddPipeline ? (
-                <Button size="sm" variant="outline"
-                  onClick={() => setShowNewPipeline(v => !v)}
-                  className="h-7 text-xs border-slate-600 text-slate-300 hover:bg-slate-700 gap-1">
-                  <Plus className="h-3 w-3" /> Novo Funil
-                </Button>
-              ) : (
-                <span className="flex items-center gap-1.5 text-xs text-amber-400">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  Limite de {MAX_PIPELINES} funis atingido
-                </span>
-              )}
+              <Button size="sm" variant="outline"
+                onClick={() => setShowNewPipeline(v => !v)}
+                className="h-7 text-xs border-slate-600 text-slate-300 hover:bg-slate-700 gap-1">
+                <Plus className="h-3 w-3" /> Novo Funil
+              </Button>
             </div>
 
             {showNewPipeline && (
@@ -513,35 +500,6 @@ export function CrmSettingsPanel({ crmData, onRefresh }: CrmSettingsPanelProps) 
                       </span>
                     )}
                     <div className="flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-                      {/* Conversion stage selector */}
-                      <div onClick={e => e.stopPropagation()}>
-                        <Select
-                          value={pipeline.conversion_stage_id ?? ""}
-                          onValueChange={async (stageId) => {
-                            await supabase.rpc("manage_crm_pipeline", {
-                              p_client_id: clientId,
-                              p_action: "update",
-                              p_pipeline_id: pipeline.id,
-                              p_conversion_stage_id: stageId || null,
-                            });
-                            await onRefresh();
-                          }}
-                        >
-                          <SelectTrigger
-                            title="Etapa de Conversão"
-                            className="h-7 text-xs border-slate-600 text-slate-300 bg-slate-900 w-32"
-                          >
-                            <SelectValue placeholder="Conversão..." />
-                          </SelectTrigger>
-                          <SelectContent className="bg-slate-900 border-slate-700 text-white">
-                            {crmData.stages
-                              .filter(s => s.pipeline_id === pipeline.id)
-                              .map(s => (
-                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                              ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
                       {!pipeline.is_default && (
                         <button onClick={() => setDefault(pipeline.id)}
                           className="p-1 rounded hover:bg-amber-900/30 text-slate-500 hover:text-amber-400"
@@ -579,7 +537,7 @@ export function CrmSettingsPanel({ crmData, onRefresh }: CrmSettingsPanelProps) 
               {stages.length >= MAX_STAGES && (
                 <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2">
                   <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-                  <p className="text-xs text-amber-300">Limite de {MAX_STAGES} etapas atingido. Remova uma para adicionar outra.</p>
+                  <p className="text-xs text-amber-300">Limite de 12 etapas atingido. Remova uma para adicionar outra.</p>
                 </div>
               )}
 
@@ -591,8 +549,7 @@ export function CrmSettingsPanel({ crmData, onRefresh }: CrmSettingsPanelProps) 
                 <div className="space-y-2">
                   {stages.map((stage, i) => (
                     <StageRow key={stage.id} stage={stage} index={i} total={stages.length}
-                      clientId={clientId} onRefresh={onRefresh}
-                      isConversion={stage.id === activePipeline?.conversion_stage_id} />
+                      clientId={clientId} onRefresh={onRefresh} />
                   ))}
                 </div>
               )}

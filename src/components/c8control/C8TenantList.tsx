@@ -3,7 +3,7 @@ import { format, parseISO, subDays, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   Loader2, Plus, Search, AlertTriangle, Pencil,
-  PauseCircle, XCircle, PlayCircle, MoreHorizontal, Trash2, RefreshCcw, History,
+  PauseCircle, XCircle, PlayCircle, MoreHorizontal, Trash2, RefreshCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PinAuthDialog } from "@/components/shared/PinAuthDialog";
@@ -46,8 +46,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useC8Tenants, type C8Tenant } from "@/hooks/useC8Tenants";
 import { useC8TenantActions } from "@/hooks/useC8TenantActions";
-import { useN8nConfig } from "@/hooks/useN8nConfig";
-import { callAdsWebhook } from "@/lib/adsWebhook";
+import { supabase } from "@/lib/supabase";
 import { C8TenantForm } from "./C8TenantForm";
 import { C8TenantDetail } from "./C8TenantDetail";
 
@@ -95,7 +94,6 @@ export function C8TenantList({
 }: C8TenantListProps) {
   const { data: tenants, isLoading } = useC8Tenants(organizationId);
   const actions = useC8TenantActions(organizationId);
-  const n8nConfig = useN8nConfig(organizationId);
   const { pinProps, requirePin } = usePinConfirm();
 
   const [statusFilter, setStatusFilter] = useState<string>("todos");
@@ -138,45 +136,19 @@ export function C8TenantList({
   const [isDeletingTenant, setIsDeletingTenant] = useState(false);
 
   const [isSyncing, setIsSyncing] = useState(false);
-  const [isBackfilling, setIsBackfilling] = useState(false);
 
   const handleSyncAll = async () => {
-    const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
-    if (!webhookUrl) {
-      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
-      return;
-    }
     setIsSyncing(true);
     try {
-      await callAdsWebhook(webhookUrl, {
-        action: "sync_all",
-        organization_id: organizationId,
+      const { data, error } = await supabase.functions.invoke("c8-sync-tenants", {
+        body: {},
       });
-      toast.success("Sincronização de todos os clientes disparada no n8n.");
+      if (error) throw error;
+      toast.success(`Sync concluído: ${data.synced} sincronizado(s)${data.failed > 0 ? ` · ${data.failed} erro(s)` : ""}`);
     } catch (e: unknown) {
       toast.error((e as Error)?.message ?? "Erro ao sincronizar.");
     } finally {
       setIsSyncing(false);
-    }
-  };
-
-  const handleBackfillAll = async () => {
-    const webhookUrl = n8nConfig?.adsWebhookUrl?.trim();
-    if (!webhookUrl) {
-      toast.error("Configure o Webhook de Sync de Ads em Configurações → n8n.");
-      return;
-    }
-    setIsBackfilling(true);
-    try {
-      await callAdsWebhook(webhookUrl, {
-        action: "backfill",
-        organization_id: organizationId,
-      });
-      toast.success("Backfill de todos os clientes disparado no n8n.");
-    } catch (e: unknown) {
-      toast.error((e as Error)?.message ?? "Erro ao disparar backfill.");
-    } finally {
-      setIsBackfilling(false);
     }
   };
 
@@ -276,13 +248,9 @@ export function C8TenantList({
             <Plus className="h-4 w-4 mr-1" /> Novo Cliente C8 Control
           </Button>
         )}
-        <Button size="sm" variant="outline" onClick={handleSyncAll} disabled={isSyncing} title="Sincronizar Meta Ads e dados demográficos de todos os clientes via n8n">
+        <Button size="sm" variant="outline" onClick={handleSyncAll} disabled={isSyncing} title="Sincronizar todos os contratos com o C8 Control">
           {isSyncing ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <RefreshCcw className="h-4 w-4 mr-1" />}
           Sincronizar C8 Control
-        </Button>
-        <Button size="sm" variant="outline" onClick={handleBackfillAll} disabled={isBackfilling} title="Backfill de Meta Ads e dados demográficos de todos os clientes via n8n">
-          {isBackfilling ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <History className="h-4 w-4 mr-1" />}
-          Backfill todos
         </Button>
       </div>
 

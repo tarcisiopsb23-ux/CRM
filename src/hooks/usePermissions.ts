@@ -4,12 +4,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { Database } from "@/types/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type PermissionModule = Database["public"]["Enums"]["permission_module"] | "performance" | "integrations" | "comercial" | "maestria";
+export type PermissionModule = Database["public"]["Enums"]["permission_module"] | "performance" | "integrations" | "comercial";
 export type UserRole = Database["public"]["Enums"]["user_role"];
 
 // Módulos que existem apenas no frontend — não fazem parte do enum permission_module
 // no banco. Queries com esses valores causam erro 22P02 (invalid enum input).
-export const CLIENT_ONLY_MODULES = new Set<PermissionModule>(["performance", "integrations", "comercial" as PermissionModule, "maestria" as PermissionModule]);
+export const CLIENT_ONLY_MODULES = new Set<PermissionModule>(["performance", "integrations", "comercial" as PermissionModule]);
 
 export interface UserPermissionRow {
   id: string;
@@ -49,7 +49,6 @@ export const MODULES: { id: PermissionModule; label: string }[] = [
   { id: "fiscal" as PermissionModule, label: "Fiscal / NFS-e" },
   { id: "recruitment" as PermissionModule, label: "Recrutamento e Seleção" },
   { id: "comercial", label: "Comercial (Propostas e Contratos)" },
-  { id: "maestria" as PermissionModule, label: "Maestr.IA" },
 ];
 
 export interface JobTitleRoleMappingRow {
@@ -125,25 +124,17 @@ const ROUTE_TO_MODULE: Record<string, PermissionModule> = {
   "/performance": "performance",
   "/integrations": "integrations",
   "/content":              "content_ops" as PermissionModule,
-  "/content/cliente":      "content_ops" as PermissionModule,
   "/content/itens":        "content_ops" as PermissionModule,
   "/content/campanhas":    "content_ops" as PermissionModule,
   "/content/planejamento": "content_ops" as PermissionModule,
   "/content/briefing":     "content_ops" as PermissionModule,
   "/content/entregaveis":  "content_ops" as PermissionModule,
-  "/content/parceiros":    "content_ops" as PermissionModule,
   "/c8control":            "c8control" as PermissionModule,
   "/fiscal": "fiscal" as PermissionModule,
   "/recruitment": "recruitment" as PermissionModule,
   "/comercial/propostas": "comercial",
   "/comercial/dashboard": "comercial",
   "/comercial/configuracoes/contratos": "comercial",
-  "/maestria":              "maestria" as PermissionModule,
-  "/maestria/bot":          "maestria" as PermissionModule,
-  "/maestria/knowledge":    "maestria" as PermissionModule,
-  "/maestria/flow":         "maestria" as PermissionModule,
-  "/maestria/templates":    "maestria" as PermissionModule,
-  "/maestria/quick-replies": "maestria" as PermissionModule,
 };
 
 export type PermissionResult = { canView: boolean; canCreate: boolean; canEdit: boolean; canDelete: boolean };
@@ -208,12 +199,6 @@ export function baselineFor(role: UserRole, module: PermissionModule | null, sco
     return { canView: false, canCreate: false, canEdit: false, canDelete: false };
   }
 
-  // Maestr.IA: owner/admin/manager têm acesso total; demais roles sem acesso
-  if (module === ("maestria" as PermissionModule)) {
-    if (role === "owner" || role === "admin" || role === "manager") return { canView: true, canCreate: true, canEdit: true, canDelete: true };
-    return { canView: false, canCreate: false, canEdit: false, canDelete: false };
-  }
-
   // Módulos operacionais liberados por padrão para todos os roles não-admin
   // (timeclock e agenda são necessários para qualquer colaborador)
   // NOTA: module=timeclock = acesso à página de ponto (sempre true)
@@ -267,10 +252,6 @@ export function applyHardOverrides(role: UserRole, module: PermissionModule | nu
   }
 
   if ((module === "performance" || module === "integrations") && role !== "owner" && role !== "admin" && role !== "manager") {
-    return { canView: false, canCreate: false, canEdit: false, canDelete: false };
-  }
-
-  if (module === ("maestria" as PermissionModule) && role !== "owner" && role !== "admin" && role !== "manager") {
     return { canView: false, canCreate: false, canEdit: false, canDelete: false };
   }
 

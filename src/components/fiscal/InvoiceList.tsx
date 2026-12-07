@@ -31,6 +31,13 @@ import { Input } from "@/components/ui/input";
 import { PinAuthDialog } from "@/components/shared/PinAuthDialog";
 import { usePinConfirm } from "@/hooks/usePinConfirm";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -169,8 +176,8 @@ export function InvoiceList({ organizationId, contractId, clientId, initialStatu
     ...(statusFilter !== "all" ? { status: statusFilter } : {}),
     ...(contractId ? { contract_id: contractId } : {}),
     ...(clientId ? { client_id: clientId } : {}),
-    ...(periodInterval ? { competencia_from: format(periodInterval.start, "yyyy-MM") } : {}),
-    ...(periodInterval ? { competencia_to:   format(periodInterval.end,   "yyyy-MM") } : {}),
+    ...(periodInterval ? { due_date_from: format(periodInterval.start, "yyyy-MM-dd") } : {}),
+    ...(periodInterval ? { due_date_to:   format(periodInterval.end,   "yyyy-MM-dd") } : {}),
   }), [statusFilter, contractId, clientId, periodInterval]);
 
   const { data: invoices = [], isLoading, error, cancel, resetToPending, syncStatus, cancelProcessando } = useInvoices(organizationId, serverFilters);
@@ -331,6 +338,19 @@ export function InvoiceList({ organizationId, contractId, clientId, initialStatu
     <div className="space-y-4">
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
+        <Select value={statusFilter} onValueChange={handleStatusChange}>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
         <Input
           placeholder="Competência (ex: 01/2024)"
           value={competenciaFilter}

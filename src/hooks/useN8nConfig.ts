@@ -24,17 +24,7 @@ function readLocal(orgId: string): N8nConfig | null {
   try {
     const raw = localStorage.getItem(localKey(orgId));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    // Valida que é um N8nConfig e não a linha completa do banco
-    // (que teria id, organization_id, integration_type, etc.)
-    if (parsed.integration_type || parsed.organization_id) {
-      // Formato antigo — objeto completo da linha do banco com .config aninhado
-      const nested = parsed.config as N8nConfig | undefined;
-      if (nested && typeof nested === "object") return nested;
-      localStorage.removeItem(localKey(orgId));
-      return null;
-    }
-    return parsed as N8nConfig;
+    return JSON.parse(raw) as N8nConfig;
   } catch {
     return null;
   }

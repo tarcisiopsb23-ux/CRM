@@ -1,8 +1,3 @@
-/**
- * @deprecated Este hook foi substituído por useOmnichannelInbox.
- * Mantido temporariamente para referência. Será removido em versão futura.
- * Não use este hook em novos componentes.
- */
 import { useState, useEffect } from "react";
 
 export type ChannelType = "whatsapp" | "instagram" | "messenger";
