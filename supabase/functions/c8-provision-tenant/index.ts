@@ -206,7 +206,7 @@ Deno.serve(async (req: Request) => {
           .insert({
             client_id,
             organization_id: organizationId,
-            name: "Pipeline de Vendas",
+            name: "Funil de Vendas Padr\u00e3o",
             is_default: true,
           })
           .select("id")

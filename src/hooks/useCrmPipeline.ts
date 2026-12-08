@@ -148,7 +148,7 @@ export function useCrmPipeline(clientId: string | undefined, organizationId?: st
           .insert({
             client_id: cid,
             organization_id: orgId,
-            name: "Pipeline de Vendas",
+            name: "Funil de Vendas Padr\u00e3o",
             is_default: true,
           })
           .select("id")
