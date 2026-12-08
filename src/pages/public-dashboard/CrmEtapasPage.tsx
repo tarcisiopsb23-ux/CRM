@@ -255,13 +255,13 @@ export function CrmEtapasPage() {
   const deleteStage = async (stage: CrmStage) => {
     if (!confirm(`Excluir a etapa "${stage.name}"? Leads nela precisam ser movidos antes.`)) return;
     setDeletingId(stage.id);
-    const { data: leads } = await supabase
+    const { count: leadsCount } = await supabase
       .from("client_crm_leads")
       .select("id", { count: "exact", head: true })
       .eq("client_id", clientId)
       .eq("pipeline_stage_id", stage.id);
-    if ((leads?.count ?? 0) > 0) {
-      toast.error(`Existem ${leads?.count} leads nesta etapa. Mova-os antes de excluir.`);
+    if ((leadsCount ?? 0) > 0) {
+      toast.error(`Existem ${leadsCount} leads nesta etapa. Mova-os antes de excluir.`);
       setDeletingId(null);
       return;
     }

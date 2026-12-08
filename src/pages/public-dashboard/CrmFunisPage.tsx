@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { useClientAuth } from "@/hooks/useClientAuth";
+import { DEFAULT_STAGES } from "@/hooks/useCrmPipeline";
 import { PageHeader } from "./components/PageHeader";
 
 const cls = "bg-background border-border text-foreground placeholder:text-muted-foreground";
@@ -145,13 +146,7 @@ export function CrmFunisPage() {
           .single();
         if (error) throw error;
         // Cria as etapas padrão no novo funil
-        const stagePayload = [
-          { name: "Leads",        color: "#3b82f6", order: 0 },
-          { name: "Qualificados", color: "#8b5cf6", order: 1 },
-          { name: "Proposta",     color: "#f59e0b", order: 2 },
-          { name: "Negociação",   color: "#f97316", order: 3 },
-          { name: "Fechado",      color: "#22c55e", order: 4 },
-        ].map(s => ({
+        const stagePayload = DEFAULT_STAGES.map(s => ({
           client_id: clientId,
           organization_id: organizationId,
           pipeline_id: created.id,
@@ -175,12 +170,20 @@ export function CrmFunisPage() {
   };
 
   const setDefault = async (pipeline: CrmPipeline) => {
+    // Optimistic update: flip flags locally before the network call so the UI
+    // doesn't briefly show two defaults while fetchData() is in-flight.
+    setPipelines(prev => prev.map(p => ({ ...p, is_default: p.id === pipeline.id })));
     const { error } = await supabase
       .from("client_crm_pipelines")
       .update({ is_default: true, updated_at: new Date().toISOString() })
       .eq("id", pipeline.id)
       .eq("client_id", clientId);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      // Revert on error
+      await fetchData();
+      return;
+    }
     toast.success("Funil definido como padrão");
     await fetchData();
   };
@@ -192,7 +195,7 @@ export function CrmFunisPage() {
     }
     if (!confirm(`Excluir o funil "${pipeline.name}"? As etapas dele também serão excluídas; leads vinculados precisam ser movidos antes.`)) return;
     setDeletingId(pipeline.id);
-    const { data: leads, error: leadsErr } = await supabase
+    const { count: leadsCount, error: leadsErr } = await supabase
       .from("client_crm_leads")
       .select("id", { count: "exact", head: true })
       .eq("client_id", clientId)
@@ -202,8 +205,8 @@ export function CrmFunisPage() {
       setDeletingId(null);
       return;
     }
-    if ((leads?.count ?? 0) > 0) {
-      toast.error(`Existem ${leads?.count} leads neste funil. Mova-os antes de excluir.`);
+    if ((leadsCount ?? 0) > 0) {
+      toast.error(`Existem ${leadsCount} leads neste funil. Mova-os antes de excluir.`);
       setDeletingId(null);
       return;
     }
