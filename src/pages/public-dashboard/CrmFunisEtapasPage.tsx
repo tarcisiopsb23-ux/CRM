@@ -104,7 +104,7 @@ function StageCard({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      className="relative flex flex-col gap-2 rounded-xl border border-border/60 bg-card w-[190px] p-3 group"
+      className="relative flex flex-col gap-2 rounded-xl border border-border/60 bg-card w-[190px] h-[72px] p-3 group"
     >
       <span className="absolute left-0 top-3 bottom-3 w-1 rounded-full"
         style={{ backgroundColor: stage.color }} />
@@ -117,7 +117,7 @@ function StageCard({
             <GripVertical className="h-4 w-4" />
           </button>
         )}
-        <p className="flex-1 text-sm font-bold text-foreground leading-snug break-words">{stage.name}</p>
+        <p className="flex-1 text-sm font-bold text-foreground leading-snug truncate" title={stage.name}>{stage.name}</p>
         {canManage && (
           <button
             onClick={onSetConversion}
