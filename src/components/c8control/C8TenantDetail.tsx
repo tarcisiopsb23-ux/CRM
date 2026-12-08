@@ -379,6 +379,7 @@ export function C8TenantDetail({
           // Módulos de automação e mensagens
           messaging_enabled:    modules.messaging_enabled,
           automation_enabled:   modules.automation_enabled,
+          content_ops_enabled:  modules.content_ops_enabled,
           // Legado (mantidos para clientes antigos — não exibidos na UI principal)
           whatsapp_enabled:     modules.whatsapp_enabled,
           ia_enabled:           modules.ia_enabled,
