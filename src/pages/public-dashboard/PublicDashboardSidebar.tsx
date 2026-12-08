@@ -331,28 +331,26 @@ export function PublicDashboardSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* ── Resultados ── */}
-        <AccordionGroup label="Resultados" collapsed={collapsed} defaultOpen={true}>
+        {/* ── Performance ── */}
+        <AccordionGroup label="Performance" collapsed={collapsed} defaultOpen={true}>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={isActive("performance")} tooltip="Performance Anúncios">
+              <SidebarMenuButton asChild isActive={isActive("performance")} tooltip="Anúncios">
                 <Link to={`/${slug}/performance`} className="flex items-center gap-3">
                   <BarChart3 className="h-4 w-4" />
-                  <span>Performance Anúncios</span>
+                  <span>Anúncios</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
 
-            {performanceOrganicoEnabled && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("performance-organico")} tooltip="Performance Orgânico">
-                  <Link to={`/${slug}/performance-organico`} className="flex items-center gap-3">
-                    <Globe className="h-4 w-4" />
-                    <span>Performance Orgânico</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActive("performance-organico")} tooltip="Orgânico">
+                <Link to={`/${slug}/performance-organico`} className="flex items-center gap-3">
+                  <Globe className="h-4 w-4" />
+                  <span>Org\u00e2nico</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
 
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={isActive("atendimento")} tooltip="Atendimento">
