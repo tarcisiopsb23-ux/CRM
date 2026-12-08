@@ -24,7 +24,7 @@
  */
 
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -137,8 +137,7 @@ const AgendaLinkPage        = lazy(() => import("@/pages/public-dashboard/Agenda
 const WhatsAppTemplatesPage = lazy(() => import("@/pages/public-dashboard/WhatsAppTemplatesPage").then(m => ({ default: m.WhatsAppTemplatesPage })));
 const BookingActionPage     = lazy(() => import("@/pages/BookingActionPage").then(m => ({ default: m.BookingActionPage })));
 const CrmCamposPage         = lazy(() => import("@/pages/public-dashboard/CrmCamposPage").then(m => ({ default: m.CrmCamposPage })));
-const CrmEtapasPage         = lazy(() => import("@/pages/public-dashboard/CrmEtapasPage").then(m => ({ default: m.CrmEtapasPage })));
-const CrmFunisPage          = lazy(() => import("@/pages/public-dashboard/CrmFunisPage").then(m => ({ default: m.CrmFunisPage })));
+const CrmFunisEtapasPage   = lazy(() => import("@/pages/public-dashboard/CrmFunisEtapasPage").then(m => ({ default: m.CrmFunisEtapasPage })));
 // ── Módulo Mensagens ──────────────────────────────────────────────────────────
 const MensagensPage          = lazy(() => import("@/pages/public-dashboard/MensagensPage").then(m => ({ default: m.MensagensPage })));
 const MensagensHistoricoPage = lazy(() => import("@/pages/public-dashboard/MensagensHistoricoPage").then(m => ({ default: m.MensagensHistoricoPage })));
@@ -185,6 +184,13 @@ function PageLoader() {
       <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#7C3AED] border-t-transparent" />
     </div>
   );
+}
+
+// ── Redirect: crm/etapas → crm/funis (tela unificada) ─────────────────────────
+
+function CrmEtapasRedirect() {
+  const location = useLocation();
+  return <Navigate to={location.pathname.replace(/etapas\/?$/, "funis")} replace />;
 }
 
 export default function App() {
@@ -304,8 +310,8 @@ export default function App() {
                     <Route path="crm/pipeline"  element={<Suspense fallback={<PageLoader />}><CrmPipelinePage /></Suspense>} />
                     <Route path="crm/produtos"  element={<Suspense fallback={<PageLoader />}><CrmProdutosPage /></Suspense>} />
                     <Route path="crm/campos"    element={<Suspense fallback={<PageLoader />}><CrmCamposPage /></Suspense>} />
-                    <Route path="crm/etapas"    element={<Suspense fallback={<PageLoader />}><CrmEtapasPage /></Suspense>} />
-                    <Route path="crm/funis"     element={<Suspense fallback={<PageLoader />}><CrmFunisPage /></Suspense>} />
+                    <Route path="crm/etapas"    element={<CrmEtapasRedirect />} />
+                    <Route path="crm/funis"     element={<Suspense fallback={<PageLoader />}><CrmFunisEtapasPage /></Suspense>} />
                     <Route path="whatsapp"      element={<Suspense fallback={<PageLoader />}><ChatbotCanaisPage /></Suspense>} />
                     {/* ── Mensagens ── */}
                     <Route path="mensagens"           element={<Suspense fallback={<PageLoader />}><MensagensPage /></Suspense>} />

@@ -297,7 +297,7 @@ export function CrmPipelinePage() {
           description={totalValue > 0 ? `${fmtCurrency(totalValue)} em negociações ganhas` : "Gerencie suas oportunidades de negócio"}
         />
         {pipelines.length === 0 ? (
-          <span className="text-sm text-muted-foreground">Crie um funil em Configurações → Funis</span>
+          <span className="text-sm text-muted-foreground">Crie um funil em Configurações → Funis &amp; Etapas</span>
         ) : pipelines.length === 1 ? (
           <span className="text-sm font-medium text-foreground">{pipelines[0].name}</span>
         ) : (

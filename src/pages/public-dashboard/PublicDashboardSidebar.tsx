@@ -43,7 +43,6 @@ const CRM_NAV = [
 
 const CRM_CONFIG_NAV = [
   { title: "Campos",   url: "crm/campos",   icon: Settings },
-  { title: "Etapas",   url: "crm/etapas",   icon: ListChecks },
   { title: "Funis",    url: "crm/funis",    icon: GitMerge },
 ];
 
