@@ -515,7 +515,11 @@ export function PublicDashboardSidebar() {
             {CONFIG_NAV.filter(item => {
               // Usuários e Pagamentos: apenas owner/admin
               if (item.url === "configuracoes/usuarios" || item.url === "configuracoes/pagamentos") {
-                return ["owner", "admin"].includes(userRole);
+                if (!["owner", "admin"].includes(userRole)) return false;
+              }
+              // Pagamentos: oculto para clientes com acesso gratuito
+              if (item.url === "configuracoes/pagamentos" && auth?.c8_free_access === true) {
+                return false;
               }
               // Meta App Review: apenas admin/owner
               if (item.url === "meta-review") {
