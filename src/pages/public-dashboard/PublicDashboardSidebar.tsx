@@ -347,7 +347,7 @@ export function PublicDashboardSidebar() {
               <SidebarMenuButton asChild isActive={isActive("performance-organico")} tooltip="Orgânico">
                 <Link to={`/${slug}/performance-organico`} className="flex items-center gap-3">
                   <Globe className="h-4 w-4" />
-                  <span>Org\u00e2nico</span>
+                  <span>Orgânico</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

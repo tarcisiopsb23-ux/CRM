@@ -1,4 +1,4 @@
-// FormsConfigPage
+﻿// FormsConfigPage
 import {
   useState, useCallback, useRef, useEffect, useMemo, type DragEvent,
 } from "react";
@@ -89,16 +89,16 @@ interface PipelineStage {
 const FIELD_CATALOG: { type: FieldType; label: string; icon: string; description: string }[] = [
   { type: "text",     label: "Texto curto",     icon: "T",  description: "Nome, empresa, etc." },
   { type: "email",    label: "E-mail",           icon: "@",  description: "Campo de e-mail validado" },
-  { type: "phone",    label: "Telefone",         icon: "??", description: "Com mscara de telefone" },
+  { type: "phone",    label: "Telefone",         icon: "??", description: "Com máscara de telefone" },
   { type: "textarea", label: "Texto longo",      icon: "",  description: "Mensagem, observaes" },
-  { type: "select",   label: "Seleo nica",    icon: "?",  description: "Dropdown de opes" },
-  { type: "radio",    label: "Mltipla escolha", icon: "?",  description: "Radio buttons" },
-  { type: "checkbox", label: "Checkboxes",       icon: "?",  description: "Seleo mltipla" },
+  { type: "select",   label: "Seleção única",    icon: "?",  description: "Dropdown de opes" },
+  { type: "radio",    label: "Múltipla escolha", icon: "?",  description: "Radio buttons" },
+  { type: "checkbox", label: "Checkboxes",       icon: "?",  description: "Seleção múltipla" },
   { type: "date",     label: "Data",             icon: "??", description: "Seletor de data" },
-  { type: "number",   label: "Nmero",           icon: "#",  description: "Valor numrico" },
+  { type: "number",   label: "Número",           icon: "#",  description: "Valor numérico" },
   { type: "consent",  label: "Consentimento",    icon: "?",  description: "Checkbox LGPD" },
-  { type: "divider",  label: "Separador",        icon: "",  description: "Linha divisria" },
-  { type: "html",     label: "Texto HTML",       icon: "<>", description: "Contedo livre em HTML" },
+  { type: "divider",  label: "Separador",        icon: "",  description: "Linha divisória" },
+  { type: "html",     label: "Texto HTML",       icon: "<>", description: "Conteúdo livre em HTML" },
 ];
 
 function newField(type: FieldType): FormField {
@@ -108,11 +108,11 @@ function newField(type: FieldType): FormField {
     email:    { label: "E-mail", placeholder: "seu@email.com", required: true },
     phone:    { label: "Telefone", placeholder: "(11) 99999-9999" },
     textarea: { label: "Mensagem", placeholder: "Escreva aqui..." },
-    select:   { label: "Opo", options: ["Opo 1", "Opo 2", "Opo 3"] },
+    select:   { label: "Opção", options: ["Opção 1", "Opção 2", "Opção 3"] },
     radio:    { label: "Escolha", options: ["Sim", "não"] },
     checkbox: { label: "Selecione", options: ["Item 1", "Item 2"] },
     date:     { label: "Data" },
-    number:   { label: "Nmero", placeholder: "0" },
+    number:   { label: "Número", placeholder: "0" },
     consent:  { label: "Concordo com a poltica de privacidade e uso dos meus dados.", required: true },
     divider:  { label: "" },
     html:     { label: "", html_content: "<p>Texto informativo aqui.</p>" },
@@ -251,7 +251,7 @@ function PreviewField({ field, color }: { field: FormField; color: string }) {
   return (
     <div className="space-y-1">
       <label className="text-white/80 text-xs font-medium">
-        {field.label || <span className="italic opacity-40">Sem rtulo</span>}
+        {field.label || <span className="italic opacity-40">Sem rótulo</span>}
         {field.required && <span className="text-red-400 ml-1">*</span>}
       </label>
       <input
@@ -308,7 +308,7 @@ function FieldCard({
           {catalogEntry?.icon ?? "?"}
         </span>
         <span className="text-xs font-medium text-foreground flex-1 truncate">
-          {field.label || <span className="italic text-muted-foreground">Sem rtulo</span>}
+          {field.label || <span className="italic text-muted-foreground">Sem rótulo</span>}
         </span>
         <Badge variant="outline" className="text-[10px] shrink-0">{catalogEntry?.label}</Badge>
         {field.required && (
@@ -333,14 +333,14 @@ function FieldCard({
       {/* configurações expandidas */}
       {expanded && (
         <div className="px-3 pb-3 space-y-3 border-t border-border/40 pt-3">
-          {/* Campos bsicos */}
+          {/* Campos básicos */}
           {field.type !== "divider" && (
             <div className="grid gap-2">
-              <Label className="text-xs">Rtulo (label)</Label>
+              <Label className="text-xs">Rótulo (label)</Label>
               <Input
                 value={field.label}
                 onChange={(e) => onUpdate(field.id, { label: e.target.value })}
-                placeholder="Rtulo do campo"
+                placeholder="Rótulo do campo"
                 className="h-7 text-xs"
               />
             </div>
@@ -371,7 +371,7 @@ function FieldCard({
           {/* Opes para select, radio, checkbox */}
           {["select", "radio", "checkbox"].includes(field.type) && (
             <div className="grid gap-2">
-              <Label className="text-xs">Opes (uma por linha)</Label>
+              <Label className="text-xs">Opções (uma por linha)</Label>
               <Textarea
                 value={(field.options ?? []).join("\n")}
                 onChange={(e) =>
@@ -381,7 +381,7 @@ function FieldCard({
                 }
                 rows={3}
                 className="text-xs"
-                placeholder={"Opo 1\nOpo 2\nOpo 3"}
+                placeholder={"Opção 1\nOpção 2\nOpção 3"}
               />
             </div>
           )}
@@ -398,7 +398,7 @@ function FieldCard({
               </Label>
             </div>
           )}
-          {/* Lgica condicional */}
+          {/* Lógica condicional */}
           {!["divider", "html"].includes(field.type) && otherFields.length > 0 && (
             <div className="space-y-2">
               <button
@@ -406,7 +406,7 @@ function FieldCard({
                 className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 {showLogic ? <ToggleRight className="h-3.5 w-3.5 text-primary" /> : <ToggleLeft className="h-3.5 w-3.5" />}
-                Lgica condicional
+                Lógica condicional
               </button>
               {showLogic && (
                 <div className="grid gap-2 rounded-md border border-border/40 p-2 bg-muted/10">
@@ -450,8 +450,8 @@ function FieldCard({
                           <SelectContent>
                             <SelectItem value="equals">igual a</SelectItem>
                             <SelectItem value="not_equals">diferente de</SelectItem>
-                            <SelectItem value="contains">contm</SelectItem>
-                            <SelectItem value="not_empty">não est vazio</SelectItem>
+                            <SelectItem value="contains">contém</SelectItem>
+                            <SelectItem value="not_empty">não está vazio</SelectItem>
                           </SelectContent>
                         </Select>
                         {field.logic.show_if.operator !== "not_empty" && (
@@ -581,7 +581,7 @@ function FormEditor({
   const copyEmbed = () => {
     navigator.clipboard.writeText(embedCode);
     setEmbedCopied(true);
-    toast.success("Cdigo embed copiado!");
+    toast.success("Código embed copiado!");
     setTimeout(() => setEmbedCopied(false), 2000);
   };
 
@@ -947,7 +947,7 @@ function FormEditor({
                         <span className="text-primary font-mono w-4 text-center shrink-0">
                           {FIELD_CATALOG.find((c) => c.type === f.type)?.icon ?? "?"}
                         </span>
-                        <span className="text-foreground flex-1 truncate">{f.label || <span className="italic text-muted-foreground">Sem rtulo</span>}</span>
+                        <span className="text-foreground flex-1 truncate">{f.label || <span className="italic text-muted-foreground">Sem rótulo</span>}</span>
                         {f.required && <Badge className="text-[9px] bg-destructive/10 text-destructive border-destructive/20 shrink-0">*</Badge>}
                         {f.logic?.show_if && <Badge variant="outline" className="text-[9px] shrink-0">condicional</Badge>}
                       </div>

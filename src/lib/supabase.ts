@@ -18,10 +18,13 @@ export const supabase = createClient(
     auth: {
       persistSession: true,
       storageKey: 'maestr-ia-auth-session',
-      storage: window.sessionStorage, // Usar sessionStorage para limpar ao fechar a aba
+      storage: window.sessionStorage,
       autoRefreshToken: true,
       detectSessionInUrl: true,
       flowType: "pkce",
+      // Bypassa navigator.locks para evitar erro de lock em React Strict Mode
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      lock: async (_name: string, _acquireTimeout: number, fn: () => Promise<any>) => fn(),
     }
   }
 );
