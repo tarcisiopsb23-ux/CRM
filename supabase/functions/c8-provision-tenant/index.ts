@@ -229,7 +229,7 @@ Deno.serve(async (req: Request) => {
             { name: "Leads",        color: "#3b82f6", order: 0 },
             { name: "Qualificados", color: "#8b5cf6", order: 1 },
             { name: "Proposta",     color: "#f59e0b", order: 2 },
-            { name: "Negociação",   color: "#f97316", order: 3 },
+            { name: "Negocia\u00e7\u00e3o",   color: "#f97316", order: 3 },
             { name: "Fechado",      color: "#22c55e", order: 4 },
           ];
           const { error: stagesErr } = await adminClient
