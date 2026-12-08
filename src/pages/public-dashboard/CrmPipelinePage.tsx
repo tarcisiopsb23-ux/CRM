@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Loader2, GitMerge, X, Pencil, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,8 +23,6 @@ import { useCrmPipeline, type CrmDeal, type CrmPipelineStage } from "@/hooks/use
 import { useCrmContacts } from "@/hooks/useCrmContacts";
 import { useCrmProducts } from "@/hooks/useCrmProducts";
 import { PageHeader } from "./components/PageHeader";
-import { CredentialsErrorState } from "./components/CredentialsErrorState";
-import { useDynamicClient } from "@/hooks/useDynamicClient";
 
 const fmtCurrency = (v: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
@@ -143,49 +141,32 @@ function KanbanColumn({ stage, deals, onAddDeal, onEditDeal, onDeleteDeal, canEd
 // ─── Página principal ─────────────────────────────────────────────────────────
 
 export function CrmPipelinePage() {
-  const dc = useDynamicClient();
   const { auth } = useClientAuth();
   const clientId = auth?.user?.client_id ?? "";
+  const organizationId = auth?.organization_id ?? null;
   const canEdit = ["owner", "admin", "manager", "member"].includes(auth?.user?.role ?? "");
 
   const {
-    stages, stagesLoading, deals, dealsLoading,
+    stages, stagesLoading, deals, dealsLoading, pipelines,
     createDeal, moveDeal, updateDeal, removeDeal,
-    seedDefaultStages,
-  } = useCrmPipeline(clientId);
+  } = useCrmPipeline(clientId, organizationId);
 
   const { data: contacts = [] } = useCrmContacts(clientId);
   const { data: products = [] } = useCrmProducts(clientId);
 
   // ── Pipeline selector ──────────────────────────────────────────────────────
-  const [pipelines, setPipelines] = useState<Array<{id: string; name: string; is_default: boolean}>>([]);
   const [selectedPipelineId, setSelectedPipelineId] = useState<string>("");
 
   useEffect(() => {
-    if (!dc || !clientId) return;
-    dc.rpc("get_crm_data", { p_client_id: clientId }).then(({ data }: { data: any }) => {
-      if (data?.pipelines && Array.isArray(data.pipelines)) {
-        setPipelines(data.pipelines);
-        const def = data.pipelines.find((p: any) => p.is_default) ?? data.pipelines[0];
-        if (def) setSelectedPipelineId(def.id);
-      }
-    });
-  }, [dc, clientId]);
+    if (selectedPipelineId) return;
+    const def = pipelines.find(p => p.is_default) ?? pipelines[0];
+    if (def) setSelectedPipelineId(def.id);
+  }, [pipelines, selectedPipelineId]);
 
   // ── Filter stages by selected pipeline ────────────────────────────────────
   const filteredStages = stages.filter(s =>
     !selectedPipelineId || s.pipeline_id === selectedPipelineId || s.pipeline_id == null
   );
-
-  // Seed estágios padrão se vazio — usa ref para evitar loop infinito
-  // quando dc muda referência a cada render (modo bank_a)
-  const seedAttemptedRef = useRef(false);
-  useEffect(() => {
-    if (!stagesLoading && stages.length === 0 && clientId && dc && !seedAttemptedRef.current) {
-      seedAttemptedRef.current = true;
-      seedDefaultStages.mutate(clientId);
-    }
-  }, [stagesLoading, stages.length, clientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -203,8 +184,6 @@ export function CrmPipelinePage() {
   const [dealProductId, setDealProductId] = useState("");
   const [dealValue, setDealValue]       = useState("");
   const [dealStatus, setDealStatus]     = useState<"open" | "won" | "lost">("open");
-
-  if (!dc) return <CredentialsErrorState />;
 
   function openAddDeal(stageId: string) {
     setEditingDeal(null);

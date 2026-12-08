@@ -1,16 +1,13 @@
 /**
- * CrmEtapasPage — Gestão de Etapas do CRM (estilo ClickUp)
+ * CrmEtapasPage — Gestão de Etapas do CRM (Banco A, estilo ClickUp)
  *
- * - Seletor de funil no topo
+ * - Seletor de funil no topo (client_crm_pipelines)
  * - Cards de etapa com cor, nome e estrela na etapa de conversão
- * - Editar nome/cor, marcar etapa de conversão (grava conversion_stage_id no funil
- *   via manage_crm_pipeline), excluir (bloqueado se houver leads), adicionar etapa
- * - Reorder via drag-and-drop (dnd-kit) usando manage_crm_stage action=reorder
- * - Respeita limite max_stages do plano
- *
- * IMPORTANTE: todas as escritas de etapa usam a RPC manage_crm_stage.
- * Nunca gravar direto na view crm_pipeline_stages (o trigger INSTEAD OF
- * não grava pipeline_id e a etapa fica órfã).
+ * - CRUD direto em client_crm_pipeline_stages (filtro client_id + pipeline_id)
+ * - Editar nome/cor, marcar etapa de conversão (grava conversion_stage_id
+ *   em client_crm_pipelines), excluir (bloqueado se houver leads), adicionar etapa
+ * - Reorder via drag-and-drop (dnd-kit) trocando os valores de "order"
+ * - Respeita limite max_stages do plano (get_crm_effective_limits)
  *
  * Acessível apenas por owner e admin.
  */
@@ -37,11 +34,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 import { useClientAuth } from "@/hooks/useClientAuth";
-import { useDynamicClient } from "@/hooks/useDynamicClient";
 import { PageHeader } from "./components/PageHeader";
-import { CredentialsErrorState } from "./components/CredentialsErrorState";
-import type { CrmData, CrmStage } from "./components/CrmSettingsPanel";
 
 const cls = "bg-background border-border text-foreground placeholder:text-muted-foreground";
 
@@ -52,6 +47,21 @@ const STAGE_COLOR_OPTIONS = [
   { label: "Verde",    value: "#10b981" }, { label: "Vermelho", value: "#ef4444" },
   { label: "Cinza",    value: "#64748b" }, { label: "Lima",    value: "#84cc16" },
 ];
+
+interface CrmPipeline {
+  id: string;
+  name: string;
+  is_default: boolean;
+  conversion_stage_id: string | null;
+}
+
+interface CrmStage {
+  id: string;
+  pipeline_id: string | null;
+  name: string;
+  order: number;
+  color: string;
+}
 
 // ─── Card de etapa (sortable) ─────────────────────────────────────────────────
 
@@ -132,46 +142,64 @@ interface StageDialogState {
 }
 
 export function CrmEtapasPage() {
-  const dc       = useDynamicClient();
   const { auth } = useClientAuth();
   const clientId = auth?.user?.client_id ?? "";
+  const organizationId = auth?.organization_id ?? null;
   const canManage = ["owner", "admin"].includes(auth?.user?.role ?? "");
 
-  const [crmData, setCrmData]     = useState<CrmData | null>(null);
+  const [pipelines, setPipelines]           = useState<CrmPipeline[]>([]);
+  const [stages, setStages]                 = useState<CrmStage[]>([]);
   const [selectedPipelineId, setSelectedPipelineId] = useState<string | null>(null);
-  const [loading, setLoading]     = useState(true);
-  const [reordering, setReordering] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [switchingStar, setSwitchingStar] = useState<string | null>(null);
-  const [dialog, setDialog]       = useState<StageDialogState>({ open: false, stage: null, name: "", color: "#6366f1" });
-  const [adding, setAdding]       = useState(false);
-  const [newStageName, setNewStageName] = useState("");
-  const [newStageColor, setNewStageColor] = useState("#6366f1");
+  const [maxStages, setMaxStages]           = useState(12);
+  const [loading, setLoading]               = useState(true);
+  const [reordering, setReordering]         = useState(false);
+  const [deletingId, setDeletingId]         = useState<string | null>(null);
+  const [switchingStar, setSwitchingStar]   = useState<string | null>(null);
+  const [dialog, setDialog]                 = useState<StageDialogState>({ open: false, stage: null, name: "", color: "#6366f1" });
+  const [adding, setAdding]                 = useState(false);
+  const [newStageName, setNewStageName]     = useState("");
+  const [newStageColor, setNewStageColor]   = useState("#3b82f6");
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const fetchData = useCallback(async () => {
-    if (!dc || !clientId) return;
+    if (!clientId) return;
     setLoading(true);
-    const { data, error } = await dc.rpc("get_crm_data", { p_client_id: clientId });
-    if (!error && data) setCrmData(data as CrmData);
+    const [{ data: pipes, error: pipesErr }, { data: limits }, { data: allStages }] = await Promise.all([
+      supabase
+        .from("client_crm_pipelines")
+        .select("id, name, is_default, conversion_stage_id")
+        .eq("client_id", clientId)
+        .order("is_default", { ascending: false })
+        .order("created_at", { ascending: true }),
+      supabase.rpc("get_crm_effective_limits", { p_client_id: clientId }),
+      supabase
+        .from("client_crm_pipeline_stages")
+        .select("id, pipeline_id, name, order, color")
+        .eq("client_id", clientId)
+        .order("order", { ascending: true }),
+    ]);
+    if (pipesErr) {
+      toast.error("Erro ao carregar funis");
+      setLoading(false);
+      return;
+    }
+    setPipelines((pipes ?? []) as CrmPipeline[]);
+    if (limits?.eff_max_stages) setMaxStages(limits.eff_max_stages as number);
+    setStages((allStages ?? []) as CrmStage[]);
     setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (dc) fetchData(); }, [fetchData, !!dc]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
-  const pipelines = crmData?.pipelines ?? [];
   const activePipeline = useMemo(() =>
     pipelines.find(p => p.id === (selectedPipelineId ?? pipelines.find(p => p.is_default)?.id))
     ?? pipelines[0], [pipelines, selectedPipelineId]);
 
-  const stages = useMemo(() => (activePipeline
-    ? (crmData?.stages ?? []).filter(s => s.pipeline_id === activePipeline.id).sort((a, b) => a.order - b.order)
-    : []), [crmData, activePipeline]);
-
-  if (!dc) return <CredentialsErrorState />;
+  const pipelineStages = useMemo(() => (activePipeline
+    ? stages.filter(s => s.pipeline_id === activePipeline.id).sort((a, b) => a.order - b.order)
+    : []), [stages, activePipeline]);
 
   if (!canManage) {
     return (
@@ -182,8 +210,7 @@ export function CrmEtapasPage() {
     );
   }
 
-  const MAX_STAGES = crmData?.max_stages ?? 12;
-  const canAddStage = stages.length < MAX_STAGES;
+  const canAddStage = pipelineStages.length < maxStages;
   const conversionStageId = activePipeline?.conversion_stage_id ?? null;
 
   // ── Ações ────────────────────────────────────────────────────────────────
@@ -192,19 +219,16 @@ export function CrmEtapasPage() {
     if (!activePipeline) return;
     const isRemoving = stage.id === conversionStageId;
     setSwitchingStar(stage.id);
-    const params: Record<string, unknown> = {
-      p_client_id: clientId, p_action: "update",
-      p_pipeline_id: activePipeline.id,
-    };
-    if (isRemoving) {
-      // p_clear_conversion = true instructs the RPC to SET conversion_stage_id = NULL
-      params.p_clear_conversion = true;
-    } else {
-      params.p_conversion_stage_id = stage.id;
-    }
-    const { data, error } = await dc.rpc("manage_crm_pipeline", params);
+    const { error } = await supabase
+      .from("client_crm_pipelines")
+      .update({
+        conversion_stage_id: isRemoving ? null : stage.id,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", activePipeline.id)
+      .eq("client_id", clientId);
     setSwitchingStar(null);
-    if (error || !data?.success) { toast.error(data?.error ?? "Erro ao definir etapa de conversão"); return; }
+    if (error) { toast.error(error.message); return; }
     toast.success(isRemoving
       ? "Etapa de conversão removida"
       : `"${stage.name}" definida como etapa de conversão`);
@@ -217,12 +241,12 @@ export function CrmEtapasPage() {
   const saveStage = async () => {
     if (!dialog.stage) return;
     if (!dialog.name.trim()) { toast.error("Nome da etapa é obrigatório"); return; }
-    const { data, error } = await dc.rpc("manage_crm_stage", {
-      p_client_id: clientId, p_action: "update",
-      p_stage_id: dialog.stage.id,
-      p_name: dialog.name.trim(), p_color: dialog.color,
-    });
-    if (error || !data?.success) { toast.error(data?.error ?? "Erro ao salvar etapa"); return; }
+    const { error } = await supabase
+      .from("client_crm_pipeline_stages")
+      .update({ name: dialog.name.trim(), color: dialog.color })
+      .eq("id", dialog.stage.id)
+      .eq("client_id", clientId);
+    if (error) { toast.error(error.message); return; }
     toast.success("Etapa atualizada");
     closeDialog();
     await fetchData();
@@ -231,11 +255,28 @@ export function CrmEtapasPage() {
   const deleteStage = async (stage: CrmStage) => {
     if (!confirm(`Excluir a etapa "${stage.name}"? Leads nela precisam ser movidos antes.`)) return;
     setDeletingId(stage.id);
-    const { data, error } = await dc.rpc("manage_crm_stage", {
-      p_client_id: clientId, p_action: "delete", p_stage_id: stage.id,
-    });
+    const { data: leads } = await supabase
+      .from("client_crm_leads")
+      .select("id", { count: "exact", head: true })
+      .eq("client_id", clientId)
+      .eq("pipeline_stage_id", stage.id);
+    if ((leads?.count ?? 0) > 0) {
+      toast.error(`Existem ${leads?.count} leads nesta etapa. Mova-os antes de excluir.`);
+      setDeletingId(null);
+      return;
+    }
+    // Deals órfãos voltam para sem etapa
+    await supabase
+      .from("client_crm_deals")
+      .update({ stage_id: null })
+      .eq("stage_id", stage.id);
+    const { error } = await supabase
+      .from("client_crm_pipeline_stages")
+      .delete()
+      .eq("id", stage.id)
+      .eq("client_id", clientId);
     setDeletingId(null);
-    if (error || !data?.success) { toast.error(data?.error ?? "Erro ao excluir etapa"); return; }
+    if (error) { toast.error(error.message); return; }
     toast.success("Etapa excluída");
     await fetchData();
   };
@@ -243,52 +284,60 @@ export function CrmEtapasPage() {
   const addStage = async () => {
     if (!activePipeline) return;
     if (!newStageName.trim()) { toast.error("Nome da etapa é obrigatório"); return; }
+    if (!organizationId) { toast.error("organization_id não disponível"); return; }
     setAdding(true);
-    const { data, error } = await dc.rpc("manage_crm_stage", {
-      p_client_id: clientId, p_action: "create",
-      p_pipeline_id: activePipeline.id,
-      p_name: newStageName.trim(), p_color: newStageColor,
-    });
+    const nextOrder = pipelineStages.length > 0
+      ? Math.max(...pipelineStages.map(s => s.order)) + 1
+      : 0;
+    const { error } = await supabase
+      .from("client_crm_pipeline_stages")
+      .insert({
+        client_id: clientId,
+        organization_id: organizationId,
+        pipeline_id: activePipeline.id,
+        name: newStageName.trim(),
+        color: newStageColor,
+        order: nextOrder,
+      });
     setAdding(false);
-    if (error || !data?.success) { toast.error(data?.error ?? "Erro ao adicionar etapa"); return; }
+    if (error) { toast.error(error.message); return; }
     toast.success("Etapa adicionada");
-    setNewStageName(""); setNewStageColor("#6366f1");
+    setNewStageName(""); setNewStageColor("#3b82f6");
     await fetchData();
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const oldIndex = stages.findIndex(s => s.id === active.id);
-    const newIndex = stages.findIndex(s => s.id === over.id);
+    const oldIndex = pipelineStages.findIndex(s => s.id === active.id);
+    const newIndex = pipelineStages.findIndex(s => s.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
 
-    const moved    = stages[oldIndex];
-    const neighbor = stages[newIndex];
+    const moved    = pipelineStages[oldIndex];
+    const neighbor = pipelineStages[newIndex];
 
     // Optimistic update: reorder local state immediately so the UI doesn't flicker
-    if (crmData && activePipeline) {
-      const reordered = arrayMove(stages, oldIndex, newIndex);
-      setCrmData(prev => {
-        if (!prev) return prev;
-        const otherStages = prev.stages.filter(s => s.pipeline_id !== activePipeline.id);
-        return { ...prev, stages: [...otherStages, ...reordered] };
-      });
-    }
+    const reordered = arrayMove(pipelineStages, oldIndex, newIndex);
+    setStages(prev => [
+      ...prev.filter(s => s.pipeline_id !== activePipeline?.id),
+      ...reordered,
+    ]);
 
     setReordering(true);
     // Swap order values between the moved stage and its new neighbour
-    const r1 = await dc.rpc("manage_crm_stage", {
-      p_client_id: clientId, p_action: "reorder",
-      p_stage_id: moved.id, p_order: neighbor.order,
-    });
-    const r2 = await dc.rpc("manage_crm_stage", {
-      p_client_id: clientId, p_action: "reorder",
-      p_stage_id: neighbor.id, p_order: moved.order,
-    });
+    const r1 = await supabase
+      .from("client_crm_pipeline_stages")
+      .update({ order: neighbor.order })
+      .eq("id", moved.id)
+      .eq("client_id", clientId);
+    const r2 = await supabase
+      .from("client_crm_pipeline_stages")
+      .update({ order: moved.order })
+      .eq("id", neighbor.id)
+      .eq("client_id", clientId);
     setReordering(false);
-    if (r1.error || !r1.data?.success || r2.error || !r2.data?.success) {
-      toast.error(r1.data?.error ?? r2.data?.error ?? "Erro ao reordenar");
+    if (r1.error || r2.error) {
+      toast.error(r1.error?.message ?? r2.error?.message ?? "Erro ao reordenar");
       // Revert optimistic update by fetching authoritative state
       await fetchData();
       return;
@@ -332,8 +381,8 @@ export function CrmEtapasPage() {
         )}
         {activePipeline && (
           <span className={cn("text-xs font-bold",
-            stages.length >= MAX_STAGES ? "text-red-400" : "text-muted-foreground/60")}>
-            {stages.length}/{MAX_STAGES} etapas
+            pipelineStages.length >= maxStages ? "text-red-400" : "text-muted-foreground/60")}>
+            {pipelineStages.length}/{maxStages} etapas
           </span>
         )}
         {reordering && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
@@ -350,23 +399,23 @@ export function CrmEtapasPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {stages.length >= MAX_STAGES && (
+          {pipelineStages.length >= maxStages && (
             <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2 w-fit">
               <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-              <p className="text-xs text-amber-300">Limite de {MAX_STAGES} etapas atingido.</p>
+              <p className="text-xs text-amber-300">Limite de {maxStages} etapas atingido.</p>
             </div>
           )}
 
-          {stages.length === 0 ? (
+          {pipelineStages.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border py-16">
               <ListChecks className="h-10 w-10 text-muted-foreground/40" />
               <p className="text-muted-foreground text-sm">Nenhuma etapa. Adicione abaixo.</p>
             </div>
           ) : (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={stages.map(s => s.id)} strategy={horizontalListSortingStrategy}>
+              <SortableContext items={pipelineStages.map(s => s.id)} strategy={horizontalListSortingStrategy}>
                 <div className="flex items-start gap-3 overflow-x-auto pb-4">
-                  {stages.map(stage => (
+                  {pipelineStages.map(stage => (
                     <StageCard
                       key={stage.id}
                       stage={stage}
