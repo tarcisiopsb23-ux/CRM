@@ -264,6 +264,12 @@ export function CrmFunisEtapasPage() {
       toast.error("O funil precisa de ao menos uma etapa");
       return;
     }
+    // Não permitir desmarcar o default do funil em edição: o cliente nunca
+    // pode ficar sem funil padrão (o trigger só garante unicidade, não existência).
+    if (dialog.pipeline?.is_default && !dialog.isDefault) {
+      toast.error("Defina outro funil como padrão antes de desmarcar este.");
+      return;
+    }
     setSaving(true);
     try {
       if (dialog.pipeline) {
@@ -272,7 +278,7 @@ export function CrmFunisEtapasPage() {
           .update({
             name: dialog.name.trim(),
             description: dialog.description.trim() || null,
-            is_default: dialog.isDefault,
+            is_default: dialog.pipeline.is_default ? true : dialog.isDefault,
             updated_at: new Date().toISOString(),
           })
           .eq("id", dialog.pipeline.id)
@@ -423,11 +429,16 @@ export function CrmFunisEtapasPage() {
     if (!expandedPipeline) return;
     if (!confirm(`Excluir a etapa "${stage.name}"? Leads nela precisam ser movidos antes.`)) return;
     setDeletingStageId(stage.id);
-    const { count: leadsCount } = await supabase
+    const { count: leadsCount, error: leadsErr } = await supabase
       .from("client_crm_leads")
       .select("id", { count: "exact", head: true })
       .eq("client_id", clientId)
-      .eq("pipeline_stage_id", stage.id);
+      .eq("stage_id", stage.id);
+    if (leadsErr) {
+      toast.error(leadsErr.message);
+      setDeletingStageId(null);
+      return;
+    }
     if ((leadsCount ?? 0) > 0) {
       toast.error(`Existem ${leadsCount} leads nesta etapa. Mova-os antes de excluir.`);
       setDeletingStageId(null);
@@ -730,8 +741,9 @@ export function CrmFunisEtapasPage() {
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
-                checked={dialog.isDefault || pipelines.length === 0}
-                disabled={pipelines.length === 0}
+                checked={dialog.isDefault || pipelines.length === 0 || (dialog.pipeline?.is_default ?? false)}
+                disabled={pipelines.length === 0 || (dialog.pipeline?.is_default ?? false)}
+                title={dialog.pipeline?.is_default ? "Defina outro funil como padrão para trocar" : undefined}
                 onChange={e => setDialog(d => ({ ...d, isDefault: e.target.checked }))}
                 className="h-4 w-4 accent-primary"
               />

@@ -836,7 +836,7 @@ BEGIN
   INSERT INTO public.client_crm_pipelines
     (client_id, organization_id, name, description, is_default)
   VALUES
-    (p_client_id, v_org_id, 'Vendas', 'Funil de vendas padrão', true)
+    (p_client_id, v_org_id, 'Funil de Vendas Padrão', 'Funil de vendas padrão', true)
   RETURNING id INTO v_pipeline_id;
 
   -- Cria as 5 etapas padrão
