@@ -231,6 +231,7 @@ Deno.serve(async (req: Request) => {
             { name: "Proposta",     color: "#f59e0b", order: 2 },
             { name: "Negocia\u00e7\u00e3o",   color: "#f97316", order: 3 },
             { name: "Fechado",      color: "#22c55e", order: 4 },
+            { name: "Sem Sucesso",  color: "#ef4444", order: 5 },
           ];
           const { error: stagesErr } = await adminClient
             .from("client_crm_pipeline_stages")

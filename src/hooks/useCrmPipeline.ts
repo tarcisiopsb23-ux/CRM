@@ -49,8 +49,9 @@ export const DEFAULT_STAGES: Array<Omit<CrmPipelineStage, "id" | "created_at">> 
   { client_id: "", name: "Leads",        color: "#3b82f6", order: 0 },
   { client_id: "", name: "Qualificados", color: "#8b5cf6", order: 1 },
   { client_id: "", name: "Proposta",     color: "#f59e0b", order: 2 },
-  { client_id: "", name: "Negociação",   color: "#f97316", order: 3 },
+  { client_id: "", name: "Negocia\u00e7\u00e3o",   color: "#f97316", order: 3 },
   { client_id: "", name: "Fechado",      color: "#22c55e", order: 4 },
+  { client_id: "", name: "Sem Sucesso",  color: "#ef4444", order: 5 },
 ];
 
 /** Resolve o organization_id do cliente (explicito, ou a partir das tabelas do Banco A) */
