@@ -165,7 +165,7 @@ export function CrmPipelinePage() {
 
   // ── Filter stages by selected pipeline ────────────────────────────────────
   const filteredStages = stages.filter(s =>
-    !selectedPipelineId || s.pipeline_id === selectedPipelineId || s.pipeline_id == null
+    !selectedPipelineId || s.pipeline_id === selectedPipelineId
   );
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
